@@ -365,7 +365,22 @@ describe('WorktreePaletteApp', () => {
       },
     ];
     mockCommands(invoke, {
-      settings: { repos: [], ui: { worktreePaletteFavoritesOnly: true } },
+      settings: {
+        repos: [],
+        remoteWorktreeRepos: [
+          {
+            id: 'mac-atlas',
+            label: 'Mac mini',
+            owner: 'initech',
+            name: 'atlas-api',
+            sshTarget: 'dev@100.64.0.20',
+            identityFile: '',
+            basePath: '/Users/dev/Dev/atlas-api',
+            enabled: true,
+          },
+        ],
+        ui: {},
+      },
       snapshot: remoteSnapshot,
       refresh: remoteSnapshot,
     });
@@ -375,11 +390,120 @@ describe('WorktreePaletteApp', () => {
     expect(screen.getAllByText('remote')).toHaveLength(2);
     expect(screen.getByText('feature/remote')).toBeTruthy();
     expect(document.querySelectorAll('[data-action="open-terminal"]')).toHaveLength(0);
-    expect(document.querySelectorAll('[data-worktree-row] [aria-pressed]')).toHaveLength(0);
+    expect(document.querySelectorAll('[data-worktree-row] [aria-pressed]')).toHaveLength(2);
 
     const palette = document.querySelector('.bd-wt-palette');
     await act(async () => fireEvent.keyDown(palette!, { key: 'Enter' }));
     expect(invoke).not.toHaveBeenCalledWith('open_in_terminal', expect.anything());
+  });
+
+  it('saves favorites on the matching remote repository', async () => {
+    const invoke = await getInvoke();
+    const remotePath = '/Users/dev/Dev/atlas-api/.worktrees/worktree1';
+    const remoteSnapshot: WorktreeSnapshot = [
+      {
+        repo: {
+          owner: 'initech',
+          name: 'atlas-api',
+          basePath: '/Users/dev/Dev/atlas-api',
+          remote: {
+            id: 'mac-atlas',
+            label: 'Mac mini',
+            sshTarget: 'dev@100.64.0.20',
+          },
+        },
+        entries: [{ path: remotePath, branchName: 'feature/remote', isMainWorktree: false }],
+        fetchedAt: 1,
+      },
+    ];
+    mockCommands(invoke, {
+      settings: {
+        repos: [],
+        remoteWorktreeRepos: [
+          {
+            id: 'mac-atlas',
+            label: 'Mac mini',
+            owner: 'initech',
+            name: 'atlas-api',
+            sshTarget: 'dev@100.64.0.20',
+            identityFile: '',
+            basePath: '/Users/dev/Dev/atlas-api',
+            enabled: true,
+          },
+        ],
+        ui: {},
+      },
+      snapshot: remoteSnapshot,
+      refresh: remoteSnapshot,
+    });
+    await renderPalette();
+
+    const star = document.querySelector('[data-worktree-row] [aria-pressed]') as HTMLElement | null;
+    expect(star).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(star!);
+      await Promise.resolve();
+    });
+
+    const saveCall = invoke.mock.calls.find((call) => call[0] === 'save_settings');
+    expect(saveCall).toBeTruthy();
+    const savedRemoteRepos = (
+      saveCall![1] as {
+        settings: { remoteWorktreeRepos: Array<{ favoriteWorktreePaths?: string[] }> };
+      }
+    ).settings.remoteWorktreeRepos;
+    expect(savedRemoteRepos[0]!.favoriteWorktreePaths).toContain(remotePath);
+  });
+
+  it('loads remote favorites and filters other remote worktrees in favorites-only mode', async () => {
+    const invoke = await getInvoke();
+    const favoritePath = '/Users/dev/Dev/atlas-api/.worktrees/favorite';
+    const otherPath = '/Users/dev/Dev/atlas-api/.worktrees/other';
+    const remoteSnapshot: WorktreeSnapshot = [
+      {
+        repo: {
+          owner: 'initech',
+          name: 'atlas-api',
+          basePath: '/Users/dev/Dev/atlas-api',
+          remote: {
+            id: 'mac-atlas',
+            label: 'Mac mini',
+            sshTarget: 'dev@100.64.0.20',
+          },
+        },
+        entries: [
+          { path: favoritePath, branchName: 'feature/favorite', isMainWorktree: false },
+          { path: otherPath, branchName: 'feature/other', isMainWorktree: false },
+        ],
+        fetchedAt: 1,
+      },
+    ];
+    mockCommands(invoke, {
+      settings: {
+        repos: [],
+        remoteWorktreeRepos: [
+          {
+            id: 'mac-atlas',
+            label: 'Mac mini',
+            owner: 'initech',
+            name: 'atlas-api',
+            sshTarget: 'dev@100.64.0.20',
+            identityFile: '',
+            basePath: '/Users/dev/Dev/atlas-api',
+            enabled: true,
+            favoriteWorktreePaths: [favoritePath],
+          },
+        ],
+        ui: { worktreePaletteFavoritesOnly: true },
+      },
+      snapshot: remoteSnapshot,
+      refresh: remoteSnapshot,
+    });
+    await renderPalette();
+
+    expect(screen.getByText('feature/favorite')).toBeTruthy();
+    expect(screen.queryByText('feature/other')).toBeNull();
+    expect(document.querySelector('[data-worktree-row] [aria-pressed="true"]')).toBeTruthy();
   });
 
   it('shows search input after loading with expected placeholder', async () => {
