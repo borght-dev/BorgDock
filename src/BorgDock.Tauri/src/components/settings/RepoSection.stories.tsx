@@ -1,7 +1,7 @@
 // src/components/settings/RepoSection.stories.tsx
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import type { RepoSettings } from '@/types/settings';
+import type { RemoteWorktreeRepoSettings, RepoSettings } from '@/types/settings';
 import {
   configuredSettings,
   repoCandidates,
@@ -53,6 +53,27 @@ export const Empty: Story = {
 export const OneRepo: Story = {
   decorators: [baseDecorator],
   args: { repos: oneRepo, onChange: () => {} },
+};
+
+const macAtlasApi: RemoteWorktreeRepoSettings = {
+  id: 'mac-mini-atlas-api',
+  label: 'Mac mini',
+  owner: 'initech',
+  name: 'atlas-api',
+  sshTarget: 'dev@100.64.0.20',
+  identityFile: 'C:/Users/dev/.ssh/id_ed25519',
+  basePath: '/Users/dev/Dev/atlas-api',
+  enabled: true,
+};
+
+export const WithRemoteWorktrees: Story = {
+  decorators: [baseDecorator],
+  args: {
+    repos: oneRepo,
+    onChange: () => {},
+    remoteWorktreeRepos: [macAtlasApi],
+    onRemoteWorktreeReposChange: () => {},
+  },
 };
 
 export const ManyRepos: Story = {

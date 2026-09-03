@@ -1,7 +1,7 @@
-import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { RepoSection } from '../RepoSection';
+import { describe, expect, it, vi } from 'vitest';
 import type { RepoSettings } from '@/types/settings';
+import { RepoSection } from '../RepoSection';
 
 vi.mock('@tauri-apps/plugin-dialog', () => ({
   open: vi.fn().mockResolvedValue(null),
@@ -44,5 +44,36 @@ describe('RepoSection', () => {
     render(<RepoSection repos={[]} onChange={() => {}} />);
     const scanBtn = screen.getByRole('button', { name: /Scan folder/ });
     expect(scanBtn).toBeDisabled();
+  });
+
+  it('edits and removes a remote worktree repository', () => {
+    const onRemoteChange = vi.fn();
+    const remote = {
+      id: 'mac-atlas',
+      label: 'Mac mini',
+      owner: 'initech',
+      name: 'atlas-api',
+      sshTarget: 'dev@100.64.0.20',
+      identityFile: 'C:/Users/dev/.ssh/id_ed25519',
+      basePath: '/Users/dev/Dev/atlas-api',
+      enabled: true,
+    };
+
+    render(
+      <RepoSection
+        repos={[]}
+        onChange={() => {}}
+        remoteWorktreeRepos={[remote]}
+        onRemoteWorktreeReposChange={onRemoteChange}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText('Host label for remote repository 1'), {
+      target: { value: 'Studio Mac' },
+    });
+    expect(onRemoteChange).toHaveBeenCalledWith([{ ...remote, label: 'Studio Mac' }]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove remote repository Mac mini' }));
+    expect(onRemoteChange).toHaveBeenCalledWith([]);
   });
 });
