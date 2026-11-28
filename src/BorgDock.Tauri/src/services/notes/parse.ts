@@ -62,24 +62,25 @@ export interface ParsedNote {
   title: string;
   frontmatter: Frontmatter;
   headings: Heading[];
+  blocks: { id: string; line: number; start: number; end: number }[];
   /** Every inline token with the line it sits on (0-based). */
   tokens: (InlineToken & { line: number })[];
   tags: string[];
   tasks: Task[];
 }
 
-const WIKILINK = /\[\[([^\]\n|#]+)(?:#([^\]\n|]+))?(?:\|([^\]\n]+))?\]\]/g;
+const WIKILINK = /\[\[([^\]\n|#]*)(?:#([^\]\n|]+))?(?:\|([^\]\n]+))?\]\]/g;
 const THREAD_LINK = /\[([^\]\n]*)\]\((t3code:\/\/threads\/[^)\s]+)\)/g;
 const ADO = /(?<![\w#/])AB#(\d{1,9})\b/gi;
 const PR = /(?<![\w/#.-])(?:([\w.-]+)\/)?([\w.-]+)#(\d{1,7})\b/g;
 const TAG = /(?<![\w#/&])#([\w/-]*[A-Za-z_/-][\w/-]*)/g;
-const INLINE_CODE = /`[^`\n]*`/g;
+const INLINE_CODE = /(?<!`)(`+)(?!`)[^\n]*?(?<!`)\1(?!`)/g;
 const PR_URL = /^https?:\/\/(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)/i;
 const ADO_URL = /^https?:\/\/dev\.azure\.com\/([^/\s]+)\/([^/\s]+)\/_workitems\/edit\/(\d+)/i;
 const URL_RUN = /\b(?:https?|t3code):\/\/\S+/g;
 const TASK = /^\s*[-*+] \[([ xX])\] (.*)$/;
 const HEADING = /^(#{1,6}) +(.+?)\s*#*\s*$/;
-const FENCE = /^\s*(```|~~~)/;
+const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
 
 /** The title of the note at `path`: its file name without `.md`. */
 export function titleOf(path: string): string {
@@ -108,6 +109,7 @@ export function scanLine(line: string): InlineToken[] {
   let rest = line.replace(INLINE_CODE, (m) => ' '.repeat(m.length));
 
   for (const m of rest.matchAll(WIKILINK)) {
+    if ((!m[1]?.trim() && !m[2]?.trim()) || rest[m.index - 1] === '\\') continue;
     const from = m.index;
     tokens.push({
       kind: 'wikilink',
@@ -252,6 +254,7 @@ export function parseNote(path: string, text: string): ParsedNote {
   const headings: Heading[] = [];
   const tokens: (InlineToken & { line: number })[] = [];
   const tasks: Task[] = [];
+  const blocks: ParsedNote['blocks'] = [];
   const tags = new Set(frontmatterTags(frontmatter));
 
   // Frontmatter values can hold references too (`thread: [label](t3code://…)`).
@@ -261,16 +264,37 @@ export function parseNote(path: string, text: string): ParsedNote {
     }
   }
 
-  let fenced = false;
+  let fence = '';
   for (let line = body; line < lines.length; line++) {
     const text = lines[line]!;
-    if (FENCE.test(text)) {
-      fenced = !fenced;
+    const delimiter = FENCE.exec(text);
+    if (fence) {
+      if (delimiter && delimiter[1]!.startsWith(fence) && !delimiter[2]!.trim()) fence = '';
       continue;
     }
-    if (fenced) continue;
+    if (delimiter) {
+      fence = delimiter[1]!;
+      continue;
+    }
     const heading = HEADING.exec(text);
     if (heading) headings.push({ level: heading[1]!.length, text: heading[2]!, line });
+    const block = /(?:^|\s)\^([\w-]+)\s*$/.exec(text);
+    if (block) {
+      let end = line;
+      if (!text.slice(0, block.index).trim()) {
+        end--;
+        while (end >= body && !lines[end]?.trim()) end--;
+      }
+      let start = end;
+      while (
+        start > body &&
+        lines[start - 1]?.trim() &&
+        !/^(?:#{1,6} |\s*[-*+] |\s*\d+[.)] |\s*(?:```|~~~))/.test(lines[start - 1]!) &&
+        !/^\s*(?:[-*+] |\d+[.)] )/.test(lines[start]!)
+      )
+        start--;
+      if (end >= body) blocks.push({ id: block[1]!, line, start, end });
+    }
     const task = TASK.exec(text);
     if (task) tasks.push({ line, done: task[1] !== ' ', text: task[2]!.trim() });
     for (const token of scanLine(
@@ -286,6 +310,7 @@ export function parseNote(path: string, text: string): ParsedNote {
     title: titleOf(path),
     frontmatter,
     headings,
+    blocks,
     tokens,
     tags: [...tags].sort(),
     tasks,

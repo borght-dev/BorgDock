@@ -80,14 +80,23 @@ export function markerBlock(id: string, body: string[]): string[] {
  * `[[Old]]`, `[[Old#heading]]` and `[[Old|label]]` pointed at `newTitle`.
  * Links that name the old note by path (`[[Folder/Old]]`) move too.
  */
-function replaceWikiTargets(text: string, change: (target: string) => string | undefined): string {
-  return text.replace(
-    /\[\[([^\]\n|#]+)((?:#[^\]\n|]+)?(?:\|[^\]\n]+)?)\]\]/g,
-    (whole, target: string, rest: string) => {
-      const next = change(target.trim());
-      return next === undefined ? whole : `[[${next}${rest}]]`;
-    },
-  );
+export function replaceWikiTargets(
+  text: string,
+  change: (target: string) => string | undefined,
+): string {
+  if (!text.includes('[[')) return text;
+  const lines = text.split(/(?<=\n)/);
+  for (const token of parseNote('', text).tokens.reverse()) {
+    if (token.kind !== 'wikilink' || !token.target) continue;
+    const next = change(token.target);
+    if (next === undefined || next === token.target) continue;
+    const line = lines[token.line]!;
+    const start = token.from + 2;
+    const length = line.slice(start, token.to).search(/[#|\]]/);
+    if (length < 0) continue;
+    lines[token.line] = line.slice(0, start) + next + line.slice(start + length);
+  }
+  return lines.join('');
 }
 
 export function renameLinks(text: string, oldTarget: string[], newTitle: string): string {

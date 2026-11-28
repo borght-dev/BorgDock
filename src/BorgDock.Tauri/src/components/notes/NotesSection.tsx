@@ -1,14 +1,17 @@
-import { CalendarDays, FolderPlus, Plus, Search } from 'lucide-react';
+import { CalendarDays, Columns2, FolderPlus, PanelsTopLeft, Plus, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Button, Kbd, Seg2 } from '@/components/shared/primitives';
+import { Button, IconButton, Kbd, Seg2 } from '@/components/shared/primitives';
 import { ensureDailyNote } from '@/services/notes/daily';
 import { DAILY_FOLDER, folderOf, OBSIDIAN_DAILY_FOLDER } from '@/services/notes/paths';
+import type { Bookmark, PaneSide } from '@/services/notes/workspace';
 import { type NotesView, useNotesStore } from '@/stores/notes-store';
 import { toastError } from '@/stores/toast-store';
 import { FolderNameDialog } from './FolderNameDialog';
 import { MentionsPane } from './MentionsPane';
+import { headingsFor } from './NoteNavigation';
 import { NotePane } from './NotePane';
 import { NotesCanvas } from './NotesCanvas';
+import { NotesLayoutsDialog } from './NotesLayoutsDialog';
 import { NotesLibrary } from './NotesLibrary';
 import { NoteTree } from './NoteTree';
 import { QuickSwitcher, type SwitcherMode } from './QuickSwitcher';
@@ -73,13 +76,62 @@ export function NotesSection() {
   const error = useNotesStore((s) => s.error);
   const view = useNotesStore((s) => s.view);
   const openPath = useNotesStore((s) => s.openPath);
+  const activeSide = useNotesStore((s) => s.activeSide);
+  const otherPath = useNotesStore((s) => s.otherPath);
+  const split = useNotesStore((s) => s.split);
+  const showTree = useNotesStore((s) => s.showTree);
+  const showMentions = useNotesStore((s) => s.showMentions);
   const vaultPath = useNotesStore((s) => s.vaultPath);
   const hasVaultEntries = useNotesStore(
     (s) => s.folders.length > 0 || Object.keys(s.texts).length > 0,
   );
   const tasks = useNotesStore((s) => s.index.tasks);
-  const [switcher, setSwitcher] = useState<SwitcherMode | null>(null);
+  const [switcher, setSwitcher] = useState<{ mode: SwitcherMode; query?: string } | null>(null);
   const [creatingFolder, setCreatingFolder] = useState(false);
+
+  const [layoutsOpen, setLayoutsOpen] = useState(false);
+  const [jump, setJump] = useState<{
+    path: string;
+    side: PaneSide;
+    line: number;
+    done(): void;
+  } | null>(null);
+  const [topLines, setTopLines] = useState<
+    Partial<Record<PaneSide, { path: string; line: number }>>
+  >({});
+  const jumpTo = (line: number) => {
+    const { openPath, activeSide } = useNotesStore.getState();
+    if (openPath) setJump({ side: activeSide, path: openPath, line, done: () => setJump(null) });
+  };
+  const openBookmark = (b: Bookmark) => {
+    if (b.kind === 'search') {
+      setSwitcher({ mode: b.mode, query: b.query });
+      return;
+    }
+    const store = useNotesStore.getState();
+    if (store.textOf(b.path) === undefined) {
+      toastError('Bookmarked note is missing', b.path);
+      return;
+    }
+    store.open(b.path);
+    if (b.kind === 'heading') {
+      const h = headingsFor(b.path).filter((h) => h.text === b.heading)[b.occurrence];
+      if (h) jumpTo(h.line);
+      else toastError('Bookmarked heading is missing', b.heading);
+    }
+  };
+
+  useEffect(() => {
+    const openRight = (event: Event) => {
+      const { path, line } = (event as CustomEvent).detail ?? {};
+      if (typeof path !== 'string' || useNotesStore.getState().textOf(path) === undefined) return;
+      useNotesStore.getState().openRight(path);
+      if (Number.isInteger(line) && line >= 0)
+        setJump({ path, side: 'right', line, done: () => setJump(null) });
+    };
+    window.addEventListener('notes:open-right', openRight);
+    return () => window.removeEventListener('notes:open-right', openRight);
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -87,10 +139,10 @@ export function NotesSection() {
       const key = e.key.toLowerCase();
       if (key === 'o' && !e.shiftKey) {
         e.preventDefault();
-        setSwitcher('titles');
+        setSwitcher({ mode: 'titles' });
       } else if (key === 'f' && e.shiftKey) {
         e.preventDefault();
-        setSwitcher('text');
+        setSwitcher({ mode: 'text' });
       } else if (key === 'n' && !e.shiftKey) {
         e.preventDefault();
         void newNote();
@@ -128,11 +180,31 @@ export function NotesSection() {
         <Button variant="ghost" size="sm" onClick={() => setCreatingFolder(true)}>
           <FolderPlus size={13} aria-hidden="true" /> New folder
         </Button>
+        {view === 'note' && (
+          <IconButton
+            icon={<Columns2 size={15} />}
+            aria-label={split ? 'Close right pane' : 'Split editor'}
+            tooltip={split ? 'Close right pane' : 'Split editor'}
+            aria-pressed={split}
+            disabled={!split && !openPath}
+            onClick={() => {
+              const s = useNotesStore.getState();
+              if (s.split) s.closeRight();
+              else if (s.openPath) s.openRight(s.openPath);
+            }}
+          />
+        )}
+        <IconButton
+          icon={<PanelsTopLeft size={15} />}
+          aria-label="Workspace layouts"
+          tooltip="Workspace layouts"
+          onClick={() => setLayoutsOpen(true)}
+        />
         <button
           type="button"
           className="bd-wb-head__search bd-notes-head__search"
           aria-keyshortcuts="Control+O"
-          onClick={() => setSwitcher('titles')}
+          onClick={() => setSwitcher({ mode: 'titles' })}
         >
           <Search
             size={13}
@@ -167,25 +239,69 @@ export function NotesSection() {
         <EmptyVault vaultPath={vaultPath} />
       ) : (
         <div className="bd-notes__body">
-          <NoteTree />
+          {showTree && (
+            <NoteTree
+              line={topLines[activeSide]?.path === openPath ? (topLines[activeSide]?.line ?? 0) : 0}
+              jump={jumpTo}
+              onBookmark={openBookmark}
+            />
+          )}
           <main className="bd-notes__main">
             {view === 'tasks' ? (
               <TasksView />
-            ) : openPath ? (
-              <NotePane key={openPath} path={openPath} />
             ) : (
-              <div className="bd-notes-pane bd-notes-pane--empty">
-                <p>Pick a note, or start today's.</p>
-                <Button variant="secondary" size="sm" onClick={() => void openToday()}>
-                  Open today's note
-                </Button>
+              <div key={vaultPath} className="bd-notes-editors" data-split={split || undefined}>
+                {(split ? (['left', 'right'] as const) : (['left'] as const)).map((side) => {
+                  const path = side === activeSide ? openPath : otherPath;
+                  return (
+                    <section
+                      key={side}
+                      className="bd-notes-column"
+                      aria-label={`${side === 'left' ? 'Left' : 'Right'} note pane`}
+                      data-active={side === activeSide || undefined}
+                      onPointerDownCapture={() => useNotesStore.getState().activate(side)}
+                      onKeyDownCapture={() => useNotesStore.getState().activate(side)}
+                      onFocusCapture={() => useNotesStore.getState().activate(side)}
+                    >
+                      {path ? (
+                        <NotePane
+                          key={path}
+                          path={path}
+                          active={side === activeSide}
+                          jump={jump?.path === path && jump.side === side ? jump : undefined}
+                          onViewportLine={(line) =>
+                            setTopLines((prev) =>
+                              prev[side]?.line === line && prev[side]?.path === path
+                                ? prev
+                                : { ...prev, [side]: { path, line } },
+                            )
+                          }
+                        />
+                      ) : (
+                        <div className="bd-notes-pane bd-notes-pane--empty">
+                          <p>Pick a note, or start today's.</p>
+                          <Button variant="secondary" size="sm" onClick={() => void openToday()}>
+                            Open today's note
+                          </Button>
+                        </div>
+                      )}
+                    </section>
+                  );
+                })}
               </div>
             )}
           </main>
-          {view === 'note' && openPath && <MentionsPane path={openPath} />}
+          {showMentions && view === 'note' && openPath && <MentionsPane path={openPath} />}
         </div>
       )}
-      {switcher && <QuickSwitcher initialMode={switcher} onClose={() => setSwitcher(null)} />}
+      {switcher && (
+        <QuickSwitcher
+          initialMode={switcher.mode}
+          initialQuery={switcher.query}
+          onClose={() => setSwitcher(null)}
+        />
+      )}
+      {layoutsOpen && <NotesLayoutsDialog onClose={() => setLayoutsOpen(false)} />}
       {creatingFolder && <FolderNameDialog onClose={() => setCreatingFolder(false)} />}
     </div>
   );

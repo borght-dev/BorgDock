@@ -1,20 +1,28 @@
 import { invoke } from '@tauri-apps/api/core';
-import { listen } from '@tauri-apps/api/event';
+import { emitTo, listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Kbd } from '@/components/shared/primitives';
 import { WindowTitleBar } from '@/components/shared/WindowTitleBar';
 import { useNotesVault } from '@/hooks/useNotesVault';
-import { showNote } from '@/services/navigation';
+import { MAIN_WINDOW_LABEL, OPEN_NOTE_EVENT, showNote } from '@/services/navigation';
 import { type CaptureContext, captureContext, contextRef } from '@/services/notes/capture';
 import { createCaptureSession } from '@/services/notes/capture-session';
+import { dailyNotePath } from '@/services/notes/daily';
+import { resolveLink } from '@/services/notes/vault-index';
 import { AUTOSAVE_MS, useNotesStore } from '@/stores/notes-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import type { AppSettings } from '@/types/settings';
 import { revealWindow } from '@/utils/window-reveal';
 import { NoteEditor } from './editor/NoteEditor';
-import { completionSources, openNoteUrl, renderChip } from './editor-support';
+import {
+  completionSources,
+  notePreview,
+  openNoteUrl,
+  renderChip,
+  useNotePreviewVersion,
+} from './editor-support';
 
 /**
  * The window has its own stores and stays alive while hidden: it reads the
@@ -42,13 +50,16 @@ function hide() {
 /** Ctrl+F8 capture with live Markdown and autosave. Enter inserts a line. */
 export function NoteCaptureApp() {
   useNotesVault();
+  const previewVersion = useNotePreviewVersion();
   const status = useNotesStore((s) => s.status);
   const [text, setText] = useState('');
   const [context, setContext] = useState<CaptureContext | null>(() => captureContext());
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
   const inputRef = useRef<HTMLDivElement>(null);
+  const [capturePath, setCapturePath] = useState<string>();
   const session = useRef<ReturnType<typeof createCaptureSession> | null>(null);
   const draft = useRef({ text, context });
   const revision = useRef(0);
@@ -61,6 +72,7 @@ export function NoteCaptureApp() {
     setError(null);
     try {
       const path = await session.current(current.text, current.context);
+      if (path) setCapturePath(path);
       if (version === revision.current) setSaved(path);
       return true;
     } catch (e) {
@@ -73,8 +85,9 @@ export function NoteCaptureApp() {
 
   const close = useCallback(async () => {
     const version = revision.current;
+    if (importing) return;
     if ((await save()) && version === revision.current) hide();
-  }, [save]);
+  }, [save, importing]);
 
   useEffect(() => {
     if (status !== 'ready') return;
@@ -105,8 +118,19 @@ export function NoteCaptureApp() {
   }, []);
 
   useEffect(() => {
+    const openRight = (event: Event) => {
+      const { path, anchor, line } = (event as CustomEvent).detail;
+      void emitTo(MAIN_WINDOW_LABEL, OPEN_NOTE_EVENT, { path, anchor, line, right: true }).catch(
+        (error) => setError(String(error)),
+      );
+    };
+    window.addEventListener('notes:open-right', openRight);
+    return () => window.removeEventListener('notes:open-right', openRight);
+  }, []);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !e.defaultPrevented) {
         e.preventDefault();
         void close();
       }
@@ -126,6 +150,9 @@ export function NoteCaptureApp() {
           path="quick-capture"
           text={text}
           ariaLabel="Quick note"
+          attachmentNotePath={() => session.current?.destination() ?? dailyNotePath()}
+          onAttachmentBusy={setImporting}
+          onAttachmentError={(failure) => setError(String(failure))}
           autoFocus
           readOnly={status !== 'ready'}
           onChange={(next) => {
@@ -135,9 +162,20 @@ export function NoteCaptureApp() {
             setText(next);
           }}
           renderChip={renderChip}
-          onOpenLink={(target) => void showNote(`${target}.md`)}
-          onOpenUrl={openNoteUrl}
-          completions={completionSources(() => 'Quick note')}
+          preview={(target) => notePreview(target, capturePath)}
+          previewVersion={previewVersion}
+          onOpenLink={(link) => {
+            const [target, anchor] = link.split('#');
+            const path = target
+              ? (resolveLink(useNotesStore.getState().index, target) ??
+                `${target.replace(/\.md$/i, '')}.md`)
+              : capturePath;
+            if (path) void showNote(path, anchor);
+          }}
+          onOpenUrl={(url, sourceNote) =>
+            openNoteUrl(url, sourceNote ?? session.current?.destination() ?? dailyNotePath())
+          }
+          completions={completionSources(() => 'Quick note', capturePath)}
         />
       </div>
       <footer className="bd-notes-capture__foot">
@@ -161,13 +199,15 @@ export function NoteCaptureApp() {
         )}
         <span className="bd-notes-capture__status" role="status">
           {error ??
-            (saving
-              ? 'Saving...'
-              : saved
-                ? 'Saved.'
-                : status === 'loading'
-                  ? 'Opening your notes…'
-                  : '')}
+            (importing
+              ? 'Adding attachment...'
+              : saving
+                ? 'Saving...'
+                : saved
+                  ? 'Saved.'
+                  : status === 'loading'
+                    ? 'Opening your notes…'
+                    : '')}
         </span>
         {saved ? (
           <Button
@@ -188,10 +228,12 @@ export function NoteCaptureApp() {
         <Button
           variant="ghost"
           size="sm"
+          disabled={importing}
           onClick={async () => {
             const version = revision.current;
             if (!(await save()) || version !== revision.current) return;
             session.current = null;
+            setCapturePath(undefined);
             const nextContext = captureContext();
             draft.current = { text: '', context: nextContext };
             revision.current++;

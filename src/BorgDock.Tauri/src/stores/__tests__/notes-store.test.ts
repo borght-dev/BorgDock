@@ -113,3 +113,71 @@ describe('notes store', () => {
     expect(vault.files.get('Missing.md')?.text).toBe('created');
   });
 });
+
+describe('vault workspace', () => {
+  it('restores each vault independently, including pane focus, layout and bookmarks', async () => {
+    store().open('Plan.md');
+    store().openRight('Daily/2026-10-28.md');
+    store().toggleBookmark({ kind: 'note', path: 'Plan.md' });
+    useNotesStore.setState({ treeTab: 'outline', showMentions: false, collapsed: ['Daily'] });
+    store().saveLayout('Review');
+    store().closeRight();
+    useNotesStore.setState({ showTree: false });
+    await store().load('another');
+    expect(store()).toMatchObject({
+      openPath: null,
+      split: false,
+      showTree: true,
+      layouts: [],
+      bookmarks: [],
+    });
+    await store().load(null);
+    expect(store()).toMatchObject({
+      openPath: 'Plan.md',
+      split: false,
+      showTree: false,
+      bookmarks: [{ kind: 'note', path: 'Plan.md' }],
+    });
+    store().restoreLayout('Review');
+    expect(store()).toMatchObject({
+      openPath: 'Daily/2026-10-28.md',
+      otherPath: 'Plan.md',
+      split: true,
+      activeSide: 'right',
+      treeTab: 'outline',
+      showMentions: false,
+      showTree: true,
+      collapsed: ['Daily'],
+    });
+    store().activate('left');
+    expect(store().openPath).toBe('Plan.md');
+  });
+
+  it('keeps both panes, bookmarks and named layouts pointing at a renamed note', async () => {
+    store().open('Plan.md');
+    store().openRight('Daily/2026-10-28.md');
+    store().toggleBookmark({ kind: 'heading', path: 'Plan.md', heading: 'Plan', occurrence: 0 });
+    store().saveLayout('Review');
+    await store().rename('Plan.md', 'Revised plan');
+    expect(store().otherPath).toBe('Revised plan.md');
+    expect(store().bookmarks[0]).toHaveProperty('path', 'Revised plan.md');
+    store().closeRight();
+    store().restoreLayout('Review');
+    expect(store().otherPath).toBe('Revised plan.md');
+  });
+});
+
+it('preserves identities when a move shadows a title, including self links and embeds', async () => {
+  await store().createAt('Projects/Plan.md', '# Details\n![[Projects/Plan#Details|Here]]');
+  await store().createAt(
+    'Old/Index.md',
+    'See [[Plan]]. Embed ![[Projects/Plan#^a|block]]. Example `[[Projects/Plan]]`.',
+  );
+  await store().rename('Plan.md', 'Original');
+  expect(store().textOf('Old/Index.md')).toContain('[[Original]]');
+  await store().move('Projects/Plan.md', '');
+  expect(store().textOf('Old/Index.md')).toBe(
+    'See [[Original]]. Embed ![[Plan#^a|block]]. Example `[[Projects/Plan]]`.',
+  );
+  expect(store().textOf('Plan.md')).toContain('![[Plan#Details|Here]]');
+});

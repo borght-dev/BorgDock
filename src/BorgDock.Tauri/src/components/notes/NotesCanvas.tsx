@@ -1,79 +1,23 @@
-import { FileText, GripHorizontal, ImagePlus, Link2, Plus, Trash2 } from 'lucide-react';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { ImagePlus, Link2, Plus, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { commands } from '@/generated/commands';
 import { commandData } from '@/services/native-command';
-import { readAttachmentImage, saveAttachment } from '@/services/notes/attachments';
+import { saveAttachment } from '@/services/notes/attachments';
 import {
   type CanvasDocument,
   type CanvasNode,
-  edgePoint,
   readCanvas,
   withoutCard,
 } from '@/services/notes/canvas';
-import { isRefToken, scanLine, titleOf } from '@/services/notes/parse';
+import { isRefToken, scanLine } from '@/services/notes/parse';
 import { safeTitle } from '@/services/notes/paths';
 import { useNotesStore } from '@/stores/notes-store';
 import { toastError } from '@/stores/toast-store';
-import { RefChip } from './RefChip';
+import { CanvasSurface } from './CanvasSurface';
 import './notes-collections.css';
 
 const emptyBoard = { nodes: [], edges: [] };
 type OpenBoard = { path: string; text: string; board: CanvasDocument };
-
-function CanvasContent({ node }: { node: CanvasNode }) {
-  const path = node.file ?? '';
-  const contents = useNotesStore((s) => s.buffers[path] ?? s.texts[path]);
-  if (node.type === 'file') {
-    if (!path.toLowerCase().endsWith('.md')) return <CanvasImage path={path} />;
-    return (
-      <>
-        <button
-          className="bd-canvas__file"
-          type="button"
-          disabled={contents === undefined}
-          onClick={() => useNotesStore.getState().open(path)}
-        >
-          <FileText size={13} />
-          {titleOf(path)}
-        </button>
-        <p>
-          {contents
-            ?.replace(/^---\r?\n[\s\S]*?\n---(?:\r?\n|$)/, '')
-            .split('\n')
-            .filter((line) => line.trim() && !line.startsWith('#'))
-            .slice(0, 3)
-            .join(' ') ?? 'Note unavailable'}
-        </p>
-      </>
-    );
-  }
-  const text = node.text ?? node.label ?? node.url ?? '';
-  const ref = scanLine(text).find((t) => isRefToken(t) && t.from === 0 && t.to === text.length);
-  if (ref && isRefToken(ref)) return <RefChip token={ref} />;
-  return <p>{text}</p>;
-}
-
-function CanvasImage({ path }: { path: string }) {
-  const folder = useNotesStore((s) => s.folder);
-  const [src, setSrc] = useState('');
-  useEffect(() => {
-    let live = true;
-    setSrc('');
-    void readAttachmentImage(folder ?? null, path)
-      .then((url) => {
-        if (live) setSrc(url);
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [folder, path]);
-  return src ? (
-    <img src={src} alt={path.split('/').pop() ?? 'Canvas image'} />
-  ) : (
-    <span>{path}</span>
-  );
-}
 
 export function NotesCanvas() {
   const folder = useNotesStore((s) => s.folder);
@@ -91,17 +35,9 @@ export function NotesCanvas() {
   const [editing, setEditing] = useState<string | null>(null);
   const [linkFrom, setLinkFrom] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [drag, setDrag] = useState<{
-    id: string;
-    x: number;
-    y: number;
-    startX: number;
-    startY: number;
-  } | null>(null);
   const [failure, setFailure] = useState('');
   const scroller = useRef<HTMLDivElement>(null);
   const imageInput = useRef<HTMLInputElement>(null);
-  const marker = useId();
   const version = useRef(0);
 
   const load = useCallback(
@@ -116,7 +52,10 @@ export function NotesCanvas() {
       try {
         const [file] = await commandData(commands.notesReadMany(folder ?? null, [path]));
         if (token !== version.current) return;
-        if (typeof file?.contents !== 'string') throw new Error('This canvas could not be read.');
+        if (typeof file?.contents !== 'string') {
+          setFailure('This canvas could not be read.');
+          return;
+        }
         setOpen({ path, text: file.contents, board: readCanvas(file.contents) });
       } catch (error) {
         if (token === version.current) setFailure(String(error));
@@ -147,29 +86,30 @@ export function NotesCanvas() {
     pending.current = true;
     setBusy(true);
     const token = version.current;
+    let saved = false;
     try {
       const text = `${JSON.stringify(board, null, 2)}\n`;
       const result = await commandData(commands.notesWrite(folder ?? null, path, text, base));
-      if (token !== version.current) return false;
-      if (result.status === 'conflict') {
-        setFailure(
-          base === null
-            ? 'A canvas with that name already exists.'
-            : 'The canvas changed on disk. Reopen it before applying this change.',
-        );
-        return false;
+      if (token === version.current) {
+        if (result.status === 'conflict') {
+          setFailure(
+            base === null
+              ? 'A canvas with that name already exists.'
+              : 'The canvas changed on disk. Reopen it before applying this change.',
+          );
+        } else {
+          setFailure('');
+          setOpen({ path, text, board });
+          setFiles((current) => (current.includes(path) ? current : [...current, path].sort()));
+          saved = true;
+        }
       }
-      setFailure('');
-      setOpen({ path, text, board });
-      setFiles((current) => (current.includes(path) ? current : [...current, path].sort()));
-      return true;
     } catch (error) {
       if (token === version.current) setFailure(String(error));
-      return false;
-    } finally {
-      pending.current = false;
-      setBusy(false);
     }
+    pending.current = false;
+    setBusy(false);
+    return saved;
   }
   function change(board: CanvasDocument) {
     return open ? save(open.path, board, open.text) : Promise.resolve(false);
@@ -177,8 +117,7 @@ export function NotesCanvas() {
   const nodes = open?.board.nodes ?? [];
   const left = Math.min(0, ...nodes.map((n) => n.x));
   const top = Math.min(0, ...nodes.map((n) => n.y));
-  const nodeById = (id: string) => nodes.find((n) => n.id === id);
-  const active = selected ? nodeById(selected) : undefined;
+  const active = nodes.find((node) => node.id === selected);
   async function addNode(body: Pick<CanvasNode, 'type' | 'text' | 'file'>) {
     if (!open) return false;
     const columns = Math.max(1, Math.floor((scroller.current?.clientWidth ?? 840) / 260));
@@ -247,9 +186,8 @@ export function NotesCanvas() {
       if (token === version.current) await addNode({ type: 'file', file: path });
     } catch (error) {
       toastError('Image not added', error);
-    } finally {
-      setImporting(false);
     }
+    setImporting(false);
   }
   return (
     <section className="bd-collection bd-canvas" aria-label="Canvas">
@@ -433,127 +371,22 @@ export function NotesCanvas() {
           {linkFrom && (
             <div role="status">Select a destination card to add or remove its connection.</div>
           )}
-          <div className="bd-canvas__scroll" ref={scroller}>
-            <div
-              className="bd-canvas__board"
-              style={{
-                width: Math.max(880, ...nodes.map((n) => n.x - left + n.width + 260)),
-                height: Math.max(540, ...nodes.map((n) => n.y - top + n.height + 200)),
-              }}
-            >
-              <svg className="bd-canvas__edges" aria-label="Connections" role="img">
-                <title>Connections</title>
-                <defs>
-                  <marker
-                    id={marker}
-                    markerWidth="8"
-                    markerHeight="8"
-                    refX="7"
-                    refY="4"
-                    orient="auto"
-                  >
-                    <path d="M0 0 L8 4 L0 8 Z" fill="currentColor" />
-                  </marker>
-                </defs>
-                {open.board.edges.map((e) => {
-                  const from = nodeById(e.fromNode),
-                    to = nodeById(e.toNode);
-                  if (!from || !to) return null;
-                  const a = edgePoint(from, to),
-                    b = edgePoint(to, from);
-                  return (
-                    <line
-                      key={e.id}
-                      x1={a.x - left}
-                      y1={a.y - top}
-                      x2={b.x - left}
-                      y2={b.y - top}
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      markerEnd={e.toEnd === 'none' ? undefined : `url(#${marker})`}
-                    />
-                  );
-                })}
-              </svg>
-              {nodes.map((n) => (
-                <article
-                  key={n.id}
-                  className="bd-canvas__card"
-                  data-selected={selected === n.id}
-                  style={{
-                    left: (drag?.id === n.id ? drag.x : n.x) - left,
-                    top: (drag?.id === n.id ? drag.y : n.y) - top,
-                    width: n.width,
-                    height: n.height,
-                  }}
-                >
-                  <button
-                    type="button"
-                    className="bd-canvas__handle"
-                    aria-label={`Select or move ${n.text ?? n.file ?? n.label ?? 'card'}`}
-                    onClick={() => void select(n.id)}
-                    onKeyDown={(e) => {
-                      const delta = (
-                        {
-                          ArrowLeft: [-12, 0],
-                          ArrowRight: [12, 0],
-                          ArrowUp: [0, -12],
-                          ArrowDown: [0, 12],
-                        } as Record<string, [number, number]>
-                      )[e.key];
-                      if (!delta || busy) return;
-                      e.preventDefault();
-                      void change({
-                        ...open.board,
-                        nodes: nodes.map((v) =>
-                          v.id === n.id ? { ...v, x: v.x + delta[0], y: v.y + delta[1] } : v,
-                        ),
-                      });
-                    }}
-                    onPointerDown={(e) => {
-                      if (busy || e.button !== 0 || linkFrom) return;
-                      e.currentTarget.setPointerCapture(e.pointerId);
-                      setDrag({ id: n.id, x: n.x, y: n.y, startX: e.clientX, startY: e.clientY });
-                    }}
-                    onPointerMove={(e) => {
-                      if (drag?.id === n.id)
-                        setDrag({
-                          ...drag,
-                          x: Math.round(n.x + e.clientX - drag.startX),
-                          y: Math.round(n.y + e.clientY - drag.startY),
-                        });
-                    }}
-                    onPointerCancel={() => setDrag(null)}
-                    onPointerUp={() => {
-                      if (drag?.id !== n.id) return;
-                      setDrag(null);
-                      if (drag.x !== n.x || drag.y !== n.y)
-                        void change({
-                          ...open.board,
-                          nodes: nodes.map((v) =>
-                            v.id === n.id ? { ...v, x: drag.x, y: drag.y } : v,
-                          ),
-                        });
-                    }}
-                  >
-                    <span>
-                      {n.type === 'file'
-                        ? n.file?.endsWith('.md')
-                          ? 'Note'
-                          : 'Image'
-                        : n.type === 'text'
-                          ? 'Card'
-                          : n.type}
-                    </span>
-                    <GripHorizontal size={14} />
-                  </button>
-                  <div className="bd-canvas__content">
-                    <CanvasContent node={n} />
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
+          <CanvasSurface
+            board={open.board}
+            selected={selected}
+            busy={busy}
+            connecting={linkFrom !== null}
+            left={left}
+            top={top}
+            scroller={scroller}
+            select={select}
+            move={(id, x, y) =>
+              void change({
+                ...open.board,
+                nodes: nodes.map((node) => (node.id === id ? { ...node, x, y } : node)),
+              })
+            }
+          />
         </>
       )}
     </section>

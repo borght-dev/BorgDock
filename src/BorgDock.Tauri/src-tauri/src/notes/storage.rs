@@ -78,13 +78,7 @@ fn resolve_document(dir: &Path, path: &str) -> Result<PathBuf, String> {
     if !is_canvas(Path::new(path)) {
         return resolve(dir, path);
     }
-    let target = resolve_relative(dir, path)?;
-    for parent in target.ancestors().take_while(|part| *part != dir) {
-        if parent.symlink_metadata().is_ok_and(|meta| meta.file_type().is_symlink()) {
-            return Err("Choose a canvas inside the vault.".into());
-        }
-    }
-    Ok(target)
+    resolve_relative(dir, path)
 }
 
 /// The file a vault-relative note path names. Refuses absolute paths, `..`,
@@ -110,6 +104,9 @@ fn resolve_relative(dir: &Path, path: &str) -> Result<PathBuf, String> {
                     return Err(format!("Invalid vault path: {path}"));
                 }
                 resolved.push(part.as_ref());
+                if resolved.symlink_metadata().is_ok_and(|m| m.file_type().is_symlink()) {
+                    return Err(format!("Invalid vault path: {path}"));
+                }
             }
             _ => return Err(format!("Invalid vault path: {path}")),
         }
@@ -153,6 +150,9 @@ pub fn list(dir: &Path) -> Result<NoteListing, String> {
                 }
                 pending.push(path);
             } else if file_type.is_file() && (is_note(&path) || is_canvas(&path)) {
+                if folder == dir.join("Attachments") && super::archive::managed_attachment(&entry.file_name().to_string_lossy()) {
+                    continue;
+                }
                 let Ok(metadata) = entry.metadata() else {
                     continue;
                 };
@@ -190,7 +190,7 @@ pub fn read_many(dir: &Path, paths: &[String]) -> Vec<NoteContent> {
         .collect()
 }
 
-fn write_atomically(target: &Path, contents: &str) -> Result<(), String> {
+pub(super) fn write_atomically(target: &Path, contents: &str) -> Result<(), String> {
     let parent = target
         .parent()
         .ok_or_else(|| "A note needs a folder".to_string())?;
@@ -233,6 +233,11 @@ pub fn write(
     if disk.as_deref() == Some(contents) {
         return Ok(NoteWriteOutcome::Written);
     }
+    if is_note(&target) {
+        if let Some(previous) = disk {
+            super::archive::remember(&target, &previous)?;
+        }
+    }
     write_atomically(&target, contents)?;
     Ok(NoteWriteOutcome::Written)
 }
@@ -252,7 +257,7 @@ pub fn rename(dir: &Path, from: &str, to: &str) -> Result<(), String> {
     if let Some(parent) = target.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    fs::rename(&source, &target).map_err(|e| e.to_string())
+    super::archive::move_note(&source, &target)
 }
 
 /// Move a note into the vault's `.trash/` folder, as Obsidian does.
@@ -262,7 +267,8 @@ pub fn trash(dir: &Path, path: &str) -> Result<(), String> {
     if !source.exists() {
         return Ok(());
     }
-    let mut target = dir.join(TRASH_DIR).join(path);
+    let trash = super::archive::private_dir(dir, TRASH_DIR)?;
+    let mut target = resolve(&trash, path)?;
     if target.exists() {
         let stem = target
             .file_stem()
@@ -274,7 +280,7 @@ pub fn trash(dir: &Path, path: &str) -> Result<(), String> {
     if let Some(parent) = target.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    fs::rename(&source, &target).map_err(|e| e.to_string())
+    super::archive::move_note(&source, &target)
 }
 
 pub fn trash_folder(dir: &Path, path: &str) -> Result<(), String> {

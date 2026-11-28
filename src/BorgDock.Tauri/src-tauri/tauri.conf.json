@@ -14,6 +14,7 @@
       {
         "title": "BorgDock",
         "label": "main",
+        "dragDropEnabled": false,
         "width": 1400,
         "height": 900,
         "minWidth": 1200,

@@ -143,6 +143,9 @@ fn open_palette_window(
             .center()
             .visible(false)
             .focused(true);
+    if label == "note-capture" {
+        builder = builder.disable_drag_drop_handler();
+    }
     if spec.skip_taskbar {
         builder = builder.skip_taskbar(true);
     }

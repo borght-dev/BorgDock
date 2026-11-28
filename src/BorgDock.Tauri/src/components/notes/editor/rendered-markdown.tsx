@@ -1,19 +1,52 @@
 import { syntaxTree } from '@codemirror/language';
-import { type EditorState, StateEffect, StateField } from '@codemirror/state';
+import { type EditorState, StateEffect, type StateEffectType, StateField } from '@codemirror/state';
 import { Decoration, type DecorationSet, EditorView, WidgetType } from '@codemirror/view';
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import ReactMarkdown from 'react-markdown';
 import rehypeSanitize from 'rehype-sanitize';
 import remarkGfm from 'remark-gfm';
+import { readAttachmentImage, resolveAttachment } from '@/services/notes/attachments';
+import { scanLine, titleOf } from '@/services/notes/parse';
+import { useNotesStore } from '@/stores/notes-store';
 
-function EmbeddedImage({ src, alt, onResize }: { src?: string; alt?: string; onResize(): void }) {
+import { attachmentNote } from './attachment-input';
+
+function EmbeddedImage({
+  note,
+  src,
+  alt,
+  onResize,
+}: {
+  note: string;
+  src?: string;
+  alt?: string;
+  onResize(): void;
+}) {
   const [failed, setFailed] = useState(false);
-  if (!src || failed)
+  const path = resolveAttachment(note, src ?? '');
+  const folder = useNotesStore((s) => s.folder);
+  const [data, setData] = useState<string | null>(null);
+  useEffect(() => {
+    if (!path || folder === undefined) return;
+    let cancelled = false;
+    void readAttachmentImage(folder, path).then(
+      (url) => {
+        if (!cancelled) setData(url);
+      },
+      () => {
+        if (!cancelled) setFailed(true);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [path, folder]);
+  if (!src || failed || (path && !data))
     return <span className="bd-note-image-error">{alt || 'Image unavailable'}</span>;
   return (
     <img
-      src={src}
+      src={path ? (data ?? undefined) : src}
       alt={alt ?? ''}
       onLoad={onResize}
       onError={() => {
@@ -31,19 +64,29 @@ class MarkdownWidget extends WidgetType {
     readonly markdown: string,
     readonly from: number,
     readonly block: boolean,
+    readonly embed?: string,
+    readonly sourcePath?: string,
   ) {
     super();
   }
 
   eq(other: MarkdownWidget) {
     return (
-      this.markdown === other.markdown && this.from === other.from && this.block === other.block
+      this.markdown === other.markdown &&
+      this.from === other.from &&
+      this.block === other.block &&
+      this.embed === other.embed &&
+      this.sourcePath === other.sourcePath
     );
   }
 
   toDOM(view: EditorView) {
     const host: HTMLElement = document.createElement(this.block ? 'div' : 'span');
-    host.className = this.block ? 'bd-note-table-preview' : 'bd-note-image-preview';
+    host.className = this.embed
+      ? 'bd-note-embed'
+      : this.block
+        ? 'bd-note-table-preview'
+        : 'bd-note-image-preview';
     host.title = 'Click to edit Markdown';
     host.addEventListener('mousedown', (event) => {
       if (
@@ -61,27 +104,35 @@ class MarkdownWidget extends WidgetType {
     };
     const root = createRoot(host);
     root.render(
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeSanitize]}
-        components={{
-          p: ({ children }) => <Fragment>{children}</Fragment>,
-          a: ({ href, children }) => (
-            <span className="bd-note-link" data-note-url={href}>
-              {children}
-            </span>
-          ),
-          img: ({ src, alt }) => (
-            <EmbeddedImage
-              src={typeof src === 'string' ? src : undefined}
-              alt={alt}
-              onResize={measure}
-            />
-          ),
-        }}
-      >
-        {this.markdown}
-      </ReactMarkdown>,
+      <>
+        {this.embed && <strong className="bd-note-embed__source">{this.embed}</strong>}
+        <ReactMarkdown
+          remarkPlugins={[remarkGfm]}
+          rehypePlugins={[rehypeSanitize]}
+          components={{
+            p: ({ children }) => (this.embed ? <p>{children}</p> : <Fragment>{children}</Fragment>),
+            a: ({ href, children }) => (
+              <span
+                className="bd-note-link"
+                data-note-url={href}
+                data-source-note={this.sourcePath}
+              >
+                {children}
+              </span>
+            ),
+            img: ({ src, alt }) => (
+              <EmbeddedImage
+                note={this.sourcePath ?? view.state.facet(attachmentNote)()}
+                src={typeof src === 'string' ? src : undefined}
+                alt={alt}
+                onResize={measure}
+              />
+            ),
+          }}
+        >
+          {this.markdown}
+        </ReactMarkdown>
+      </>,
     );
     const observer = new ResizeObserver(measure);
     observer.observe(host);
@@ -103,7 +154,8 @@ class MarkdownWidget extends WidgetType {
 
 const focused = StateEffect.define<boolean>();
 
-function decorations(state: EditorState, editing: boolean): DecorationSet {
+type Preview = (target: string) => { path: string; text: string } | undefined;
+function decorations(state: EditorState, editing: boolean, preview?: Preview): DecorationSet {
   const ranges: ReturnType<Decoration['range']>[] = [];
   const tree = syntaxTree(state);
   const definitions: string[] = [];
@@ -127,6 +179,25 @@ function decorations(state: EditorState, editing: boolean): DecorationSet {
         state.selection.ranges.some((selection) => selection.from <= last && selection.to >= first);
       if (!active) {
         let source = state.doc.sliceString(node.from, node.to);
+        if (node.name === 'Image' && source.startsWith('![[')) {
+          const [token] = scanLine(source);
+          if (token?.kind !== 'wikilink' || token.from !== 1 || token.to !== source.length)
+            return false;
+          const anchor = token.heading ? `#${token.heading}` : '';
+          const found = preview?.(token.target + anchor);
+          if (!found) return false;
+          const label = titleOf(found.path);
+          const block =
+            !state.doc.sliceString(first, node.from).trim() &&
+            !state.doc.sliceString(node.to, last).trim();
+          ranges.push(
+            Decoration.replace({
+              block,
+              widget: new MarkdownWidget(found.text, node.from, block, label, found.path),
+            }).range(node.from, node.to),
+          );
+          return false;
+        }
         if (node.name === 'Table') {
           const rows: string[] = [];
           for (let row = node.node.firstChild; row; row = row.nextSibling) {
@@ -150,15 +221,16 @@ function decorations(state: EditorState, editing: boolean): DecorationSet {
   return Decoration.set(ranges, true);
 }
 
-export function renderedMarkdown() {
+export function renderedMarkdown(preview?: Preview, refresh?: StateEffectType<null>) {
   const field = StateField.define<{ focused: boolean; decorations: DecorationSet }>({
     create(state) {
-      return { focused: false, decorations: decorations(state, false) };
+      return { focused: false, decorations: decorations(state, false, preview) };
     },
     update(value, transaction) {
       let hasFocus = value.focused;
       for (const effect of transaction.effects) if (effect.is(focused)) hasFocus = effect.value;
       if (
+        !(refresh && transaction.effects.some((e) => e.is(refresh))) &&
         !transaction.docChanged &&
         !transaction.selection &&
         hasFocus === value.focused &&
@@ -168,7 +240,11 @@ export function renderedMarkdown() {
         return value;
       return {
         focused: hasFocus,
-        decorations: decorations(transaction.state, hasFocus && !transaction.state.readOnly),
+        decorations: decorations(
+          transaction.state,
+          hasFocus && !transaction.state.readOnly,
+          preview,
+        ),
       };
     },
     provide: (field) => EditorView.decorations.from(field, (value) => value.decorations),

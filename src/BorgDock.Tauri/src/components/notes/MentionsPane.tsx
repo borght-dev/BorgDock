@@ -1,6 +1,9 @@
+import { useMemo } from 'react';
 import { isRefToken, type RefToken, titleOf } from '@/services/notes/parse';
-import { keyOfToken } from '@/services/notes/vault-index';
+import { type UnlinkedMention, unlinkedMentions } from '@/services/notes/unlinked-mentions';
+import { keyOfToken, linkName } from '@/services/notes/vault-index';
 import { useNotesStore } from '@/stores/notes-store';
+import { toastError } from '@/stores/toast-store';
 import { LocalGraphView } from './LocalGraphView';
 import { RefChip } from './RefChip';
 
@@ -29,6 +32,41 @@ export function MentionsPane({ path }: { path: string }) {
   const context = useNotesStore((s) => s.context);
   const note = index.notes.get(path);
   const backlinks = index.backlinks.get(path) ?? [];
+
+  const unlinked = useMemo(
+    () =>
+      note
+        ? Object.entries(texts).flatMap(([source, disk]) =>
+            source === path
+              ? []
+              : unlinkedMentions(disk, note).map((match) => ({
+                  ...match,
+                  source,
+                })),
+          )
+        : [],
+    [texts, path, note],
+  );
+  async function convert(match: UnlinkedMention & { source: string }) {
+    const store = useNotesStore.getState();
+    const expected = texts[match.source];
+    await store.flush(match.source);
+    const current = useNotesStore.getState();
+    if (match.source in current.conflicts || match.source in current.buffers)
+      throw new Error(`Save or resolve changes in ${match.source} first.`);
+    if (current.textOf(match.source) !== expected || current.index.notes.get(path) !== note)
+      throw new Error('The note changed. Choose the mention again.');
+    const target = linkName(current.index, path);
+    const link = match.label === target ? `[[${target}]]` : `[[${target}|${match.label}]]`;
+    const changed = await store.update(match.source, (text) => {
+      if (text === null || text !== expected) return null;
+      return text.slice(0, match.from) + link + text.slice(match.to);
+    });
+    if (!changed) {
+      await store.refresh();
+      throw new Error('The source note changed. Choose the mention again.');
+    }
+  }
 
   const refs: RefToken[] = [];
   const seen = new Set<string>();
@@ -67,6 +105,37 @@ export function MentionsPane({ path }: { path: string }) {
           </ul>
         )}
       </section>
+      {unlinked.length > 0 && (
+        <section aria-label="Unlinked mentions">
+          <h2 className="bd-notes-side__title">
+            Unlinked mentions <span>{unlinked.length}</span>
+          </h2>
+          <ul className="bd-notes-side__list">
+            {unlinked.map((match) => (
+              <li className="bd-note-unlinked" key={`${match.source}:${match.from}`}>
+                <span className="bd-notes-mention__title">
+                  {match.source.replace(/\.md$/i, '')}
+                </span>
+                <span className="bd-notes-mention__line">
+                  {match.before}
+                  <strong>{match.label}</strong>
+                  {match.after}
+                </span>
+                <button
+                  type="button"
+                  className="bd-notes-link-mention"
+                  aria-label={`Link ${match.label} in ${match.source}`}
+                  onClick={() =>
+                    void convert(match).catch((error) => toastError('Mention not linked', error))
+                  }
+                >
+                  Link
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {refs.length > 0 && (
         <section aria-labelledby="bd-notes-refs">
           <h2 id="bd-notes-refs" className="bd-notes-side__title">

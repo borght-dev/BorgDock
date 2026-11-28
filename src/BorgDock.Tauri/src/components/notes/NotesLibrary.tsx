@@ -50,11 +50,14 @@ function PropertyCell({ path, field, value }: { path: string; field: string; val
     const store = useNotesStore.getState();
     const current = store.textOf(path);
     if (current === undefined) return;
+    if (value !== startedWith.current) {
+      toastError(
+        'Property not changed',
+        'This property changed while you were editing. Press Escape to load the current value.',
+      );
+      return;
+    }
     try {
-      if (value !== startedWith.current)
-        throw new Error(
-          'This property changed while you were editing. Press Escape to load the current value.',
-        );
       store.edit(path, changeProperty(current, field, draft));
       setDraft(null);
     } catch (error) {

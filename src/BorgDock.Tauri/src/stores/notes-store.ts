@@ -1,24 +1,40 @@
 import { create } from 'zustand';
 import { createLogger } from '@/services/logger';
-import { type ParsedNote, parseNote, titleOf } from '@/services/notes/parse';
+import { rebaseAttachments } from '@/services/notes/attachments';
+import { type ParsedNote, parseNote } from '@/services/notes/parse';
 import { folderOf, pathFor, uniquePath } from '@/services/notes/paths';
+import { rememberNote } from '@/services/notes/recent-notes';
 import { type NotesStorage, nativeNotesStorage } from '@/services/notes/storage';
-import { renameFolderLinks, renameLinks } from '@/services/notes/text-edits';
+import { replaceWikiTargets } from '@/services/notes/text-edits';
 import { retargetThreads } from '@/services/notes/thread-tracking';
 import {
   buildIndex,
   EMPTY_INDEX,
+  linkName,
   type RefContext,
   resolveLink,
   type VaultIndex,
 } from '@/services/notes/vault-index';
+import {
+  availableLayout,
+  type Bookmark,
+  bookmarkKey,
+  defaultLayout,
+  type NotesLayout,
+  type NotesView,
+  type PaneSide,
+  readWorkspace,
+  retargetWorkspace,
+  snapshotLayout,
+  type VaultWorkspace,
+  writeWorkspace,
+} from '@/services/notes/workspace';
 import { useSettingsStore } from './settings-store';
 
 const log = createLogger('notes');
 
 /** How long the editor waits after the last keystroke before it saves. */
 export const AUTOSAVE_MS = 500;
-const OPEN_NOTE_KEY = 'borgdock.notes.open';
 
 let storage: NotesStorage = nativeNotesStorage;
 
@@ -27,9 +43,18 @@ export function setNotesStorage(next: NotesStorage) {
   storage = next;
 }
 
-export type NotesView = 'note' | 'tasks' | 'library' | 'canvas';
+export type { NotesView } from '@/services/notes/workspace';
 
-interface NotesState {
+interface NotesState extends NotesLayout {
+  bookmarks: Bookmark[];
+  layouts: VaultWorkspace['layouts'];
+  openRight(path: string, anchor?: string): void;
+  activate(side: PaneSide): void;
+  closeRight(): void;
+  toggleBookmark(bookmark: Bookmark): void;
+  saveLayout(name: string): void;
+  restoreLayout(name: string): void;
+  deleteLayout(name: string): void;
   /** The sync folder the vault sits in; `undefined` until loaded. */
   folder: string | null | undefined;
   vaultPath: string | null;
@@ -46,13 +71,14 @@ interface NotesState {
   buffers: Record<string, string>;
   /** Notes whose file changed under an unsaved edit: what the file holds now (`null`: gone). */
   conflicts: Record<string, string | null>;
-  openPath: string | null;
-  view: NotesView;
 
   load(folder: string | null): Promise<void>;
   refresh(): Promise<void>;
   setContext(context: RefContext): void;
-  open(path: string | null): void;
+  anchorRequest: { path: string; anchor: string } | null;
+  /** Open a vault-relative .md path. An anchor is heading text or ^block-id, without #.
+   * Repeating a request jumps again, including when the note is already open. */
+  open(path: string | null, anchor?: string): void;
   setView(view: NotesView): void;
   /** The text the editor shows: the unsaved edit, else what the file holds. */
   textOf(path: string): string | undefined;
@@ -80,27 +106,14 @@ const timers = new Map<string, ReturnType<typeof setTimeout>>();
 const writing = new Map<string, Promise<void>>();
 let generation = 0;
 
-function rememberedOpenNote(): string | null {
-  try {
-    return window.localStorage.getItem(OPEN_NOTE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function rememberOpenNote(path: string | null) {
-  try {
-    if (path) window.localStorage.setItem(OPEN_NOTE_KEY, path);
-    else window.localStorage.removeItem(OPEN_NOTE_KEY);
-  } catch {
-    // Remembering the open note is a convenience.
-  }
-}
-
 function without<T>(record: Record<string, T>, key: string): Record<string, T> {
   if (!(key in record)) return record;
   const { [key]: _gone, ...rest } = record;
   return rest;
+}
+
+function workspaceOf(s: NotesState): VaultWorkspace {
+  return { current: snapshotLayout(s), bookmarks: s.bookmarks, layouts: s.layouts };
 }
 
 export const useNotesStore = create<NotesState>()((set, get) => {
@@ -121,6 +134,11 @@ export const useNotesStore = create<NotesState>()((set, get) => {
     });
   };
 
+  const retarget = (from: string, to: string | null) => {
+    const { current, bookmarks, layouts } = retargetWorkspace(workspaceOf(get()), from, to);
+    set({ ...current, bookmarks, layouts });
+  };
+
   const forget = (path: string) => {
     const state = get();
     const parsed = without(state.parsed, path);
@@ -131,7 +149,6 @@ export const useNotesStore = create<NotesState>()((set, get) => {
       files: without(state.files, path),
       buffers: without(state.buffers, path),
       conflicts: without(state.conflicts, path),
-      openPath: state.openPath === path ? null : state.openPath,
     });
   };
 
@@ -162,7 +179,32 @@ export const useNotesStore = create<NotesState>()((set, get) => {
     }
   };
 
-  const relocateNote = async (path: string, target: string, moving: boolean) => {
+  const repairLinks = async (before: VaultIndex, moved: (path: string) => string, mine: number) => {
+    const after = get().index;
+    const replacement = (name: string) => {
+      const old = resolveLink(before, name);
+      if (!old) return;
+      const next = moved(old);
+      if (resolveLink(after, name) === next) return;
+      return name.includes('/') ? next.replace(/\.md$/i, '') : linkName(after, next);
+    };
+    for (const note of after.notes.values()) {
+      if (mine !== generation) return;
+      const buffer = get().buffers[note.path];
+      if (
+        buffer === undefined &&
+        !note.tokens.some((t) => t.kind === 'wikilink' && replacement(t.target))
+      )
+        continue;
+      if (buffer !== undefined) await get().flush(note.path);
+      if (mine !== generation) return;
+      await get().update(note.path, (current) =>
+        current === null ? null : replaceWikiTargets(current, replacement),
+      );
+    }
+  };
+
+  const relocateNote = async (path: string, target: string) => {
     const state = get();
     const { folder } = state;
     if (folder === undefined || path === target) return path;
@@ -172,25 +214,21 @@ export const useNotesStore = create<NotesState>()((set, get) => {
     if (get().buffers[path] !== undefined || path in get().conflicts) {
       throw new Error('The note has changes that are not saved yet. Resolve them first.');
     }
-    const backlinks = new Set((get().index.backlinks.get(path) ?? []).map(({ path }) => path));
+    const before = get().index;
     await storage.rename(folder, path, target);
     if (mine !== generation) return target;
     retargetThreads(path, target);
-    const { texts, openPath } = get();
+    const { texts } = get();
+    retarget(path, target);
     forget(path);
     if (texts[path] !== undefined) stored(target, texts[path]);
-    if (openPath === path) get().open(target);
-    const oldNames = [path, path.replace(/\.md$/i, '')];
-    if (!moving || resolveLink(get().index, titleOf(path)) !== target) {
-      oldNames.push(titleOf(path), `${titleOf(path)}.md`);
-    }
-    const newName = moving ? target.replace(/\.md$/i, '') : titleOf(target);
-    for (const note of backlinks) {
-      if (mine !== generation) break;
-      await get().update(note === path ? target : note, (current) =>
-        current === null ? null : renameLinks(current, oldNames, newName),
+
+    if (folderOf(path) !== folderOf(target) && texts[path]?.includes('Attachments/')) {
+      await get().update(target, (current) =>
+        current === null ? null : rebaseAttachments(current, path, target),
       );
     }
+    await repairLinks(before, (old) => (old === path ? target : old), mine);
     return target;
   };
 
@@ -207,8 +245,10 @@ export const useNotesStore = create<NotesState>()((set, get) => {
     context: { adoOrganization: null, adoProject: null, repos: [] },
     buffers: {},
     conflicts: {},
-    openPath: null,
-    view: 'note',
+    ...defaultLayout,
+    bookmarks: [],
+    layouts: [],
+    anchorRequest: null,
 
     load: async (folder) => {
       const mine = ++generation;
@@ -233,7 +273,9 @@ export const useNotesStore = create<NotesState>()((set, get) => {
           parsed[file.path] = parseNote(file.path, text);
           files[file.path] = { modifiedMs: file.modifiedMs, size: file.size };
         }
-        const remembered = get().openPath ?? rememberedOpenNote();
+        const workspace = readWorkspace(vaultPath);
+        if (!get().vaultPath && get().openPath)
+          workspace.current = { ...workspace.current, openPath: get().openPath };
         set({
           vaultPath,
           folders,
@@ -244,7 +286,9 @@ export const useNotesStore = create<NotesState>()((set, get) => {
           buffers: {},
           conflicts: {},
           status: 'ready',
-          openPath: remembered && texts[remembered] !== undefined ? remembered : null,
+          ...availableLayout(workspace.current, texts),
+          bookmarks: workspace.bookmarks,
+          layouts: workspace.layouts,
         });
       } catch (error) {
         if (mine !== generation) return;
@@ -313,7 +357,7 @@ export const useNotesStore = create<NotesState>()((set, get) => {
           delete parsed[path];
           delete files[path];
         }
-        const openPath = get().openPath;
+
         set({
           texts,
           folders,
@@ -321,10 +365,7 @@ export const useNotesStore = create<NotesState>()((set, get) => {
           files,
           conflicts,
           index: reindex(parsed),
-          openPath:
-            openPath && texts[openPath] === undefined && buffers[openPath] === undefined
-              ? null
-              : openPath,
+          ...availableLayout(snapshotLayout(get()), { ...texts, ...buffers }),
         });
       } catch (error) {
         log.warn('refreshing the vault failed', { error: String(error) });
@@ -335,12 +376,81 @@ export const useNotesStore = create<NotesState>()((set, get) => {
       set({ context, index: reindex(get().parsed, context) });
     },
 
-    open: (path) => {
+    open: (path, anchor) => {
       const previous = get().openPath;
       if (previous && previous !== path) void get().flush(previous);
-      rememberOpenNote(path);
-      set({ openPath: path, view: 'note' });
+      if (path) rememberNote(get().vaultPath, path);
+      set({
+        openPath: path,
+        view: 'note',
+        anchorRequest: path && anchor ? { path, anchor } : null,
+      });
     },
+
+    openRight: (path, anchor) => {
+      const state = get();
+      if (state.textOf(path) === undefined) return;
+      const left = state.activeSide === 'left' ? state.openPath : state.otherPath;
+      rememberNote(state.vaultPath, path);
+      set({
+        split: true,
+        activeSide: 'right',
+        openPath: path,
+        otherPath: left,
+        view: 'note',
+        anchorRequest: anchor ? { path, anchor } : null,
+      });
+    },
+
+    activate: (side) => {
+      const s = get();
+      if (s.split && side !== s.activeSide)
+        set({
+          activeSide: side,
+          openPath: s.otherPath,
+          otherPath: s.openPath,
+          anchorRequest: null,
+        });
+    },
+
+    closeRight: () => {
+      const s = get();
+      set({
+        split: false,
+        activeSide: 'left',
+        openPath: s.activeSide === 'left' ? s.openPath : s.otherPath,
+        otherPath: null,
+      });
+    },
+
+    toggleBookmark: (b) => {
+      const key = bookmarkKey(b);
+      const items = get().bookmarks;
+      set({
+        bookmarks: items.some((item) => bookmarkKey(item) === key)
+          ? items.filter((item) => bookmarkKey(item) !== key)
+          : [...items, b],
+      });
+    },
+
+    saveLayout: (name) => {
+      const s = get();
+      if (name.trim())
+        set({
+          layouts: [
+            ...s.layouts.filter((item) => item.name !== name.trim()),
+            { name: name.trim(), layout: snapshotLayout(s) },
+          ],
+        });
+    },
+
+    restoreLayout: (name) => {
+      const s = get();
+      const item = s.layouts.find((layout) => layout.name === name);
+      if (item) set(availableLayout(item.layout, s.texts));
+    },
+
+    deleteLayout: (name) => set({ layouts: get().layouts.filter((item) => item.name !== name) }),
 
     setView: (view) => set({ view }),
 
@@ -397,7 +507,7 @@ export const useNotesStore = create<NotesState>()((set, get) => {
       return true;
     },
 
-    rename: (path, title) => relocateNote(path, pathFor(folderOf(path), title), false),
+    rename: (path, title) => relocateNote(path, pathFor(folderOf(path), title)),
 
     move: async (path, destination) => {
       if (destination && !get().folders.includes(destination)) {
@@ -405,7 +515,7 @@ export const useNotesStore = create<NotesState>()((set, get) => {
       }
       const name = path.slice(path.lastIndexOf('/') + 1);
       const target = destination ? `${destination}/${name}` : name;
-      return relocateNote(path, target, true);
+      return relocateNote(path, target);
     },
 
     saveFolder: async (path, from) => {
@@ -424,10 +534,11 @@ export const useNotesStore = create<NotesState>()((set, get) => {
       if (Object.keys(get().buffers).some(inside)) {
         throw new Error('Resolve unsaved changes in the folder before renaming it.');
       }
-      const { openPath, texts } = get();
+      const { texts, index: before } = get();
       await storage.saveFolder(folder, path, from ?? null);
       if (mine !== generation) return;
       if (from) {
+        retarget(from, path);
         for (const note of Object.keys(texts).filter(inside)) {
           retargetThreads(note, path + note.slice(from.length));
         }
@@ -439,16 +550,7 @@ export const useNotesStore = create<NotesState>()((set, get) => {
       }
       await get().refresh();
       if (mine !== generation || !from) return;
-      if (openPath && inside(openPath) && !get().openPath) {
-        get().open(path + openPath.slice(from.length));
-      }
-      for (const [note, text] of Object.entries(get().texts)) {
-        if (mine !== generation) return;
-        if (renameFolderLinks(text, from, path) === text) continue;
-        await get().update(note, (current) =>
-          current === null ? null : renameFolderLinks(current, from, path),
-        );
-      }
+      await repairLinks(before, (old) => (inside(old) ? path + old.slice(from.length) : old), mine);
     },
 
     trash: async (path, isFolder = false) => {
@@ -464,8 +566,7 @@ export const useNotesStore = create<NotesState>()((set, get) => {
       }
       await storage.trash(folder, path, isFolder);
       if (mine !== generation) return;
-      const remembered = rememberedOpenNote();
-      if (remembered && includes(remembered)) rememberOpenNote(null);
+      retarget(path, null);
       if (isFolder) await get().refresh();
       else forget(path);
     },
@@ -478,8 +579,10 @@ export const useNotesStore = create<NotesState>()((set, get) => {
       if (keep === 'disk') {
         clearTimeout(timers.get(path));
         set({ conflicts, buffers: without(state.buffers, path) });
-        if (disk === null) forget(path);
-        else stored(path, disk);
+        if (disk === null) {
+          retarget(path, null);
+          forget(path);
+        } else stored(path, disk);
         return;
       }
       // Keep mine: what the file holds now becomes the base the edit is written over.
@@ -510,4 +613,17 @@ export const useNotesStore = create<NotesState>()((set, get) => {
       return false;
     },
   };
+});
+
+const layoutKeys = Object.keys(defaultLayout) as (keyof NotesLayout)[];
+
+useNotesStore.subscribe((state, prev) => {
+  if (!state.vaultPath || state.status !== 'ready') return;
+  if (
+    state.layouts !== prev.layouts ||
+    state.bookmarks !== prev.bookmarks ||
+    layoutKeys.some((key) => state[key] !== prev[key])
+  ) {
+    writeWorkspace(state.vaultPath, workspaceOf(state));
+  }
 });
