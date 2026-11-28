@@ -8,6 +8,8 @@ import { toastError } from '@/stores/toast-store';
 import { FolderNameDialog } from './FolderNameDialog';
 import { MentionsPane } from './MentionsPane';
 import { NotePane } from './NotePane';
+import { NotesCanvas } from './NotesCanvas';
+import { NotesLibrary } from './NotesLibrary';
 import { NoteTree } from './NoteTree';
 import { QuickSwitcher, type SwitcherMode } from './QuickSwitcher';
 import { openTaskCount, TasksView } from './TasksView';
@@ -15,6 +17,8 @@ import { openTaskCount, TasksView } from './TasksView';
 const VIEWS = [
   { value: 'note', label: 'Notes' },
   { value: 'tasks', label: 'Tasks' },
+  { value: 'library', label: 'Library' },
+  { value: 'canvas', label: 'Canvas' },
 ] as const;
 
 /** Open today's daily note, making it the first time. */
@@ -155,7 +159,11 @@ export function NotesSection() {
           </Button>
         </div>
       )}
-      {status === 'ready' && !hasVaultEntries ? (
+      {view === 'canvas' ? (
+        <NotesCanvas key={vaultPath} />
+      ) : view === 'library' ? (
+        <NotesLibrary key={vaultPath} />
+      ) : status === 'ready' && !hasVaultEntries ? (
         <EmptyVault vaultPath={vaultPath} />
       ) : (
         <div className="bd-notes__body">

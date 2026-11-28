@@ -210,13 +210,13 @@ function unquote(value: string): string {
  * line after the block, or 0 when there is none.
  */
 export function parseFrontmatter(lines: string[]): { frontmatter: Frontmatter; body: number } {
-  const frontmatter: Frontmatter = {};
+  const frontmatter: Frontmatter = Object.create(null);
   if (lines[0]?.trim() !== '---') return { frontmatter, body: 0 };
   const end = lines.findIndex((line, i) => i > 0 && line.trim() === '---');
   if (end < 0) return { frontmatter, body: 0 };
   let listKey: string | null = null;
   for (const line of lines.slice(1, end)) {
-    const item = /^\s+-\s+(.*)$/.exec(line);
+    const item = /^\s*-\s+(.*)$/.exec(line);
     if (item && listKey) {
       const current = frontmatter[listKey];
       frontmatter[listKey] = [...(Array.isArray(current) ? current : []), unquote(item[1]!)];

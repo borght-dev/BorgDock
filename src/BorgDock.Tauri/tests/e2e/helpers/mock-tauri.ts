@@ -278,7 +278,8 @@ export const DEFAULT_HANDLERS: MockHandlers = {
         .__notes ?? {};
     return {
       folders: (window as unknown as { __notesFolders?: string[] }).__notesFolders ?? [],
-      notes: Object.entries(notes).map(([path, note]) => ({
+      canvases: Object.keys(notes).filter(path=>path.endsWith('.canvas')).map(path=>({path,modifiedMs:notes[path]!.modifiedMs,size:notes[path]!.text.length})),
+      notes: Object.entries(notes).filter(([path])=>path.endsWith('.md')).map(([path, note]) => ({
         path,
         modifiedMs: note.modifiedMs,
         size: note.text.length,

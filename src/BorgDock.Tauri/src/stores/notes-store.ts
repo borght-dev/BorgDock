@@ -27,7 +27,7 @@ export function setNotesStorage(next: NotesStorage) {
   storage = next;
 }
 
-export type NotesView = 'note' | 'tasks';
+export type NotesView = 'note' | 'tasks' | 'library' | 'canvas';
 
 interface NotesState {
   /** The sync folder the vault sits in; `undefined` until loaded. */

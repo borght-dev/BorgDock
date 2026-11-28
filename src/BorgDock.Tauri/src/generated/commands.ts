@@ -410,6 +410,8 @@ export const commands = {
 	aiUsageRead: (ids: string[]) => typedError<AiUsage_Serialize[], string>(__TAURI_INVOKE("ai_usage_read", { ids })),
 	/**  The vault folder for `folder` (the sync folder, or none). */
 	notesFolderPath: (folder: string | null) => typedError<string, string>(__TAURI_INVOKE("notes_folder_path", { folder })),
+	notesSaveAttachment: (folder: string | null, filename: string, data: string) => typedError<string, string>(__TAURI_INVOKE("notes_save_attachment", { folder, filename, data })),
+	notesReadImage: (folder: string | null, id: string) => typedError<string, string>(__TAURI_INVOKE("notes_read_image", { folder, id })),
 	notesList: (folder: string | null) => typedError<NoteListing, string>(__TAURI_INVOKE("notes_list", { folder })),
 	notesReadMany: (folder: string | null, paths: string[]) => typedError<NoteContent_Serialize[], string>(__TAURI_INVOKE("notes_read_many", { folder, paths })),
 	/**  Write a note over `base`, the text last read; `None` creates it. */
@@ -2399,6 +2401,7 @@ export type NoteFile = {
 
 export type NoteListing = {
 	notes: NoteFile[],
+	canvases: NoteFile[],
 	folders: string[],
 };
 
