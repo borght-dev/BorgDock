@@ -15,6 +15,12 @@ describe('linked note excerpts', () => {
     expect(anchorRange(text, '^scope')?.start).toBe(6);
     expect(anchorRange(text, 'Missing')).toBeUndefined();
   });
+  it('embeds a whole list for a standalone block ID and a single item for an inline ID', () => {
+    expect(embeddedText('Intro\n- first\n  continued\n- second\n\n^items', '^items')).toBe(
+      '- first\n  continued\n- second',
+    );
+    expect(embeddedText('- first\n- second ^item', '^item')).toBe('- second');
+  });
   it('offers only plain-text occurrences, including aliases, with source offsets', () => {
     const source =
       '---\nproject: Beacon\n---\nProject met BEACON. Projector was busy. [[Project]] and ![[Project#Detail|Beacon]]\n`Project` [Beacon](https://example.com/Project)\n```\nProject\n```\n<!-- Beacon -->\n#Beacon and ^Project';

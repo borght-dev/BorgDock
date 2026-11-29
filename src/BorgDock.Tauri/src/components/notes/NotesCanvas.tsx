@@ -65,12 +65,13 @@ export function NotesCanvas() {
   );
   useEffect(() => {
     let live = true;
+    const initialVersion = version.current;
     void commandData(commands.notesList(folder ?? null))
       .then((list) => {
         if (!live) return;
         const names = (list.canvases ?? []).map((f) => f.path);
-        setFiles(names);
-        if (names[0]) void load(names[0]);
+        setFiles((current) => [...new Set([...names, ...current])].sort());
+        if (names[0] && version.current === initialVersion) void load(names[0]);
       })
       .catch((error) => {
         if (live) setFailure(String(error));
@@ -85,7 +86,7 @@ export function NotesCanvas() {
     if (pending.current) return false;
     pending.current = true;
     setBusy(true);
-    const token = version.current;
+    const token = base === null ? ++version.current : version.current;
     let saved = false;
     try {
       const text = `${JSON.stringify(board, null, 2)}\n`;
@@ -236,6 +237,7 @@ export function NotesCanvas() {
           >
             <input
               aria-label="Canvas name"
+              disabled={busy}
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="Canvas name"
@@ -287,6 +289,7 @@ export function NotesCanvas() {
               {kind === 'file' ? (
                 <select
                   aria-label="Note for card"
+                  disabled={busy}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   required
@@ -301,6 +304,7 @@ export function NotesCanvas() {
               ) : (
                 <input
                   aria-label="Card text"
+                  disabled={busy}
                   placeholder={kind === 'text' ? 'Question or idea' : 'acme/shop#42 or AB#123'}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
@@ -341,6 +345,7 @@ export function NotesCanvas() {
                 {active.type === 'text' && (
                   <button
                     type="button"
+                    disabled={busy}
                     onClick={() => {
                       setEditing(active.id);
                       setKind('text');

@@ -322,14 +322,13 @@ export function NoteEditor(props: NoteEditorProps): JSX.Element {
   useEffect(() => {
     const view = viewRef.current;
     if (!view || !jump) return;
-    const pos = view.state.doc.line(
-      Math.min(view.state.doc.lines, Math.max(1, jump.line + 1)),
-    ).from;
+    const line = view.state.doc.line(Math.min(view.state.doc.lines, Math.max(1, jump.line + 1)));
+    const pos = line.from;
     view.dispatch({
       selection: { anchor: pos },
       effects: EditorView.scrollIntoView(pos, { y: 'start', yMargin: 0 }),
     });
-    latest.current.onViewportLine?.(jump.line);
+    latest.current.onViewportLine?.(line.number - 1);
     jump.done();
   }, [jump]);
 

@@ -108,7 +108,11 @@ test('keeps the destination and concurrent source when linking fails', async ({ 
   await expect(page.getByRole('alert')).toContainText('Passage saved to Drawing.md.');
   expect(await disk(page, 'Drawing.md')).toBe('Review the installation drawing.');
   expect(await disk(page, 'Handoff.md')).toBe('Changed in another window.');
-  await page.getByRole('button', { name: 'Retry source link' }).click();
+  const retry = page.getByRole('button', { name: 'Retry source link' });
+  await retry.click();
+  await expect(retry).toBeEnabled();
+  expect(await disk(page, 'Drawing.md')).toBe('Review the installation drawing.');
+  expect(await disk(page, 'Handoff.md')).toBe('Changed in another window.');
   expect(await disk(page, 'Drawing 2.md')).toBeUndefined();
 });
 for (const quick of [false, true]) {

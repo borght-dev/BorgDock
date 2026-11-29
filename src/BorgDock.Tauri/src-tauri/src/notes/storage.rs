@@ -233,12 +233,12 @@ pub fn write(
     if disk.as_deref() == Some(contents) {
         return Ok(NoteWriteOutcome::Written);
     }
-    if is_note(&target) {
-        if let Some(previous) = disk {
-            super::archive::remember(&target, &previous)?;
+    match disk {
+        Some(previous) if is_note(&target) => {
+            super::archive::write_with_history(&target, &previous, contents)?;
         }
+        _ => write_atomically(&target, contents)?,
     }
-    write_atomically(&target, contents)?;
     Ok(NoteWriteOutcome::Written)
 }
 

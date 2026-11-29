@@ -161,7 +161,7 @@ fn valid_revision(id: &str) -> bool {
     })
 }
 
-pub fn remember(file: &Path, before: &str) -> Result<(), String> {
+pub fn write_with_history(file: &Path, before: &str, contents: &str) -> Result<(), String> {
     let folder = history_dir(file, true)?.ok_or("Missing history directory.")?;
     let stamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -174,9 +174,18 @@ pub fn remember(file: &Path, before: &str) -> Result<(), String> {
         .unwrap_or(0);
     let stamp = stamp.max(previous + 1);
     let name = format!("{stamp:020}-{}", uuid::Uuid::new_v4());
-    write_atomically(&folder.join(name), before)?;
+    let snapshot = folder.join(name);
+    write_atomically(&snapshot, before)?;
+    if let Err(error) = write_atomically(file, contents) {
+        if let Err(cleanup) = fs::remove_file(&snapshot) {
+            log::warn!("Could not remove uncommitted note revision: {cleanup}");
+        }
+        return Err(error);
+    }
     for id in existing.iter().skip(99) {
-        fs::remove_file(folder.join(id)).map_err(|e| e.to_string())?;
+        if let Err(error) = fs::remove_file(folder.join(id)) {
+            log::warn!("Could not prune old note revision: {error}");
+        }
     }
     Ok(())
 }
@@ -246,6 +255,21 @@ mod tests {
         assert_eq!(revision(dir, "Work/Plan.md", &ids[0]).unwrap(), "before");
         trash(dir, "Work/Plan.md").unwrap();
         assert!(revisions(dir, "Work/Plan.md").unwrap().is_empty());
+    }
+
+    #[test]
+    fn failed_note_commit_keeps_all_previous_revisions() {
+        let vault = tempfile::tempdir().unwrap();
+        let file = vault.path().join("Plan.md");
+        fs::create_dir(&file).unwrap();
+        let folder = history_dir(&file, true).unwrap().unwrap();
+        for stamp in 0..100 {
+            let id = format!("{stamp:020}-{}", uuid::Uuid::new_v4());
+            fs::write(folder.join(id), "old").unwrap();
+        }
+        let before = revision_ids(&folder).unwrap();
+        assert!(write_with_history(&file, "old", "new").is_err());
+        assert_eq!(revision_ids(&folder).unwrap(), before);
     }
 
     #[test]

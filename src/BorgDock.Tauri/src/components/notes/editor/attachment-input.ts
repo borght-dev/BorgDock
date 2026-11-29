@@ -63,8 +63,7 @@ export function attachmentInput(
     })()
       .catch(report)
       .finally(() => {
-        pending.delete(operation);
-        busy(pending.size > 0);
+        if (pending.delete(operation)) busy(pending.size > 0);
       });
     return true;
   }

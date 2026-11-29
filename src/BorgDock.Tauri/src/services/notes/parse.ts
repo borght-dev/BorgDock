@@ -281,7 +281,8 @@ export function parseNote(path: string, text: string): ParsedNote {
     const block = /(?:^|\s)\^([\w-]+)\s*$/.exec(text);
     if (block) {
       let end = line;
-      if (!text.slice(0, block.index).trim()) {
+      const standalone = !text.slice(0, block.index).trim();
+      if (standalone) {
         end--;
         while (end >= body && !lines[end]?.trim()) end--;
       }
@@ -293,6 +294,17 @@ export function parseNote(path: string, text: string): ParsedNote {
         !/^\s*(?:[-*+] |\d+[.)] )/.test(lines[start]!)
       )
         start--;
+      if (standalone && end >= body) {
+        let firstItem = end;
+        while (
+          firstItem >= body &&
+          lines[firstItem]?.trim() &&
+          /^(?:\s*(?:[-*+] |\d+[.)] )|[ \t]+)/.test(lines[firstItem]!)
+        ) {
+          if (/^\s*(?:[-*+] |\d+[.)] )/.test(lines[firstItem]!)) start = firstItem;
+          firstItem--;
+        }
+      }
       if (end >= body) blocks.push({ id: block[1]!, line, start, end });
     }
     const task = TASK.exec(text);
