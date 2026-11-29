@@ -265,6 +265,32 @@
     "title": "Linked notes"
   },
   {
+    "slug": "notes-library",
+    "storyId": "notes-notes--library",
+    "viewport": {
+      "width": 1260,
+      "height": 610
+    },
+    "selector": ".bd-notes:has(input[aria-label='Filter value'][value='Exports'])",
+    "delay": 1800,
+    "theme": "both",
+    "alt": "Notes Library filtered to the Exports project, with editable project, type and status columns",
+    "page": "Notes"
+  },
+  {
+    "slug": "notes-canvas",
+    "storyId": "notes-notes--canvas",
+    "viewport": {
+      "width": 1260,
+      "height": 610
+    },
+    "selector": ".bd-notes",
+    "delay": 1800,
+    "theme": "both",
+    "alt": "Canvas connecting a CSV export investigation to a pull request, a work item and a QA checklist",
+    "page": "Notes"
+  },
+  {
     "slug": "notes-daily",
     "storyId": "notes-notes--daily-note",
     "viewport": {
