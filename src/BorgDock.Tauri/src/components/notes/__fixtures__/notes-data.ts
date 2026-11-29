@@ -107,8 +107,7 @@ export function vaultNotes(now = new Date()): Record<string, string> {
 }
 
 /** Seed every store the Notes section reads, synchronously, for a story or a test. */
-export function seedNotes(scene: NotesScene = {}) {
-  const notes = scene.empty ? {} : vaultNotes();
+export function seedNotes(scene: NotesScene = {}, notes = scene.empty ? {} : vaultNotes()) {
   setNotesStorage(memoryNotesStorage(notes));
   const context = refContextOf(useSettingsStore.getState().settings);
   const parsed = Object.fromEntries(

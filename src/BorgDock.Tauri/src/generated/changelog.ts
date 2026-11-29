@@ -14,7 +14,7 @@ export const RELEASES: Release[] = [
         "description": "Edit fields such as project and status in Library. Filter and sort the table, then save the view to see matching notes as your vault changes.",
         "hero": {
           "src": "/whats-new/4.18.0/notes-library.png",
-          "alt": "A filtered table of notes and their properties"
+          "alt": "Six Exports notes with editable project, type and status columns"
         },
         "keyboard": null
       },
@@ -24,7 +24,7 @@ export const RELEASES: Release[] = [
         "description": "Arrange notes, screenshots and questions on a board and draw arrows between them. Add a pull request or Azure DevOps work item to see its current status alongside your notes.",
         "hero": {
           "src": "/whats-new/4.18.0/notes-canvas.png",
-          "alt": "Notes and cards connected on a canvas"
+          "alt": "The CSV export investigation connected to its work item, pull request and QA checklist"
         },
         "keyboard": null
       }

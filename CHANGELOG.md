@@ -6,8 +6,8 @@
 
 - Type `@` in Notes or Quick Note to find a note by title or alias. Press Enter to insert a link, or create a missing note and keep typing. Link to a heading or paragraph, preview it on hover, or embed its text with `![[…]]`. Turn earlier mentions into links from the note's sidebar.
 - Open a link in the right pane to keep both notes in view. Follow headings in the outline, bookmark a note, heading or search, and save the layout to reopen it later.
-- **Find notes by their properties** — Edit fields such as project and status in Library. Filter and sort the table, then save the view to see matching notes as your vault changes. ![A filtered table of notes and their properties](whats-new/4.18.0/notes-library.png)
-- **Connect notes on a canvas** — Arrange notes, screenshots and questions on a board and draw arrows between them. Add a pull request or Azure DevOps work item to see its current status alongside your notes. ![Notes and cards connected on a canvas](whats-new/4.18.0/notes-canvas.png)
+- **Find notes by their properties** — Edit fields such as project and status in Library. Filter and sort the table, then save the view to see matching notes as your vault changes. ![Six Exports notes with editable project, type and status columns](whats-new/4.18.0/notes-library.png)
+- **Connect notes on a canvas** — Arrange notes, screenshots and questions on a board and draw arrows between them. Add a pull request or Azure DevOps work item to see its current status alongside your notes. ![The CSV export investigation connected to its work item, pull request and QA checklist](whats-new/4.18.0/notes-canvas.png)
 
 ### Improvements
 

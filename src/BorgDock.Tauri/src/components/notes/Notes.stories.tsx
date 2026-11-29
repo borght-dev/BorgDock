@@ -15,6 +15,7 @@ import { usePrStore } from '@/stores/pr-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { type ActiveSection, useUiStore } from '@/stores/ui-store';
 import { getControl } from '../../../.storybook/mocks/control';
+import { collectionNotes, seedCanvas } from './__fixtures__/notes-collections';
 import { type NotesScene, seedNotes } from './__fixtures__/notes-data';
 import { NoteCaptureApp } from './NoteCaptureApp';
 import { NoteThreadSheet } from './NoteThreadSheet';
@@ -65,7 +66,11 @@ function Harness({ section = 'notes', prNotes, threadSheet, ...scene }: HarnessP
         },
       }));
     }
-    seedNotes(scene);
+    if (scene.view === 'canvas') seedCanvas();
+    seedNotes(
+      scene,
+      scene.view === 'library' || scene.view === 'canvas' ? collectionNotes : undefined,
+    );
     if (threadSheet) {
       const dispatch = makeDispatchScene();
       useDispatchStore.setState({
@@ -121,6 +126,19 @@ export const DailyNote: Story = { args: { open: 'today' } };
 
 /** Every open task across the vault, ticked from one list. */
 export const Tasks: Story = { args: { view: 'tasks' } };
+
+export const Library: Story = {
+  args: { view: 'library' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Filter' }));
+    await userEvent.selectOptions(canvas.getByLabelText('Filter property'), 'project');
+    await userEvent.type(canvas.getByLabelText('Filter value'), 'Exports');
+    await userEvent.click(canvas.getByRole('heading', { name: 'Library' }));
+  },
+};
+
+export const Canvas: Story = { args: { view: 'canvas' } };
 
 /** A decision written down as a note. */
 export const DecisionNote: Story = { args: { open: 'decision' } };
