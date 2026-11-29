@@ -1,3 +1,6 @@
+import { Text } from '@codemirror/state';
+import { parser } from '@lezer/markdown';
+
 /**
  * What a note says, read from its markdown: frontmatter, headings, `[[links]]`,
  * references to pull requests, work items and T3 threads, tags and tasks.
@@ -247,6 +250,20 @@ function frontmatterTags(frontmatter: Frontmatter): string[] {
   return list.map((t) => t.replace(/^#/, '').trim().toLowerCase()).filter(Boolean);
 }
 
+function listStartsByEndLine(lines: string[], body: number) {
+  const document = Text.of(lines.slice(body));
+  const tree = parser.parse(document.toString());
+  const starts = new Map<number, number>();
+  for (let block = tree.topNode.firstChild; block; block = block.nextSibling) {
+    if (block.name === 'BulletList' || block.name === 'OrderedList') {
+      const first = document.lineAt(block.from).number + body - 1;
+      const last = document.lineAt(block.to - 1).number + body - 1;
+      starts.set(last, first);
+    }
+  }
+  return starts;
+}
+
 /** Everything the vault index needs from one note. */
 export function parseNote(path: string, text: string): ParsedNote {
   const lines = text.split(/\r?\n/);
@@ -264,6 +281,7 @@ export function parseNote(path: string, text: string): ParsedNote {
     }
   }
 
+  let listStarts: Map<number, number> | undefined;
   let fence = '';
   for (let line = body; line < lines.length; line++) {
     const text = lines[line]!;
@@ -295,15 +313,8 @@ export function parseNote(path: string, text: string): ParsedNote {
       )
         start--;
       if (standalone && end >= body) {
-        let firstItem = end;
-        while (
-          firstItem >= body &&
-          lines[firstItem]?.trim() &&
-          /^(?:\s*(?:[-*+] |\d+[.)] )|[ \t]+)/.test(lines[firstItem]!)
-        ) {
-          if (/^\s*(?:[-*+] |\d+[.)] )/.test(lines[firstItem]!)) start = firstItem;
-          firstItem--;
-        }
+        listStarts ??= listStartsByEndLine(lines, body);
+        start = listStarts.get(end) ?? start;
       }
       if (end >= body) blocks.push({ id: block[1]!, line, start, end });
     }

@@ -19,6 +19,7 @@ describe('linked note excerpts', () => {
     expect(embeddedText('Intro\n- first\n  continued\n- second\n\n^items', '^items')).toBe(
       '- first\n  continued\n- second',
     );
+    expect(embeddedText('- first\n+ second\n\n^items', '^items')).toBe('+ second');
     expect(embeddedText('- first\n- second ^item', '^item')).toBe('- second');
   });
   it('offers only plain-text occurrences, including aliases, with source offsets', () => {

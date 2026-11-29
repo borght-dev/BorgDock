@@ -232,9 +232,9 @@ export function NotesSection() {
         </div>
       )}
       {view === 'canvas' ? (
-        <NotesCanvas key={vaultPath} />
+        status === 'ready' && <NotesCanvas key={vaultPath} />
       ) : view === 'library' ? (
-        <NotesLibrary key={vaultPath} />
+        status === 'ready' && <NotesLibrary key={vaultPath} />
       ) : status === 'ready' && !hasVaultEntries ? (
         <EmptyVault vaultPath={vaultPath} />
       ) : (
