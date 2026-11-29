@@ -31,6 +31,8 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
+/** A work item such as AB#123 contains a hash but is not a CSS colour. */
+const WORK_ITEM = /\bAB#\d+\b/gi;
 /** #rgb, #rgba, #rrggbb and #rrggbbaa. */
 const HEX = /#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})\b/i;
 /** rgb(), rgba(), hsl(), hsla(). */
@@ -53,7 +55,11 @@ describe('component colours come from tokens', () => {
         .forEach((line, i) => {
           // Comment lines name things like `#1234` (an issue); they draw nothing.
           if (/^\s*(\/\/|\/?\*)/.test(line)) return;
-          if (HEX.test(line) || FUNCTIONAL.test(line) || PALETTE_UTILITY.test(line))
+          if (
+            HEX.test(line.replace(WORK_ITEM, '')) ||
+            FUNCTIONAL.test(line) ||
+            PALETTE_UTILITY.test(line)
+          )
             hits.push(`${rel}:${i + 1}: ${line.trim()}`);
         });
     }

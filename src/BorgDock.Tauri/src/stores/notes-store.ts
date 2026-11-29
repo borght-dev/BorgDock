@@ -38,8 +38,18 @@ export const AUTOSAVE_MS = 500;
 
 let storage: NotesStorage = nativeNotesStorage;
 
+type Rewrite = { path: string; change: (text: string) => string };
+type MoveRepairs = {
+  from: string;
+  to: string;
+  remaining: Set<Rewrite>;
+  running?: Promise<void>;
+};
+const pendingMoves = new Map<string, MoveRepairs>();
+
 /** Tests and Storybook swap the native vault for one in memory. */
 export function setNotesStorage(next: NotesStorage) {
+  if (next !== storage) pendingMoves.clear();
   storage = next;
 }
 
@@ -152,14 +162,50 @@ export const useNotesStore = create<NotesState>()((set, get) => {
     });
   };
 
+  const movePaths = (from: string, to: string, folderMove: boolean) => {
+    const state = get();
+    const moved = (path: string) =>
+      path === from || (folderMove && path.startsWith(`${from}/`))
+        ? to + path.slice(from.length)
+        : path;
+    const remap = <T>(record: Record<string, T>): Record<string, T> =>
+      Object.fromEntries(Object.entries(record).map(([path, value]) => [moved(path), value]));
+    const parsed = { ...state.parsed };
+    for (const [path, text] of Object.entries(state.texts)) {
+      const next = moved(path);
+      if (next === path) continue;
+      clearTimeout(timers.get(path));
+      timers.delete(path);
+      delete parsed[path];
+      parsed[next] = parseNote(next, text);
+      retargetThreads(path, next);
+    }
+    const { current, bookmarks, layouts } = retargetWorkspace(workspaceOf(state), from, to);
+    set({
+      ...current,
+      bookmarks,
+      layouts,
+      parsed,
+      index: reindex(parsed),
+      texts: remap(state.texts),
+      files: remap(state.files),
+      buffers: remap(state.buffers),
+      conflicts: remap(state.conflicts),
+      folders: folderMove ? state.folders.map(moved) : state.folders,
+    });
+    return moved;
+  };
+
   /** Write a note's unsaved edit over the text last read from its file. */
-  const saveBuffer = async (p: string) => {
+  const saveBuffer = async (p: string, mine: number) => {
+    if (mine !== generation || get().status === 'loading') return;
     const state = get();
     const buffer = state.buffers[p];
     if (buffer === undefined || p in state.conflicts || state.folder === undefined) return;
     const base = state.texts[p] ?? null;
     try {
       const outcome = await storage.write(state.folder, p, buffer, base);
+      if (mine !== generation) return;
       if (outcome.status === 'written') {
         // A keystroke during the write keeps its own, newer buffer.
         const now = get().buffers[p];
@@ -179,8 +225,94 @@ export const useNotesStore = create<NotesState>()((set, get) => {
     }
   };
 
-  const repairLinks = async (before: VaultIndex, moved: (path: string) => string, mine: number) => {
-    const after = get().index;
+  const updateDisk = async (
+    path: string,
+    change: (text: string | null) => string | null,
+    mine: number,
+  ) => {
+    const folder = get().folder;
+    if (folder === undefined || mine !== generation || get().status === 'loading') return 'stale';
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const disk = (await storage.readMany(folder, [path])).get(path) ?? null;
+      if (mine !== generation) return 'stale';
+      const next = change(disk);
+      if (mine !== generation) return 'stale';
+      if (next === null || next === disk) return 'unchanged';
+      const outcome = await storage.write(folder, path, next, disk);
+      if (mine !== generation) return 'stale';
+      if (outcome.status === 'written') {
+        const { buffers, conflicts } = get();
+        if (path in conflicts || (buffers[path] !== undefined && buffers[path] !== next)) {
+          set({ conflicts: { ...conflicts, [path]: next } });
+        } else {
+          stored(path, next);
+        }
+        return 'written';
+      }
+    }
+    return 'conflict';
+  };
+
+  const finishRepairs = (vault: string, job: MoveRepairs, mine: number): Promise<void> => {
+    if (job.running) return job.running;
+    const run = async () => {
+      const failures: string[] = [];
+      for (const rewrite of job.remaining) {
+        if (mine !== generation) return;
+        const { path, change } = rewrite;
+        try {
+          if (get().buffers[path] !== undefined) await get().flush(path);
+          const result = await updateDisk(
+            path,
+            (disk) => (disk === null ? null : change(disk)),
+            mine,
+          );
+          if (result === 'stale' || mine !== generation) return;
+          if (result === 'conflict') throw new Error('File kept changing during repair.');
+          const { buffers } = get();
+          if (buffers[path] !== undefined) {
+            const repaired = change(buffers[path]);
+            if (repaired !== buffers[path]) get().edit(path, repaired);
+          }
+          job.remaining.delete(rewrite);
+        } catch (error) {
+          if (mine !== generation) return;
+          failures.push(`${path}: ${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
+      if (failures.length) {
+        throw new Error(
+          `Moved ${job.from} to ${job.to}. Unfinished repairs will retry on refresh. ${failures.join('; ')}`,
+        );
+      }
+      pendingMoves.delete(vault);
+    };
+    job.running = run().finally(() => {
+      job.running = undefined;
+    });
+    return job.running;
+  };
+
+  const resumeMove = async (from: string, to: string, mine: number) => {
+    const vault = get().vaultPath;
+    const job = vault === null ? undefined : pendingMoves.get(vault);
+    if (!job || vault === null) return false;
+    await finishRepairs(vault, job, mine);
+    return (
+      from === job.from && to === job.to && !get().files[from] && !get().folders.includes(from)
+    );
+  };
+
+  const repairMove = async (
+    from: string,
+    to: string,
+    before: VaultIndex,
+    moved: (path: string) => string,
+    mine: number,
+  ) => {
+    if (mine !== generation) return;
+    const { index: after, buffers, texts, vaultPath } = get();
+    if (vaultPath === null) return;
     const replacement = (name: string) => {
       const old = resolveLink(before, name);
       if (!old) return;
@@ -188,20 +320,38 @@ export const useNotesStore = create<NotesState>()((set, get) => {
       if (resolveLink(after, name) === next) return;
       return name.includes('/') ? next.replace(/\.md$/i, '') : linkName(after, next);
     };
-    for (const note of after.notes.values()) {
-      if (mine !== generation) return;
-      const buffer = get().buffers[note.path];
+    const remaining = new Set<Rewrite>();
+    for (const old of before.notes.keys()) {
+      const path = moved(old);
       if (
-        buffer === undefined &&
-        !note.tokens.some((t) => t.kind === 'wikilink' && replacement(t.target))
-      )
-        continue;
-      if (buffer !== undefined) await get().flush(note.path);
-      if (mine !== generation) return;
-      await get().update(note.path, (current) =>
-        current === null ? null : replaceWikiTargets(current, replacement),
-      );
+        folderOf(old) !== folderOf(path) &&
+        (texts[path]?.includes('Attachments/') || buffers[path]?.includes('Attachments/'))
+      ) {
+        remaining.add({ path, change: (text) => rebaseAttachments(text, old, path) });
+      }
     }
+    const linkPaths = new Set(Object.keys(buffers));
+    for (const note of after.notes.values()) {
+      if (note.tokens.some((t) => t.kind === 'wikilink' && replacement(t.target)))
+        linkPaths.add(note.path);
+    }
+    const changeLinks = (text: string) => replaceWikiTargets(text, replacement);
+    for (const path of linkPaths) remaining.add({ path, change: changeLinks });
+    const job = { from, to, remaining };
+    pendingMoves.set(vaultPath, job);
+    await finishRepairs(vaultPath, job, mine);
+  };
+
+  let lastMove: Promise<unknown> = Promise.resolve();
+  const queueMove = <T>(action: () => Promise<T>) => {
+    const mine = generation;
+    const next = lastMove.then(() => {
+      if (mine !== generation || get().status !== 'ready')
+        throw new Error('The vault changed. Try again.');
+      return action();
+    });
+    lastMove = next.catch(() => {});
+    return next;
   };
 
   const relocateNote = async (path: string, target: string) => {
@@ -209,6 +359,8 @@ export const useNotesStore = create<NotesState>()((set, get) => {
     const { folder } = state;
     if (folder === undefined || path === target) return path;
     const mine = generation;
+    if (await resumeMove(path, target, mine)) return target;
+    if (mine !== generation) throw new Error('The vault changed. Try again.');
     await get().flush(path);
     if (mine !== generation) throw new Error('The vault changed. Try again.');
     if (get().buffers[path] !== undefined || path in get().conflicts) {
@@ -217,18 +369,8 @@ export const useNotesStore = create<NotesState>()((set, get) => {
     const before = get().index;
     await storage.rename(folder, path, target);
     if (mine !== generation) return target;
-    retargetThreads(path, target);
-    const { texts } = get();
-    retarget(path, target);
-    forget(path);
-    if (texts[path] !== undefined) stored(target, texts[path]);
-
-    if (folderOf(path) !== folderOf(target) && texts[path]?.includes('Attachments/')) {
-      await get().update(target, (current) =>
-        current === null ? null : rebaseAttachments(current, path, target),
-      );
-    }
-    await repairLinks(before, (old) => (old === path ? target : old), mine);
+    const moved = movePaths(path, target, false);
+    await repairMove(path, target, before, moved, mine);
     return target;
   };
 
@@ -252,6 +394,8 @@ export const useNotesStore = create<NotesState>()((set, get) => {
 
     load: async (folder) => {
       const mine = ++generation;
+      for (const timer of timers.values()) clearTimeout(timer);
+      timers.clear();
       set({ folder, status: 'loading', error: null });
       try {
         const [vaultPath, { notes: list, folders }] = await Promise.all([
@@ -303,6 +447,13 @@ export const useNotesStore = create<NotesState>()((set, get) => {
       const mine = generation;
       const folder = state.folder;
       try {
+        const pending = state.vaultPath && pendingMoves.get(state.vaultPath);
+        if (pending && state.vaultPath) {
+          await finishRepairs(state.vaultPath, pending, mine).catch((error) =>
+            log.warn('retrying move repairs failed', { error: String(error) }),
+          );
+        }
+        if (mine !== generation) return;
         const { notes: list, folders } = await storage.list(folder);
         if (mine !== generation) return;
         const known = get().files;
@@ -473,11 +624,13 @@ export const useNotesStore = create<NotesState>()((set, get) => {
     },
 
     flush: async (path) => {
+      const mine = generation;
       const paths = path ? [path] : Object.keys(get().buffers);
       for (const p of paths) {
+        if (mine !== generation) return;
         clearTimeout(timers.get(p));
         timers.delete(p);
-        const pending = (writing.get(p) ?? Promise.resolve()).then(() => saveBuffer(p));
+        const pending = (writing.get(p) ?? Promise.resolve()).then(() => saveBuffer(p, mine));
         writing.set(p, pending);
         await pending;
         if (writing.get(p) === pending) writing.delete(p);
@@ -507,51 +660,51 @@ export const useNotesStore = create<NotesState>()((set, get) => {
       return true;
     },
 
-    rename: (path, title) => relocateNote(path, pathFor(folderOf(path), title)),
+    rename: (path, title) => queueMove(() => relocateNote(path, pathFor(folderOf(path), title))),
 
-    move: async (path, destination) => {
-      if (destination && !get().folders.includes(destination)) {
-        throw new Error('The destination folder is no longer available.');
-      }
-      const name = path.slice(path.lastIndexOf('/') + 1);
-      const target = destination ? `${destination}/${name}` : name;
-      return relocateNote(path, target);
-    },
+    move: (path, destination) =>
+      queueMove(async () => {
+        if (destination && !get().folders.includes(destination)) {
+          throw new Error('The destination folder is no longer available.');
+        }
+        const name = path.slice(path.lastIndexOf('/') + 1);
+        const target = destination ? `${destination}/${name}` : name;
+        return relocateNote(path, target);
+      }),
 
-    saveFolder: async (path, from) => {
-      const { folder } = get();
-      if (folder === undefined) throw new Error('The vault is not loaded yet.');
-      if (path === from) return;
-      const mine = generation;
-      const prefix = from ? `${from}/` : '';
-      const inside = (note: string) => !!prefix && note.startsWith(prefix);
-      await Promise.all(
-        Object.keys(get().buffers)
-          .filter(inside)
-          .map((note) => get().flush(note)),
-      );
-      if (mine !== generation) throw new Error('The vault changed. Try again.');
-      if (Object.keys(get().buffers).some(inside)) {
-        throw new Error('Resolve unsaved changes in the folder before renaming it.');
-      }
-      const { texts, index: before } = get();
-      await storage.saveFolder(folder, path, from ?? null);
-      if (mine !== generation) return;
-      if (from) {
-        retarget(from, path);
-        for (const note of Object.keys(texts).filter(inside)) {
-          retargetThreads(note, path + note.slice(from.length));
+    saveFolder: (path, from) =>
+      queueMove(async () => {
+        const { folder } = get();
+        if (folder === undefined) throw new Error('The vault is not loaded yet.');
+        if (path === from) return;
+        const mine = generation;
+        if (from && (await resumeMove(from, path, mine))) return;
+        if (mine !== generation) throw new Error('The vault changed. Try again.');
+        const prefix = from ? `${from}/` : '';
+        const inside = (note: string) => !!prefix && note.startsWith(prefix);
+        await Promise.all(
+          Object.keys(get().buffers)
+            .filter(inside)
+            .map((note) => get().flush(note)),
+        );
+        if (mine !== generation) throw new Error('The vault changed. Try again.');
+        if (Object.keys(get().buffers).some(inside)) {
+          throw new Error('Resolve unsaved changes in the folder before renaming it.');
         }
-        const settings = useSettingsStore.getState();
-        const daily = settings.settings.dailyNoteFolder;
-        if (daily && (daily === from || inside(daily))) {
-          settings.updateSettings({ dailyNoteFolder: path + daily.slice(from.length) });
+        const before = get().index;
+        await storage.saveFolder(folder, path, from ?? null);
+        if (mine !== generation) return;
+        if (from) {
+          const moved = movePaths(from, path, true);
+          const settings = useSettingsStore.getState();
+          const daily = settings.settings.dailyNoteFolder;
+          if (daily && (daily === from || inside(daily))) {
+            settings.updateSettings({ dailyNoteFolder: path + daily.slice(from.length) });
+          }
+          await repairMove(from, path, before, moved, mine);
         }
-      }
-      await get().refresh();
-      if (mine !== generation || !from) return;
-      await repairLinks(before, (old) => (inside(old) ? path + old.slice(from.length) : old), mine);
-    },
+        if (mine === generation) await get().refresh();
+      }),
 
     trash: async (path, isFolder = false) => {
       const folder = get().folder;
@@ -591,27 +744,7 @@ export const useNotesStore = create<NotesState>()((set, get) => {
       await get().flush(path);
     },
 
-    update: async (path, change) => {
-      const folder = get().folder;
-      if (folder === undefined) return false;
-      for (let attempt = 0; attempt < 2; attempt++) {
-        const disk = (await storage.readMany(folder, [path])).get(path) ?? null;
-        const next = change(disk);
-        if (next === null || next === disk) return false;
-        const outcome = await storage.write(folder, path, next, disk);
-        if (outcome.status === 'written') {
-          const buffer = get().buffers[path];
-          if (buffer !== undefined && buffer !== next) {
-            // The editor holds an unsaved edit of this note: show both.
-            set({ conflicts: { ...get().conflicts, [path]: next } });
-          } else {
-            stored(path, next);
-          }
-          return true;
-        }
-      }
-      return false;
-    },
+    update: async (path, change) => (await updateDisk(path, change, generation)) === 'written',
   };
 });
 
