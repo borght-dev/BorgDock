@@ -414,6 +414,11 @@ export const commands = {
 	notesReadMany: (folder: string | null, paths: string[]) => typedError<NoteContent_Serialize[], string>(__TAURI_INVOKE("notes_read_many", { folder, paths })),
 	/**  Write a note over `base`, the text last read; `None` creates it. */
 	notesWrite: (folder: string | null, path: string, contents: string, base: string | null) => typedError<NoteWriteOutcome_Serialize, string>(__TAURI_INVOKE("notes_write", { folder, path, contents, base })),
+	notesSaveAttachment: (folder: string | null, filename: string, data: string) => typedError<string, string>(__TAURI_INVOKE("notes_save_attachment", { folder, filename, data })),
+	notesReadImage: (folder: string | null, id: string) => typedError<string, string>(__TAURI_INVOKE("notes_read_image", { folder, id })),
+	notesOpenAttachment: (folder: string | null, id: string) => typedError<null, string>(__TAURI_INVOKE("notes_open_attachment", { folder, id })),
+	notesRevisions: (folder: string | null, path: string) => typedError<string[], string>(__TAURI_INVOKE("notes_revisions", { folder, path })),
+	notesRevision: (folder: string | null, path: string, id: string) => typedError<string, string>(__TAURI_INVOKE("notes_revision", { folder, path, id })),
 	notesRename: (folder: string | null, from: string, to: string) => typedError<null, string>(__TAURI_INVOKE("notes_rename", { folder, from, to })),
 	notesSaveFolder: (folder: string | null, path: string, from: string | null) => typedError<null, string>(__TAURI_INVOKE("notes_save_folder", { folder, path, from })),
 	notesTrash: (folder: string | null, path: string, isFolder: boolean | null) => typedError<null, string>(__TAURI_INVOKE("notes_trash", { folder, path, isFolder })),
@@ -2399,6 +2404,7 @@ export type NoteFile = {
 
 export type NoteListing = {
 	notes: NoteFile[],
+	canvases: NoteFile[],
 	folders: string[],
 };
 

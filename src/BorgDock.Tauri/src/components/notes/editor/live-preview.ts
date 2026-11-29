@@ -15,6 +15,7 @@ import {
   Decoration,
   type DecorationSet,
   EditorView,
+  hoverTooltip,
   ViewPlugin,
   type ViewUpdate,
   WidgetType,
@@ -22,6 +23,7 @@ import {
 import type { SyntaxNodeRef } from '@lezer/common';
 import { tags } from '@lezer/highlight';
 import type { BlockContext, MarkdownConfig, Line as MarkdownLine } from '@lezer/markdown';
+import type { NoteLinkPreview } from '@/services/notes/note-anchor';
 import { isRefToken, type RefToken, scanLine } from '@/services/notes/parse';
 import { renderedMarkdown } from './rendered-markdown';
 
@@ -67,7 +69,7 @@ export interface PreviewOptions {
 
 const FENCE = /^---\s*$/;
 /** What a frontmatter line can look like before its closing `---`. */
-const PROPERTY_LINE = /^(?:\s*$|\s*#|[\w-]+\s*:|\s+\S)/;
+const PROPERTY_LINE = /^(?:\s*$|\s*#|[\w-]+\s*:|-\s+\S|\s+\S)/;
 const BULLET = /^[-*+]$/;
 const TASK_BOX = /^(\s*(?:[-*+]|\d+[.)]) +\[)([ xX])\](?=\s|$)/;
 const LIST_ITEM = /^\s*(?:[-*+]|\d+[.)])(?: +|$)/;
@@ -190,11 +192,12 @@ function tokenGroups(
     if (token.kind === 'tag') {
       if (tags) groups.push({ from, to, ranges: [{ kind: 'tag', from, to, tag: token.tag }] });
     } else if (token.kind === 'wikilink') {
+      const target = token.target + (token.heading ? '#' + token.heading : '');
       if (!preview) {
         groups.push({
           from,
           to,
-          ranges: [{ kind: 'wikilink', from, to, target: token.target, raw: true }],
+          ranges: [{ kind: 'wikilink', from, to, target, raw: true }],
         });
         continue;
       }
@@ -206,7 +209,7 @@ function tokenGroups(
         to,
         ranges: [
           hide(from, labelFrom),
-          { kind: 'wikilink', from: labelFrom, to: labelTo, target: token.target, raw: false },
+          { kind: 'wikilink', from: labelFrom, to: labelTo, target, raw: false },
           hide(labelTo, to),
         ],
       });
@@ -578,8 +581,9 @@ function flipTaskAt(view: EditorView, pos: number): void {
 export interface LivePreviewHandlers {
   /** A node for the chip, or `null` to leave the reference as styled text. */
   renderChip(token: RefToken): HTMLElement | null;
+  preview?(target: string): NoteLinkPreview | undefined;
   openLink(target: string): void;
-  openUrl(url: string): void;
+  openUrl(url: string, sourceNote?: string): void;
 }
 
 /** Ask the editor to render its chips again (the chip renderer changed). */
@@ -868,6 +872,18 @@ class LivePreview {
   }
 }
 
+function openRight(preview: NoteLinkPreview, target: string) {
+  const anchor = target.split('#')[1];
+  window.dispatchEvent(
+    new CustomEvent('notes:open-right', {
+      detail: {
+        path: preview.path,
+        ...(anchor ? { anchor, line: preview.line } : {}),
+      },
+    }),
+  );
+}
+
 function onMouseDown(event: MouseEvent, view: EditorView, handlers: LivePreviewHandlers): boolean {
   if (event.button !== 0 || !(event.target instanceof Element)) return false;
   const box = event.target.closest('.bd-note-task-box');
@@ -879,8 +895,11 @@ function onMouseDown(event: MouseEvent, view: EditorView, handlers: LivePreviewH
   if (!link || !view.contentDOM.contains(link)) return false;
   if (link.hasAttribute('data-note-raw') && !(event.ctrlKey || event.metaKey)) return false;
   const { noteTarget, noteUrl } = link.dataset;
-  if (noteTarget !== undefined) handlers.openLink(noteTarget);
-  else if (noteUrl) handlers.openUrl(noteUrl);
+  if (noteTarget !== undefined) {
+    const preview = (event.metaKey || event.ctrlKey) && handlers.preview?.(noteTarget);
+    if (preview) openRight(preview, noteTarget);
+    else handlers.openLink(noteTarget);
+  } else if (noteUrl) handlers.openUrl(noteUrl, link.dataset.sourceNote);
   return true;
 }
 
@@ -891,7 +910,50 @@ function onMouseDown(event: MouseEvent, view: EditorView, handlers: LivePreviewH
  */
 export function livePreview(handlers: LivePreviewHandlers): Extension {
   return [
-    renderedMarkdown(),
+    renderedMarkdown(handlers.preview, refreshChips),
+    hoverTooltip(
+      (view, pos, side) => {
+        const line = view.state.doc.lineAt(pos);
+        const range = previewRanges(
+          view.state.doc,
+          view.hasFocus ? view.state.selection.ranges : [],
+          {
+            ranges: [{ from: line.from, to: line.to }],
+            tree: syntaxTree(view.state),
+          },
+        ).find(
+          (r) =>
+            r.kind === 'wikilink' &&
+            (pos > r.from || (pos === r.from && side >= 0)) &&
+            (pos < r.to || (pos === r.to && side < 0)),
+        );
+        if (range?.kind !== 'wikilink') return null;
+        const preview = handlers.preview?.(range.target);
+        if (!preview) return null;
+        return {
+          pos: range.from,
+          end: range.to,
+          above: true,
+          create() {
+            const dom = document.createElement('div');
+            dom.className = 'bd-note-hover';
+            const title = document.createElement('strong');
+            title.textContent = preview.path.replace(/\.md$/i, '');
+            const body = document.createElement('p');
+            body.textContent =
+              preview.text.replace(/^(?:#{1,6} [^\n]*\n\s*)+/, '').split(/\n\s*\n/)[0] ||
+              'Empty note';
+            const right = document.createElement('button');
+            right.type = 'button';
+            right.textContent = 'Open right';
+            right.onclick = () => openRight(preview, range.target);
+            dom.append(title, body, right);
+            return { dom };
+          },
+        };
+      },
+      { hoverTime: 300 },
+    ),
     ViewPlugin.define((view) => new LivePreview(view, handlers), {
       decorations: (plugin) => plugin.decorations,
     }),

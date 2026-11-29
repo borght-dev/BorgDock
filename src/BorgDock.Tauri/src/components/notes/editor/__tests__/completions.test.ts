@@ -7,6 +7,7 @@ import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
+  atCompletions,
   noteCompletionSources,
   tagCompletions,
   templateCompletions,
@@ -178,5 +179,33 @@ describe('noteCompletionSources', () => {
     expect(labels(complete('[['))?.[0]).toBe('Second');
     expect(complete('```\n[[')).toBeNull();
     expect(complete('`[[a` after', 4)).toBeNull();
+  });
+});
+
+describe('@ note links', () => {
+  it('keeps recent order, matches nonconsecutive letters and preserves the selected alias and folder', () => {
+    const notes = () => [
+      { title: 'Brief', path: 'Recent/Brief.md', target: 'Recent/Brief', aliases: ['Launch'] },
+      { title: 'Brief', path: 'Old/Brief.md', target: 'Old/Brief' },
+    ];
+    const blank = atCompletions(contextAt('@'), { ...sources, notes })!;
+    expect(blank.options[0]!.detail).toBe('Recent');
+    const result = atCompletions(contextAt('Ask @lnch'), { ...sources, notes })!;
+    expect(pick('Ask @lnch tomorrow', 9, result, result.options[0]!)).toBe(
+      'Ask [[Recent/Brief|Launch]] tomorrow',
+    );
+    expect(atCompletions(contextAt('koen@example'), sources)).toBeNull();
+  });
+
+  it('completes anchors through either syntax and keeps existing closing brackets', () => {
+    const anchors = () => ['Open questions', '^scope'];
+    for (const prefix of ['@', '[[']) {
+      const input = prefix + 'Roadmap#^sc';
+      const complete = prefix === '@' ? atCompletions : wikilinkCompletions;
+      const result = complete(contextAt(input), { ...sources, anchors })!;
+      expect(pick(input + ']]', input.length, result, result.options[1]!)).toBe(
+        '[[Roadmap#^scope]]',
+      );
+    }
   });
 });

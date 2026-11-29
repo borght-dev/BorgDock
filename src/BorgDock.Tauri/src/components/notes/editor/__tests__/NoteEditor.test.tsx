@@ -109,6 +109,37 @@ describe('NoteEditor', () => {
     expect(props.onChange).toHaveBeenCalledWith('Todo\n- [x] ship it');
   });
 
+  it('jumps on repeated requests to headings and paragraphs', () => {
+    const text = '# Meeting\n\n## Owners\nAva owns release. ^owner';
+    const { props, rerender, view } = setup({ text });
+    for (const [anchor, expected] of [
+      ['Owners', '## Owners'],
+      ['^owner', 'Ava owns release. ^owner'],
+      ['Owners', '## Owners'],
+    ]) {
+      rerender(<NoteEditor {...props} anchorRequest={{ path: props.path, anchor: anchor! }} />);
+      expect(view.state.doc.lineAt(view.state.selection.main.head).text).toBe(expected);
+    }
+  });
+  it('refreshes the embedded Markdown when the source changes without editing the host document', async () => {
+    let body = '**Before**';
+    const text = '![[Platform#Decision]]';
+    const { container, props, rerender, view, unmount } = setup({
+      text,
+      preview: () => ({ path: 'Platform.md', text: body }),
+    });
+    await waitFor(() =>
+      expect(container.querySelector('.bd-note-embed')).toHaveTextContent('Before'),
+    );
+    body = '**After**';
+    rerender(<NoteEditor {...props} previewVersion={1} />);
+    await waitFor(() =>
+      expect(container.querySelector('.bd-note-embed')).toHaveTextContent('After'),
+    );
+    expect(view.state.doc.toString()).toBe(text);
+    await act(async () => unmount());
+  });
+
   it('renders chips again when the chip renderer changes', () => {
     const { container, props, rerender } = setup({ text: 'AB#3' });
     const relabel: ChipRenderer = (token) => {

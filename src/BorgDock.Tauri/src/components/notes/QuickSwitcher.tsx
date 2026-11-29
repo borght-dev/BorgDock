@@ -4,10 +4,13 @@ import { FileText, Plus, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { commands } from '@/generated/commands';
 import { titleOf } from '@/services/notes/parse';
+import type { SearchMode } from '@/services/notes/workspace';
 import { useNotesStore } from '@/stores/notes-store';
 import { toastError } from '@/stores/toast-store';
 
-export type SwitcherMode = 'titles' | 'text';
+import { BookmarkButton } from './NoteNavigation';
+
+export type SwitcherMode = SearchMode;
 
 interface Result {
   path: string;
@@ -57,15 +60,17 @@ function escapeRegex(text: string): string {
  */
 export function QuickSwitcher({
   initialMode,
+  initialQuery = '',
   onClose,
 }: {
   initialMode: SwitcherMode;
+  initialQuery?: string;
   onClose: () => void;
 }) {
   const texts = useNotesStore((s) => s.texts);
   const vaultPath = useNotesStore((s) => s.vaultPath);
   const [mode, setMode] = useState<SwitcherMode>(initialMode);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [active, setActive] = useState(0);
   const [textResults, setTextResults] = useState<Result[]>([]);
   const [searching, setSearching] = useState(false);
@@ -168,13 +173,19 @@ export function QuickSwitcher({
                 } else if (e.key === 'Enter') {
                   e.preventDefault();
                   void choose(active);
-                } else if (e.key === 'Tab') {
+                } else if (e.key === 'Tab' && !e.shiftKey) {
                   e.preventDefault();
                   setMode((m) => (m === 'titles' ? 'text' : 'titles'));
                   setActive(0);
                 }
               }}
             />
+            {query.trim() && (
+              <BookmarkButton
+                bookmark={{ kind: 'search', query: query.trim(), mode }}
+                label="search"
+              />
+            )}
             <span className="bd-notes-switcher__mode">
               {mode === 'titles' ? 'Titles' : searching ? 'Searching…' : 'Text'} · Tab switches
             </span>

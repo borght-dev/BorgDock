@@ -33,6 +33,7 @@ pub struct NoteFile {
 #[cfg_attr(test, derive(specta::Type))]
 pub struct NoteListing {
     pub notes: Vec<NoteFile>,
+    pub canvases: Vec<NoteFile>,
     pub folders: Vec<String>,
 }
 
@@ -67,6 +68,19 @@ fn is_note(path: &Path) -> bool {
         .is_some_and(|e| e.eq_ignore_ascii_case(NOTE_EXTENSION))
 }
 
+fn is_canvas(path: &Path) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("canvas"))
+}
+
+fn resolve_document(dir: &Path, path: &str) -> Result<PathBuf, String> {
+    if !is_canvas(Path::new(path)) {
+        return resolve(dir, path);
+    }
+    resolve_relative(dir, path)
+}
+
 /// The file a vault-relative note path names. Refuses absolute paths, `..`,
 /// hidden parts (`.obsidian/`, `.trash/`) and anything but a `.md` file, so
 /// a note path can never reach outside the vault.
@@ -90,6 +104,9 @@ fn resolve_relative(dir: &Path, path: &str) -> Result<PathBuf, String> {
                     return Err(format!("Invalid vault path: {path}"));
                 }
                 resolved.push(part.as_ref());
+                if resolved.symlink_metadata().is_ok_and(|m| m.file_type().is_symlink()) {
+                    return Err(format!("Invalid vault path: {path}"));
+                }
             }
             _ => return Err(format!("Invalid vault path: {path}")),
         }
@@ -112,6 +129,7 @@ pub fn list(dir: &Path) -> Result<NoteListing, String> {
         return Ok(NoteListing::default());
     }
     let mut notes = Vec::new();
+    let mut canvases = Vec::new();
     let mut folders = Vec::new();
     let mut pending = vec![dir.to_path_buf()];
     'walk: while let Some(folder) = pending.pop() {
@@ -131,27 +149,32 @@ pub fn list(dir: &Path) -> Result<NoteListing, String> {
                     folders.push(relative);
                 }
                 pending.push(path);
-            } else if file_type.is_file() && is_note(&path) {
+            } else if file_type.is_file() && (is_note(&path) || is_canvas(&path)) {
+                if folder == dir.join("Attachments") && super::archive::managed_attachment(&entry.file_name().to_string_lossy()) {
+                    continue;
+                }
                 let Ok(metadata) = entry.metadata() else {
                     continue;
                 };
                 let Some(relative) = relative_of(dir, &path) else {
                     continue;
                 };
-                notes.push(NoteFile {
+                let files = if is_note(&path) { &mut notes } else { &mut canvases };
+                files.push(NoteFile {
                     path: relative,
                     modified_ms: metadata.modified().map(millis).unwrap_or(0.0),
                     size: metadata.len() as f64,
                 });
             }
-            if notes.len() + folders.len() >= LIST_LIMIT {
+            if notes.len() + canvases.len() + folders.len() >= LIST_LIMIT {
                 break 'walk;
             }
         }
     }
     notes.sort_by(|a, b| a.path.cmp(&b.path));
     folders.sort();
-    Ok(NoteListing { notes, folders })
+    canvases.sort_by(|a, b| a.path.cmp(&b.path));
+    Ok(NoteListing { notes, canvases, folders })
 }
 
 /// The text of each note; a note that can't be read comes back as `None`.
@@ -160,14 +183,14 @@ pub fn read_many(dir: &Path, paths: &[String]) -> Vec<NoteContent> {
         .iter()
         .map(|path| NoteContent {
             path: path.clone(),
-            contents: resolve(dir, path)
+            contents: resolve_document(dir, path)
                 .ok()
                 .and_then(|file| fs::read_to_string(file).ok()),
         })
         .collect()
 }
 
-fn write_atomically(target: &Path, contents: &str) -> Result<(), String> {
+pub(super) fn write_atomically(target: &Path, contents: &str) -> Result<(), String> {
     let parent = target
         .parent()
         .ok_or_else(|| "A note needs a folder".to_string())?;
@@ -197,7 +220,7 @@ pub fn write(
     contents: &str,
     base: Option<&str>,
 ) -> Result<NoteWriteOutcome, String> {
-    let target = resolve(dir, path)?;
+    let target = resolve_document(dir, path)?;
     let _guard = WRITE_LOCK.lock().map_err(|e| e.to_string())?;
     let disk = match fs::read_to_string(&target) {
         Ok(disk) => Some(disk),
@@ -210,7 +233,12 @@ pub fn write(
     if disk.as_deref() == Some(contents) {
         return Ok(NoteWriteOutcome::Written);
     }
-    write_atomically(&target, contents)?;
+    match disk {
+        Some(previous) if is_note(&target) => {
+            super::archive::write_with_history(&target, &previous, contents)?;
+        }
+        _ => write_atomically(&target, contents)?,
+    }
     Ok(NoteWriteOutcome::Written)
 }
 
@@ -229,7 +257,7 @@ pub fn rename(dir: &Path, from: &str, to: &str) -> Result<(), String> {
     if let Some(parent) = target.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    fs::rename(&source, &target).map_err(|e| e.to_string())
+    super::archive::move_note(&source, &target)
 }
 
 /// Move a note into the vault's `.trash/` folder, as Obsidian does.
@@ -239,7 +267,8 @@ pub fn trash(dir: &Path, path: &str) -> Result<(), String> {
     if !source.exists() {
         return Ok(());
     }
-    let mut target = dir.join(TRASH_DIR).join(path);
+    let trash = super::archive::private_dir(dir, TRASH_DIR)?;
+    let mut target = resolve(&trash, path)?;
     if target.exists() {
         let stem = target
             .file_stem()
@@ -251,7 +280,7 @@ pub fn trash(dir: &Path, path: &str) -> Result<(), String> {
     if let Some(parent) = target.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    fs::rename(&source, &target).map_err(|e| e.to_string())
+    super::archive::move_note(&source, &target)
 }
 
 pub fn trash_folder(dir: &Path, path: &str) -> Result<(), String> {
@@ -368,9 +397,21 @@ mod tests {
         note(dir.path(), ".obsidian/workspace.md", "c");
         note(dir.path(), "Projects/.tmp-123.md", "d");
         note(dir.path(), "Projects/diagram.png", "e");
+        let canvas = "Projects/Flow.canvas";
+        assert_eq!(write(dir.path(), canvas, "{}", None).unwrap(), NoteWriteOutcome::Written);
+        assert_eq!(
+            read_many(dir.path(), &[canvas.into()])[0].contents.as_deref(),
+            Some("{}")
+        );
+        assert!(matches!(
+            write(dir.path(), canvas, "stale", None).unwrap(),
+            NoteWriteOutcome::Conflict { .. }
+        ));
+        assert!(write(dir.path(), "../Flow.canvas", "{}", None).is_err());
         std::fs::create_dir(dir.path().join("Archive")).unwrap();
         let listing = list(dir.path()).unwrap();
         assert_eq!(listing.folders, vec!["Archive", "Daily", "Projects"]);
+        assert_eq!(listing.canvases[0].path, canvas);
         let paths: Vec<String> = listing.notes.into_iter().map(|n| n.path).collect();
         assert_eq!(paths, vec!["Daily/2026-10-28.md", "Inbox.md"]);
     }

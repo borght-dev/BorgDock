@@ -78,6 +78,17 @@ export function keyOfToken(token: InlineToken, context: RefContext): string | nu
   return source ? refKey(source) : null;
 }
 
+export function aliasesOf(note: ParsedNote): string[] {
+  const aliases = note.frontmatter.aliases ?? note.frontmatter.alias;
+  return (Array.isArray(aliases) ? aliases : aliases ? [aliases] : []).filter(Boolean);
+}
+
+export function linkName(index: VaultIndex, path: string): string {
+  const note = index.notes.get(path);
+  if (note && index.byTitle.get(note.title.toLowerCase())?.length === 1) return note.title;
+  return withoutExtension(path);
+}
+
 function withoutExtension(path: string): string {
   return path.replace(/\.md$/i, '');
 }
@@ -115,6 +126,12 @@ export function buildIndex(parsed: readonly ParsedNote[], context: RefContext): 
   for (const note of parsed) push(byTitle, note.title.toLowerCase(), note.path);
   for (const paths of byTitle.values()) {
     paths.sort((a, b) => depth(a) - depth(b) || a.length - b.length || a.localeCompare(b));
+  }
+
+  for (const note of [...parsed].sort((a, b) => a.path.localeCompare(b.path))) {
+    const aliases = new Set(aliasesOf(note).map((name) => name.toLowerCase()));
+    aliases.delete(note.title.toLowerCase());
+    for (const alias of aliases) push(byTitle, alias, note.path);
   }
 
   const partial: VaultIndex = { ...EMPTY_INDEX, notes, byTitle };

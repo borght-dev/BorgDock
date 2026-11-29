@@ -1,5 +1,5 @@
 import { bringMainWindowForward } from '@/hooks/useFlyoutSync';
-import { OPEN_NOTE_EVENT, showNote } from '@/services/navigation';
+import { OPEN_NOTE_EVENT, showNote, showSection } from '@/services/navigation';
 import { refreshChips } from '@/services/notes/chips';
 import { notesFolderSetting, refContextOf } from '@/services/notes/settings';
 import { startThreadWriteback } from '@/services/notes/writeback';
@@ -28,6 +28,17 @@ export function startNotesSync(): () => void {
   /** `undefined` until settings are loaded: the folder is a setting. */
   let folder: string | null | undefined;
   let context = '';
+  type OpenNote = { path: string; anchor?: string; right?: boolean };
+  let requested: OpenNote | null = null;
+  const openRequested = () => {
+    if (!requested || store().status !== 'ready') return;
+    const { path, anchor, right } = requested;
+    requested = null;
+    if (right) {
+      store().openRight(path, anchor);
+      void showSection('notes');
+    } else void showNote(path, anchor);
+  };
 
   const syncContext = () => {
     const next = refContextOf(useSettingsStore.getState().settings);
@@ -59,6 +70,9 @@ export function startNotesSync(): () => void {
   };
 
   const unsubscribers = [
+    useNotesStore.subscribe((state, previous) => {
+      if (state.status === 'ready' && previous.status !== 'ready') openRequested();
+    }),
     useSettingsStore.subscribe((state) => {
       if (folder === undefined) {
         if (state.hasLoaded) begin();
@@ -90,11 +104,10 @@ export function startNotesSync(): () => void {
   let stopped = false;
   import('@tauri-apps/api/event')
     .then(({ listen }) =>
-      listen<{ path: string }>(OPEN_NOTE_EVENT, (event) => {
+      listen<OpenNote>(OPEN_NOTE_EVENT, (event) => {
         void bringMainWindowForward();
-        void store()
-          .refresh()
-          .then(() => showNote(event.payload.path));
+        requested = event.payload;
+        void store().refresh().then(openRequested);
       }),
     )
     .then((stop) => {

@@ -9,23 +9,32 @@ import { useNotesStore } from '@/stores/notes-store';
 import { toastError } from '@/stores/toast-store';
 import { ConflictBanner } from './ConflictBanner';
 import { NoteEditor } from './editor/NoteEditor';
-import { completionSources, openNoteUrl, renderChip } from './editor-support';
+import {
+  completionSources,
+  notePreview,
+  openNoteUrl,
+  renderChip,
+  useNotePreviewVersion,
+} from './editor-support';
 import { MoveNoteDialog } from './MoveNoteDialog';
+import { BookmarkButton } from './NoteNavigation';
+import { NotePassageActions } from './NotePassageActions';
 import { NoteThreadSheet } from './NoteThreadSheet';
 import { NoteTrashDialog } from './NoteTrashDialog';
 
 /** Open the note a `[[link]]` names, making it first when it doesn't exist. */
-async function followLink(target: string) {
+async function followLink(link: string, currentPath: string) {
+  const [target = '', anchor] = link.split('#');
   const store = useNotesStore.getState();
-  const found = resolveLink(store.index, target);
+  const found = target ? resolveLink(store.index, target) : currentPath;
   if (found) {
-    store.open(found);
+    store.open(found, anchor);
     return;
   }
   try {
     const folder = target.includes('/') ? folderOf(`${target}.md`) : '';
     const title = target.includes('/') ? target.slice(target.lastIndexOf('/') + 1) : target;
-    store.open(await store.createNote(title, folder));
+    store.open(await store.createNote(title, folder), anchor);
   } catch (error) {
     toastError('Note not created', error);
   }
@@ -67,8 +76,20 @@ function TitleField({ path }: { path: string }) {
  * second after the last keystroke. Keyed by path, so each note starts with
  * its own title draft and undo history.
  */
-export function NotePane({ path }: { path: string }) {
+export function NotePane({
+  path,
+  jump,
+  onViewportLine,
+  active = true,
+}: {
+  path: string;
+  active?: boolean;
+  jump?: { line: number; done(): void };
+  onViewportLine?(line: number): void;
+}) {
   const text = useNotesStore((s) => s.buffers[path] ?? s.texts[path]);
+  const anchorRequest = useNotesStore((s) => s.anchorRequest);
+  const previewVersion = useNotePreviewVersion(path);
   const vaultPath = useNotesStore((s) => s.vaultPath);
   const [threadText, setThreadText] = useState<string | null>(null);
   const [confirmTrash, setConfirmTrash] = useState(false);
@@ -91,6 +112,8 @@ export function NotePane({ path }: { path: string }) {
           {folder && <span className="bd-notes-pane__folder">{folder}</span>}
           <TitleField path={path} />
         </div>
+        <BookmarkButton bookmark={{ kind: 'note', path }} label="note" />
+        <NotePassageActions path={path} />
         <IconButton
           icon={<Bot size={14} />}
           tooltip="Start a T3 thread from this note"
@@ -129,13 +152,18 @@ export function NotePane({ path }: { path: string }) {
       <NoteEditor
         className="bd-notes-pane__editor"
         path={path}
+        jump={jump}
+        onViewportLine={onViewportLine}
         text={text}
         ariaLabel={`${titleOf(path)}, note text`}
         onChange={(next) => useNotesStore.getState().edit(path, next)}
         renderChip={renderChip}
-        onOpenLink={(target) => void followLink(target)}
-        onOpenUrl={openNoteUrl}
-        completions={completionSources(() => titleOf(path))}
+        onOpenLink={(target) => void followLink(target, path)}
+        onOpenUrl={(url, sourceNote) => openNoteUrl(url, sourceNote ?? path)}
+        anchorRequest={active ? anchorRequest : null}
+        preview={(target) => notePreview(target, path)}
+        previewVersion={previewVersion}
+        completions={completionSources(() => titleOf(path), path)}
       />
       {threadText !== null && (
         <NoteThreadSheet path={path} text={threadText} onClose={() => setThreadText(null)} />
