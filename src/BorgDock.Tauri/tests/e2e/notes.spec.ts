@@ -375,3 +375,168 @@ test('embedded images use reference definitions and show alt text on failure', a
   await input.press('Control+End');
   await expect(input.locator('.bd-note-image-error')).toHaveText('Missing diagram');
 });
+
+test('edits split notes and restores bookmarked headings, searches and workspace layouts', async ({ page }) => {
+  const cases = Array.from({ length: 45 }, (_, n) => `Row ${n + 1}: compare the exported values with the input record.\n`).join('\n');
+  const questions = ['Should empty values round-trip?', 'Do quoted empty strings need a separate fixture?', 'Which spreadsheet readers preserve the trailing comma?'].join('\n\n');
+  await seedVault(page, {
+    ...VAULT,
+    'Projects/Spec.md': `# Export specification\n\nKeep the final column when a row ends in an empty value.\n\n## Cases\n\n${cases}\n## Open questions\n\n${questions}\n\n## Acceptance criteria\n\n- [ ] Compare the header and data row widths.\n- [ ] Open a sample export in Excel.\n- [ ] Import it again and check each value.\n\n## Samples\n\n${cases}`,
+  });
+  await bootApp(page);
+  await openNotes(page);
+  const tree = page.getByRole('navigation', {name:'Notes'});
+  const left = page.getByRole('region', {name:'Left note pane'});
+  const right = page.getByRole('region', {name:'Right note pane'});
+  await tree.getByRole('button', {name:'Plan', exact:true}).click();
+  await left.getByRole('button', {name:'Bookmark note'}).click();
+  await left.locator('[data-note-target="Spec"]').click({ modifiers: ['ControlOrMeta'] });
+  await expect(right.getByRole('textbox', {name:'Note title'})).toHaveValue('Spec');
+  await right.getByRole('textbox', {name:'Spec, note text'}).press('Control+End');
+  await page.keyboard.type('Round-trip checked.');
+  await expect.poll(() => vaultText(page, 'Projects/Spec.md')).toContain('Round-trip checked.');
+  const editor = left.getByRole('textbox', {name:'Plan, note text'});
+  await editor.click();
+  await editor.press('Control+End');
+  await page.keyboard.type('Reviewed.');
+  await expect.poll(() => vaultText(page, 'Plan.md')).toContain('Reviewed.');
+  await right.getByRole('textbox', {name:'Note title'}).click();
+  await page.getByRole('button', {name:'Outline', exact:true}).click();
+  const outline = page.getByRole('region', {name:'Note outline'});
+  await outline.getByRole('button', {name:'Open questions', exact:true}).click();
+  await expect(outline.getByRole('button', {name:'Open questions', exact:true})).toHaveAttribute('aria-current', 'location');
+  await outline.getByRole('button', {name:'Bookmark heading Open questions'}).click();
+  await page.screenshot({path: 'test-results/notes-split-outline.png'});
+  await right.locator('.cm-scroller').evaluate((el) => { el.scrollTop = 250; });
+  await expect(outline.getByRole('button', {name:'Cases', exact:true})).toHaveAttribute('aria-current', 'location');
+  const layouts = page.getByRole('button', {name:'Workspace layouts', exact:true});
+  await layouts.click();
+  const layout = page.getByRole('dialog', {name:'Workspace layouts'});
+  await layout.getByText('Note details', { exact: true }).click();
+  await layout.getByRole('textbox', {name:'Layout name'}).fill('Export review');
+  await layout.getByRole('button', {name:'Save layout'}).click();
+  await page.getByRole('button', {name:'Close right pane'}).click();
+  await tree.getByRole('button', {name:'Files', exact:true}).click();
+  await page.keyboard.press('Control+Shift+f');
+  const search = page.getByRole('dialog', {name:'Search notes'});
+  await search.getByRole('textbox').fill('export');
+  await search.getByRole('button', {name:'Bookmark search'}).click();
+  await search.getByRole('textbox').press('Escape');
+  const bookmarks = tree.getByRole('region', {name:'Bookmarks'});
+  await bookmarks.getByRole('button', {name:'export', exact:true}).click();
+  await expect(search.getByRole('textbox')).toHaveValue('export');
+  await search.getByRole('textbox').press('Escape');
+  await bookmarks.getByRole('button', {name:/^Open questions/}).click();
+  await expect(left.getByRole('textbox', {name:'Note title'})).toHaveValue('Spec');
+  await expect.poll(() => left.locator('.cm-scroller').evaluate((el) => el.scrollTop)).toBeGreaterThan(250);
+  await page.screenshot({path:'test-results/notes-workspace-bookmarks.png'});
+  await page.reload();
+  await openNotes(page);
+  await layouts.click();
+  await page.screenshot({path:'test-results/notes-saved-layouts.png'});
+  await layout.getByRole('button', {name:'Export review', exact:true}).click();
+  await expect(left.getByRole('textbox', {name:'Note title'})).toHaveValue('Plan');
+  await expect(right.getByRole('textbox', {name:'Note title'})).toHaveValue('Spec');
+  await expect(outline).toBeVisible();
+  await expect(page.getByRole('complementary', {name:'About this note'})).toHaveCount(0);
+});
+
+async function resumeClockForEditor(page: Page) {
+  // The hover timer compares Date.now() with the last pointer movement.
+  await page.evaluate(() => {
+    const start = Date.now() - performance.now();
+    Date.now = () => start + performance.now();
+  });
+}
+
+test('links notes by alias, previews a section, jumps to its heading and converts an unlinked alias', async ({
+  page,
+}) => {
+  await seedVault(page, {
+    'Meeting.md':
+      '# Meeting\n\nSee [[Platform#Decisions|the decisions]].\n\n![[Platform#Decisions]]\n',
+    'Platform.md':
+      '---\naliases: [Atlas]\n---\n# Platform\n\n## Decisions\nUse a shared release calendar.\n\n## Owners\nQA leads the rollout.',
+    'Standup.md': '# Standup\n\nAtlas ships on Friday.',
+  });
+  await bootApp(page);
+  await resumeClockForEditor(page);
+  await openNotes(page);
+  const tree = page.getByRole('navigation', { name: 'Notes' });
+  await tree.getByRole('button', { name: 'Meeting', exact: true }).click();
+  const embed = page.locator('.bd-note-embed');
+  await expect(embed).toContainText('Use a shared release calendar.');
+  await expect(embed).not.toContainText('QA leads');
+  const link = page.locator('[data-note-target="Platform#Decisions"]').first();
+  await link.hover();
+  await expect(page.getByRole('button', { name: 'Open right' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/notes-links-preview.png' });
+  await link.click();
+  await expect(page.getByRole('textbox', { name: 'Note title' })).toHaveValue('Platform');
+  const mention = page.getByRole('button', { name: 'Link Atlas in Standup.md' });
+  await expect(mention).toBeVisible();
+  await page.screenshot({ path: 'test-results/notes-unlinked.png' });
+  await mention.click();
+  await expect.poll(() => vaultText(page, 'Standup.md')).toContain('[[Platform|Atlas]]');
+  await tree.getByRole('button', { name: 'Meeting', exact: true }).click();
+  const input = page.getByRole('textbox', { name: 'Meeting, note text' });
+  await input.click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('@Atl');
+  await expect(page.getByRole('option', { name: /Atlas/ }).first()).toBeVisible();
+  await page.screenshot({ path: 'test-results/notes-at-alias.png' });
+  await page.keyboard.press('Enter');
+  await expect.poll(() => vaultText(page, 'Meeting.md')).toContain('[[Platform|Atlas]]');
+  await link.hover();
+  const openedRight = page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        window.addEventListener(
+          'notes:open-right',
+          (event) => resolve((event as CustomEvent).detail),
+          { once: true },
+        ),
+      ),
+  );
+  await page.getByRole('button', { name: 'Open right' }).click();
+  expect(await openedRight).toEqual({ path: 'Platform.md', anchor: 'Decisions', line: 5 });
+});
+
+test('Quick Note creates an inline target and keeps the capture focused', async ({ page }) => {
+  await seedVault(page);
+  await bootApp(page, 'note-capture.html');
+  await page.setViewportSize({ width: 760, height: 420 });
+  await resumeClockForEditor(page);
+  const editor = page.getByRole('textbox', { name: 'Quick note' });
+  await editor.click();
+  await page.keyboard.type('Follow up @Release retro');
+  await expect(page.getByRole('option', { name: /Create “Release retro”/ })).toBeVisible();
+  await page.screenshot({ path: 'test-results/notes-quick-create.png' });
+  await page.keyboard.press('Enter');
+  await page.keyboard.type(' tomorrow');
+  await expect(editor).toContainText('Follow up [[Release retro]] tomorrow');
+  await expect(editor).toBeFocused();
+  await expect.poll(() => vaultText(page, 'Release retro.md')).toBe('');
+});
+
+test('Quick Note can open a section in the right pane before the Notes screen mounts', async ({page}) => {
+  await seedVault(page, {'Projects/Spec.md': '# Spec\n\n' + 'Item under review.\n\n'.repeat(60) + '## Decisions\nKeep empty cells.\n'});
+  await bootApp(page, '', 'happy-path', {
+    'plugin:event|listen': (args:Record<string,unknown>) => {
+      if(args.event==='open-note') {
+        const w=window as unknown as { deliverNote?:unknown };
+        w.deliverNote=args.handler;
+      }
+      return 1;
+    },
+  });
+  await page.waitForFunction(()=>typeof (window as unknown as {deliverNote?:unknown}).deliverNote==='function');
+  await page.evaluate(() => {
+    const w=window as unknown as {deliverNote(event:unknown):void};
+    w.deliverNote({event:'open-note',id:1,payload:{path:'Projects/Spec.md',anchor:'Decisions',right:true}});
+  });
+  const right=page.getByRole('region',{name:'Right note pane'});
+  await expect(right.getByRole('textbox',{name:'Note title'})).toHaveValue('Spec');
+  await expect.poll(()=>right.locator('.cm-scroller').evaluate(el=>el.scrollTop)).toBeGreaterThan(250);
+});

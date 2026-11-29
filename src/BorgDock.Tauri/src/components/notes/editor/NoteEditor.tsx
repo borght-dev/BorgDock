@@ -5,8 +5,11 @@ import { Annotation, Compartment, EditorState, Transaction } from '@codemirror/s
 import { drawSelection, EditorView, keymap } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import { type JSX, useEffect, useRef } from 'react';
+import { anchorRange, type NoteLinkPreview } from '@/services/notes/note-anchor';
 import type { InlineToken } from '@/services/notes/parse';
+import { toastError } from '@/stores/toast-store';
 import { readCspNonce } from '@/utils/csp-nonce';
+import { attachmentInput } from './attachment-input';
 import { noteCompletionSources } from './completions';
 import {
   type LivePreviewHandlers,
@@ -20,7 +23,9 @@ import {
 export type ChipRenderer = (token: InlineToken) => HTMLElement | null;
 
 export interface NoteCompletionSources {
-  notes(): { title: string; path: string }[];
+  notes(): { title: string; path: string; target?: string; aliases?: string[] }[];
+  anchors?(target: string): string[];
+  create?(title: string): void;
   tags(): string[];
   workItems(): { id: number; title: string }[];
   /** `url` like `t3code://threads/<environmentId>/<threadId>`. */
@@ -39,10 +44,18 @@ export interface NoteEditorProps {
   /** `[[target]]` clicked: a plain click on a preview line, Ctrl/Cmd-click on a line being edited. */
   onOpenLink(target: string): void;
   /** A `t3code://` or `http(s)` link clicked. */
-  onOpenUrl?(url: string): void;
+  onOpenUrl?(url: string, sourceNote?: string): void;
   completions: NoteCompletionSources;
+  onViewportLine?(line: number): void;
+  jump?: { line: number; done(): void };
+  preview?(target: string): NoteLinkPreview | undefined;
+  previewVersion?: unknown;
+  anchorRequest?: { path: string; anchor: string } | null;
   readOnly?: boolean;
   autoFocus?: boolean;
+  attachmentNotePath?(): string;
+  onAttachmentError?(error: unknown): void;
+  onAttachmentBusy?(pending: boolean): void;
   className?: string;
   ariaLabel?: string;
 }
@@ -171,6 +184,7 @@ export function NoteEditor(props: NoteEditorProps): JSX.Element {
   /** The note and text the view holds. */
   const shown = useRef({ path, text });
   const chipRenderer = useRef(renderChip);
+  const previewVersion = useRef(props.previewVersion);
 
   useEffect(() => {
     latest.current = props;
@@ -181,13 +195,25 @@ export function NoteEditor(props: NoteEditorProps): JSX.Element {
     if (!host) return;
     const handlers: LivePreviewHandlers = {
       renderChip: (token) => latest.current.renderChip(token),
+      preview: (target) => latest.current.preview?.(target),
       openLink: (target) => latest.current.onOpenLink(target),
-      openUrl: (url) => latest.current.onOpenUrl?.(url),
+      openUrl: (url, sourceNote) => {
+        if (sourceNote) latest.current.onOpenUrl?.(url, sourceNote);
+        else latest.current.onOpenUrl?.(url);
+      },
     };
     const extensions = [
       EditorView.cspNonce.of(readCspNonce()),
       history(),
       drawSelection(),
+      attachmentInput(
+        () => latest.current.attachmentNotePath?.() ?? latest.current.path,
+        (error) => {
+          if (latest.current.onAttachmentError) latest.current.onAttachmentError(error);
+          else toastError('Attachment not added', error);
+        },
+        (pending) => latest.current.onAttachmentBusy?.(pending),
+      ),
       EditorView.lineWrapping,
       noteMarkdown(),
       syntaxHighlighting(noteHighlighting),
@@ -195,6 +221,7 @@ export function NoteEditor(props: NoteEditorProps): JSX.Element {
       autocompletion({
         override: noteCompletionSources(() => latest.current.completions),
         icons: false,
+        interactionDelay: 0,
       }),
       keymap.of([
         { key: 'Mod-Enter', run: toggleTask, preventDefault: true },
@@ -256,10 +283,54 @@ export function NoteEditor(props: NoteEditorProps): JSX.Element {
 
   useEffect(() => {
     const view = viewRef.current;
-    if (!view || chipRenderer.current === renderChip) return;
+    if (
+      !view ||
+      (chipRenderer.current === renderChip && previewVersion.current === props.previewVersion)
+    )
+      return;
+    previewVersion.current = props.previewVersion;
     chipRenderer.current = renderChip;
     view.dispatch({ effects: refreshChips.of(null) });
-  }, [renderChip]);
+  }, [renderChip, props.previewVersion]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view || props.anchorRequest?.path !== path) return;
+    const range = anchorRange(view.state.doc.toString(), props.anchorRequest.anchor);
+    if (!range) return;
+    const position = view.state.doc.line(range.start + 1).from;
+    view.dispatch({
+      selection: { anchor: position },
+      effects: EditorView.scrollIntoView(position, { y: 'start' }),
+    });
+  }, [path, props.anchorRequest]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view || !latest.current.onViewportLine) return;
+    const report = () => {
+      const top = view.scrollDOM.getBoundingClientRect().top - view.documentTop + 2;
+      const pos = view.lineBlockAtHeight(Math.max(0, top)).from;
+      latest.current.onViewportLine?.(view.state.doc.lineAt(pos).number - 1);
+    };
+    latest.current.onViewportLine?.(0);
+    view.scrollDOM.addEventListener('scroll', report, { passive: true });
+    return () => view.scrollDOM.removeEventListener('scroll', report);
+  }, []);
+
+  const jump = props.jump;
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view || !jump) return;
+    const line = view.state.doc.line(Math.min(view.state.doc.lines, Math.max(1, jump.line + 1)));
+    const pos = line.from;
+    view.dispatch({
+      selection: { anchor: pos },
+      effects: EditorView.scrollIntoView(pos, { y: 'start', yMargin: 0 }),
+    });
+    latest.current.onViewportLine?.(line.number - 1);
+    jump.done();
+  }, [jump]);
 
   return (
     <div ref={hostRef} className={className ? `bd-note-editor ${className}` : 'bd-note-editor'} />

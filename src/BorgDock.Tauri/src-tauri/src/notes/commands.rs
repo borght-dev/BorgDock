@@ -91,3 +91,52 @@ pub async fn notes_trash(
     })
     .await
 }
+
+#[tauri::command]
+#[cfg_attr(test, specta::specta)]
+pub async fn notes_save_attachment(
+    folder: Option<String>,
+    filename: String,
+    data: String,
+) -> Result<String, String> {
+    blocking(move || super::archive::save_attachment(&folder_of(folder), &filename, &data)).await
+}
+
+#[tauri::command]
+#[cfg_attr(test, specta::specta)]
+pub async fn notes_read_image(folder: Option<String>, id: String) -> Result<String, String> {
+    blocking(move || super::archive::image(&folder_of(folder), &id)).await
+}
+
+#[tauri::command]
+#[cfg_attr(test, specta::specta)]
+pub async fn notes_open_attachment(folder: Option<String>, id: String) -> Result<(), String> {
+    blocking(move || {
+        let file = super::archive::attachment(&folder_of(folder), &id)?;
+        if file
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("pdf"))
+        {
+            tauri_plugin_opener::open_path(file, None::<&str>).map_err(|e| e.to_string())
+        } else {
+            tauri_plugin_opener::reveal_item_in_dir(file).map_err(|e| e.to_string())
+        }
+    })
+    .await
+}
+
+#[tauri::command]
+#[cfg_attr(test, specta::specta)]
+pub async fn notes_revisions(folder: Option<String>, path: String) -> Result<Vec<String>, String> {
+    blocking(move || super::archive::revisions(&folder_of(folder), &path)).await
+}
+
+#[tauri::command]
+#[cfg_attr(test, specta::specta)]
+pub async fn notes_revision(
+    folder: Option<String>,
+    path: String,
+    id: String,
+) -> Result<String, String> {
+    blocking(move || super::archive::revision(&folder_of(folder), &path, &id)).await
+}

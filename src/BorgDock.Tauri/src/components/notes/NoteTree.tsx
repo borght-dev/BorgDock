@@ -9,13 +9,15 @@ import {
   Pencil,
   Trash2,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { IconButton } from '@/components/shared/primitives';
+import { useState } from 'react';
+import { IconButton, Seg2 } from '@/components/shared/primitives';
 import { titleOf } from '@/services/notes/parse';
 import { DAILY_FOLDER, folderOf, OBSIDIAN_DAILY_FOLDER } from '@/services/notes/paths';
+import type { Bookmark } from '@/services/notes/workspace';
 import { useNotesStore } from '@/stores/notes-store';
 import { toastError } from '@/stores/toast-store';
 import { FolderNameDialog } from './FolderNameDialog';
+import { Bookmarks, NoteOutline } from './NoteNavigation';
 import { NoteTrashDialog } from './NoteTrashDialog';
 
 const folderActionClass =
@@ -186,100 +188,107 @@ function FolderRows({
  * NoteTree — the Notes section's left column: a title filter over the
  * vault's folders and notes. Folders fold; a filter shows every match.
  */
-export function NoteTree() {
+interface TreeProps {
+  line: number;
+  jump(line: number): void;
+  onBookmark(b: Bookmark): void;
+}
+
+export function NoteTree(props: TreeProps) {
   const vaultPath = useNotesStore((s) => s.vaultPath);
-  return <VaultNoteTree key={vaultPath ?? ''} vaultPath={vaultPath} />;
+  return <VaultNoteTree key={vaultPath ?? ''} {...props} />;
 }
 
 function folderPaths(folder: Folder): string[] {
   return folder.folders.flatMap((child) => [child.path, ...folderPaths(child)]);
 }
 
-function readCollapsed(key: string | null): ReadonlySet<string> {
-  try {
-    const raw = key && window.localStorage.getItem(key);
-    const paths: unknown = raw ? JSON.parse(raw) : null;
-    if (Array.isArray(paths) && paths.every((path) => typeof path === 'string')) {
-      return new Set(paths);
-    }
-  } catch {
-    // An unavailable or corrupt preference should never prevent opening Notes.
-  }
-  return new Set(['Templates']);
-}
-
-function VaultNoteTree({ vaultPath }: { vaultPath: string | null }) {
+function VaultNoteTree({ line, jump, onBookmark }: TreeProps) {
   const texts = useNotesStore((s) => s.texts);
   const folders = useNotesStore((s) => s.folders);
   const openPath = useNotesStore((s) => s.openPath);
   const [filter, setFilter] = useState('');
   const [trashFolder, setTrashFolder] = useState<string | null>(null);
   const [folderEdit, setFolderEdit] = useState<{ path: string; rename: boolean } | null>(null);
-  const storageKey = vaultPath ? `borgdock.notes.collapsed:${vaultPath}` : null;
-  const [collapsed, setCollapsed] = useState(() => readCollapsed(storageKey));
-  useEffect(() => {
-    if (!storageKey) return;
-    try {
-      window.localStorage.setItem(storageKey, JSON.stringify([...collapsed]));
-    } catch {
-      // Folder controls remain usable when preferences cannot be saved.
-    }
-  }, [collapsed, storageKey]);
+  const treeTab = useNotesStore((s) => s.treeTab);
+  const collapsedPaths = useNotesStore((s) => s.collapsed);
+  const collapsed = new Set(collapsedPaths);
   const tree = treeOf(Object.keys(texts), folders);
-  const toggle = (path: string) =>
-    setCollapsed((current) => {
-      const next = new Set(current);
-      if (next.has(path)) next.delete(path);
-      else next.add(path);
-      return next;
-    });
+  const toggle = (path: string) => {
+    useNotesStore.setState(({ collapsed }) => ({
+      collapsed: collapsed.includes(path)
+        ? collapsed.filter((p) => p !== path)
+        : [...collapsed, path],
+    }));
+  };
   return (
     <nav className="bd-notes-tree" aria-label="Notes">
-      <div className="bd-notes-tree__toolbar">
-        <input
-          className="bd-notes-tree__filter"
-          type="search"
-          placeholder="Filter titles"
-          aria-label="Filter notes by title"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-        />
-        <IconButton
-          icon={<ChevronsDownUp size={14} aria-hidden="true" />}
-          aria-label="Collapse all folders"
-          tooltip="Collapse all folders"
-          disabled={tree.folders.length === 0}
-          onClick={() => {
-            setFilter('');
-            setCollapsed(new Set(folderPaths(tree)));
-          }}
+      <div className="bd-notes-tree__tabs">
+        <Seg2
+          ariaLabel="Navigation panel"
+          size="sm"
+          value={treeTab}
+          options={[
+            { value: 'files', label: 'Files' },
+            { value: 'outline', label: 'Outline' },
+          ]}
+          onChange={(value) =>
+            useNotesStore.setState({ treeTab: value === 'files' ? 'files' : 'outline' })
+          }
         />
       </div>
-      <div className="bd-notes-tree__list">
-        <FolderRows
-          folder={tree}
-          depth={0}
-          openPath={openPath}
-          filter={filter.trim().toLowerCase()}
-          collapsed={collapsed}
-          toggle={toggle}
-          askTrash={setTrashFolder}
-          editFolder={(path, rename) => setFolderEdit({ path, rename })}
-          createNote={(path) => {
-            const store = useNotesStore.getState();
-            void store.createNote('Untitled', path).then(
-              (note) => {
+      {treeTab === 'outline' ? (
+        <NoteOutline path={openPath} line={line} jump={jump} />
+      ) : (
+        <>
+          <Bookmarks onOpen={onBookmark} />
+          <div className="bd-notes-tree__toolbar">
+            <input
+              className="bd-notes-tree__filter"
+              type="search"
+              placeholder="Filter titles"
+              aria-label="Filter notes by title"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            />
+            <IconButton
+              icon={<ChevronsDownUp size={14} aria-hidden="true" />}
+              aria-label="Collapse all folders"
+              tooltip="Collapse all folders"
+              disabled={tree.folders.length === 0}
+              onClick={() => {
                 setFilter('');
-                setCollapsed(
-                  (current) => new Set([...current].filter((key) => !note.startsWith(`${key}/`))),
+                useNotesStore.setState({ collapsed: folderPaths(tree) });
+              }}
+            />
+          </div>
+          <div className="bd-notes-tree__list">
+            <FolderRows
+              folder={tree}
+              depth={0}
+              openPath={openPath}
+              filter={filter.trim().toLowerCase()}
+              collapsed={collapsed}
+              toggle={toggle}
+              askTrash={setTrashFolder}
+              editFolder={(path, rename) => setFolderEdit({ path, rename })}
+              createNote={(path) => {
+                const store = useNotesStore.getState();
+                void store.createNote('Untitled', path).then(
+                  (note) => {
+                    setFilter('');
+                    useNotesStore.setState(({ collapsed }) => ({
+                      collapsed: collapsed.filter((key) => !note.startsWith(`${key}/`)),
+                    }));
+                    useNotesStore.getState().open(note);
+                  },
+                  (error) => toastError('Note not created', error),
                 );
-                useNotesStore.getState().open(note);
-              },
-              (error) => toastError('Note not created', error),
-            );
-          }}
-        />
-      </div>
+              }}
+            />
+          </div>
+        </>
+      )}
       {trashFolder && (
         <NoteTrashDialog path={trashFolder} isFolder onClose={() => setTrashFolder(null)} />
       )}
@@ -287,20 +296,6 @@ function VaultNoteTree({ vaultPath }: { vaultPath: string | null }) {
         <FolderNameDialog
           parent={folderEdit.path}
           from={folderEdit.rename ? folderEdit.path : undefined}
-          onSaved={(target) => {
-            if (!folderEdit.rename) return;
-            const from = folderEdit.path;
-            setCollapsed(
-              (current) =>
-                new Set(
-                  [...current].map((key) =>
-                    key === from || key.startsWith(`${from}/`)
-                      ? target + key.slice(from.length)
-                      : key,
-                  ),
-                ),
-            );
-          }}
           onClose={() => setFolderEdit(null)}
         />
       )}

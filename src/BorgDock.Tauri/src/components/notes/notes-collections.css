@@ -1,0 +1,198 @@
+@layer components {
+  .bd-collection {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    min-height: 0;
+    padding: 20px 24px;
+    overflow: auto;
+    color: var(--color-text-primary);
+  }
+  .bd-collection__title {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .bd-collection__title h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 650;
+  }
+  .bd-collection__title span,
+  .bd-collection__controls > span {
+    color: var(--color-text-tertiary);
+    font-size: 12px;
+  }
+  .bd-collection__controls,
+  .bd-collection__controls form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .bd-collection button,
+  .bd-collection select,
+  .bd-collection input {
+    font: inherit;
+    font-size: 12px;
+    color: inherit;
+  }
+  .bd-collection__controls button,
+  .bd-collection__controls input,
+  .bd-collection__controls select,
+  .bd-collection__error button {
+    border: 1px solid var(--color-input-border);
+    background: var(--color-input-bg);
+    border-radius: 6px;
+    padding: 5px 9px;
+    min-height: 29px;
+  }
+  .bd-collection__controls input {
+    width: 155px;
+  }
+  .bd-collection__controls select {
+    max-width: 300px;
+  }
+  .bd-collection button {
+    cursor: pointer;
+  }
+  .bd-collection button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .bd-collection button:focus-visible,
+  .bd-collection select:focus-visible,
+  .bd-collection input:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -1px;
+  }
+  .bd-collection__controls button,
+  .bd-library th button,
+  .bd-canvas__file {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .bd-collection__controls button:hover:not(:disabled),
+  .bd-library tr:hover td {
+    background: var(--color-surface-hover);
+  }
+  .bd-collection__error {
+    font-size: 12px;
+    color: var(--color-text-secondary);
+  }
+  .bd-library__scroll {
+    overflow: auto;
+    min-height: 0;
+  }
+  .bd-library table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    text-align: left;
+  }
+  .bd-library th,
+  .bd-library td {
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--color-subtle-border);
+  }
+  .bd-library th {
+    background: var(--color-input-bg);
+    white-space: nowrap;
+  }
+  .bd-library th button,
+  .bd-library td input,
+  .bd-library td button,
+  .bd-canvas__file {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    padding: 4px;
+    text-align: left;
+  }
+  .bd-library th button {
+    color: var(--color-text-secondary);
+    font-weight: 600;
+  }
+  .bd-library td input {
+    width: 100%;
+    min-width: 80px;
+  }
+  .bd-library td:first-child {
+    min-width: 170px;
+  }
+  .bd-library td button:hover,
+  .bd-canvas__file:hover {
+    text-decoration: underline;
+    color: var(--color-accent);
+  }
+  .bd-canvas__scroll {
+    overflow: auto;
+    flex: 1;
+    min-height: 140px;
+    border: 1px solid var(--color-subtle-border);
+    border-radius: 8px;
+  }
+  .bd-canvas__board {
+    position: relative;
+    min-width: 100%;
+    min-height: 100%;
+    background-image: radial-gradient(var(--color-subtle-border) 1px, transparent 1px);
+    background-size: 16px 16px;
+  }
+  .bd-canvas__edges {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    color: var(--color-text-tertiary);
+  }
+  .bd-canvas__card {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 8px;
+    border: 1px solid var(--color-input-border);
+    background: var(--color-modal-bg);
+  }
+  .bd-canvas__card[data-selected="true"] {
+    border-color: var(--color-accent);
+  }
+  .bd-collection .bd-canvas__handle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 27px;
+    padding: 4px 10px;
+    border: 0;
+    border-bottom: 1px solid var(--color-subtle-border);
+    background: var(--color-input-bg);
+    color: var(--color-text-secondary);
+    touch-action: none;
+    cursor: grab;
+  }
+  .bd-canvas__content {
+    min-height: 0;
+    padding: 9px 11px;
+    overflow: auto;
+  }
+  .bd-canvas__content p {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+  }
+  .bd-canvas__content img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .bd-canvas__file {
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+}

@@ -257,18 +257,18 @@ export const OPEN_NOTE_EVENT = 'open-note';
  * Open a note in the Notes section. From another window (a PR pop-out, the
  * quick note) the main window is asked, and comes to the front.
  */
-export async function showNote(path: string): Promise<void> {
+export async function showNote(path: string, anchor?: string): Promise<void> {
   if (!isMainWindow()) {
     try {
       const { emitTo } = await import('@tauri-apps/api/event');
-      await emitTo(MAIN_WINDOW_LABEL, OPEN_NOTE_EVENT, { path });
+      await emitTo(MAIN_WINDOW_LABEL, OPEN_NOTE_EVENT, { path, anchor });
     } catch (err) {
       log.error('open-note emit failed', err, { path });
     }
     return;
   }
   const { useNotesStore } = await import('@/stores/notes-store');
-  useNotesStore.getState().open(path);
+  useNotesStore.getState().open(path, anchor);
   await showSection('notes');
 }
 

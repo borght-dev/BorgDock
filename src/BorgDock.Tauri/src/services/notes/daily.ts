@@ -15,10 +15,15 @@ function dailyTitle(date: Date): string {
   return date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
-export async function ensureDailyNote(date = new Date()): Promise<string> {
+export function dailyNotePath(date = new Date()) {
   const state = useNotesStore.getState();
   const { dailyNoteFolder } = useSettingsStore.getState().settings;
-  const path = dailyPath(date, state.folders, state.texts, dailyNoteFolder);
+  return dailyPath(date, state.folders, state.texts, dailyNoteFolder);
+}
+
+export async function ensureDailyNote(date = new Date()): Promise<string> {
+  const path = dailyNotePath(date);
+  const state = useNotesStore.getState();
   if (state.texts[path] !== undefined) return path;
 
   const template = path.startsWith(`${OBSIDIAN_DAILY_FOLDER}/`)

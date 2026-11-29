@@ -1,6 +1,6 @@
 import { useNotesStore } from '@/stores/notes-store';
 import { type CaptureContext, contextRef, withCapture } from './capture';
-import { ensureDailyNote } from './daily';
+import { dailyNotePath, ensureDailyNote } from './daily';
 
 /** One capture, updated in place while preserving everything else in the daily note. */
 export function createCaptureSession() {
@@ -9,7 +9,8 @@ export function createCaptureSession() {
   let path: string | null = null;
   let previous: string | null = null;
   let pending = Promise.resolve<string | null>(null);
-  return (text: string, context: CaptureContext | null) => {
+  const destination = () => path ?? dailyNotePath();
+  const save = (text: string, context: CaptureContext | null) => {
     const write = async () => {
       if (!text.trim() && previous === null) return null;
       path ??= await ensureDailyNote();
@@ -48,4 +49,5 @@ ${text}
     pending = pending.catch(() => null).then(write);
     return pending;
   };
+  return Object.assign(save, { destination });
 }

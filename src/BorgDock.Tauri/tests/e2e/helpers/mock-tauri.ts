@@ -276,17 +276,20 @@ export const DEFAULT_HANDLERS: MockHandlers = {
     const notes =
       (window as unknown as { __notes?: Record<string, { text: string; modifiedMs: number }> })
         .__notes ?? {};
+    const entries = Object.entries(notes).map(([path, note]) => ({
+      path,
+      modifiedMs: note.modifiedMs,
+      size: note.text.length,
+    }));
     return {
       folders: (window as unknown as { __notesFolders?: string[] }).__notesFolders ?? [],
-      notes: Object.entries(notes).map(([path, note]) => ({
-        path,
-        modifiedMs: note.modifiedMs,
-        size: note.text.length,
-      })),
+      canvases: entries.filter((entry) => entry.path.endsWith('.canvas')),
+      notes: entries.filter((entry) => entry.path.endsWith('.md')),
     };
   },
   notes_read_many: (args: Record<string, unknown>) => {
-    const notes = (window as unknown as { __notes?: Record<string, { text: string }> }).__notes ?? {};
+    const notes =
+      (window as unknown as { __notes?: Record<string, { text: string }> }).__notes ?? {};
     return (args.paths as string[]).map((path) => ({ path, contents: notes[path]?.text ?? null }));
   },
   notes_write: (args: Record<string, unknown>) => {
@@ -298,10 +301,36 @@ export const DEFAULT_HANDLERS: MockHandlers = {
     const path = args.path as string;
     const disk = w.__notes[path]?.text ?? null;
     if (disk !== (args.base ?? null)) return { status: 'conflict', disk };
+    if (path.endsWith('.md') && disk !== null && args.contents !== disk) {
+      const stamp = Date.now() + (w.__notesClock ?? 0);
+      const id = stamp.toString().padStart(20, '0') + '-' + crypto.randomUUID();
+      localStorage.setItem('bd.mock.history.' + path + ':' + id, disk);
+    }
     w.__notesClock = (w.__notesClock ?? 0) + 1;
     w.__notes[path] = { text: args.contents as string, modifiedMs: w.__notesClock };
     return { status: 'written' };
   },
+  notes_save_attachment: (args: Record<string, unknown>) => {
+    const id = crypto.randomUUID() + '-' + String(args.filename).replace(/[^A-Za-z0-9.-]/g, '_');
+    localStorage.setItem('bd.mock.attachment.' + id, String(args.data));
+    return id;
+  },
+  notes_read_image: (args: Record<string, unknown>) => {
+    const id = String(args.id);
+    const bytes = localStorage.getItem('bd.mock.attachment.' + id);
+    return 'data:image/' + id.split('.').at(-1) + ';base64,' + bytes;
+  },
+  notes_open_attachment: null,
+  notes_revisions: (args: Record<string, unknown>) => {
+    const prefix = 'bd.mock.history.' + args.path + ':';
+    return Object.keys(localStorage)
+      .filter((key) => key.startsWith(prefix))
+      .map((key) => key.slice(prefix.length))
+      .sort()
+      .reverse();
+  },
+  notes_revision: (args: Record<string, unknown>) =>
+    localStorage.getItem('bd.mock.history.' + args.path + ':' + args.id),
   notes_rename: (args: Record<string, unknown>) => {
     const w = window as unknown as { __notes?: Record<string, { text: string; modifiedMs: number }> };
     const notes = w.__notes ?? {};
