@@ -4,6 +4,35 @@ import type { Release } from '@/types/whats-new';
 
 export const RELEASES: Release[] = [
   {
+    "version": "4.18.0",
+    "date": "2026-11-29",
+    "summary": "Find notes by their properties and Connect notes on a canvas.",
+    "highlights": [
+      {
+        "kind": "new",
+        "title": "Find notes by their properties",
+        "description": "Edit fields such as project and status in Library. Filter and sort the table, then save the view to see matching notes as your vault changes.",
+        "hero": {
+          "src": "/whats-new/4.18.0/notes-library.png",
+          "alt": "Six Exports notes with editable project, type and status columns"
+        },
+        "keyboard": null
+      },
+      {
+        "kind": "new",
+        "title": "Connect notes on a canvas",
+        "description": "Arrange notes, screenshots and questions on a board and draw arrows between them. Add a pull request or Azure DevOps work item to see its current status alongside your notes.",
+        "hero": {
+          "src": "/whats-new/4.18.0/notes-canvas.png",
+          "alt": "The CSV export investigation connected to its work item, pull request and QA checklist"
+        },
+        "keyboard": null
+      }
+    ],
+    "alsoFixed": [],
+    "autoOpenEligible": true
+  },
+  {
     "version": "4.17.1",
     "date": "2026-11-25",
     "summary": "",

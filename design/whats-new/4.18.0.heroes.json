@@ -1,0 +1,22 @@
+[
+  {
+    "slug": "notes-library",
+    "storyId": "notes-notes--library",
+    "viewport": {
+      "width": 1260,
+      "height": 610
+    },
+    "selector": ".bd-notes:has(input[aria-label='Filter value'][value='Exports'])",
+    "delay": 1800
+  },
+  {
+    "slug": "notes-canvas",
+    "storyId": "notes-notes--canvas",
+    "viewport": {
+      "width": 1260,
+      "height": 610
+    },
+    "selector": ".bd-notes",
+    "delay": 1800
+  }
+]
