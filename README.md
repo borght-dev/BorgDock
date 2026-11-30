@@ -47,7 +47,11 @@ The setup wizard finds your `gh` login and the GitHub repositories on disk on fi
 
 ### Privacy
 
-BorgDock talks to GitHub, Azure DevOps and the services you configure, directly from your machine. It has no telemetry and no BorgDock server. Tokens stay in the operating system's credential store.
+BorgDock talks to GitHub, Azure DevOps and the services you configure, directly from your machine. It has no telemetry and no BorgDock server. Tokens stay in the operating system's credential store. The [privacy policy](https://borgdock.dev/privacy/) lists every connection.
+
+### Code signing policy
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org) (applied for; until it is in place the installer is unsigned). Releases are built by GitHub Actions from this repository. Committers, reviewers and approvers: [Koen van der Borght](https://github.com/borght-dev). The full policy is at [borgdock.dev/code-signing](https://borgdock.dev/code-signing/).
 
 ## BorgDock for iPhone
 

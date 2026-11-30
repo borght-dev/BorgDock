@@ -1,0 +1,93 @@
+---
+import Layout from '~/layouts/Layout.astro';
+import PageHeading from '~/components/PageHeading.astro';
+import SiteNav from '~/components/SiteNav.astro';
+import SiteFooter from '~/components/SiteFooter.astro';
+import { REPO_URL } from '~/data/site';
+---
+
+<Layout
+  title="BorgDock code signing policy"
+  description="How BorgDock's Windows installer is built and signed, who can commit, review and approve a signed release, and where to report a problem."
+>
+  <SiteNav />
+  <main id="main" class="policy">
+    <PageHeading eyebrow="BorgDock" title="Code signing policy" lede="What gets signed, how it is built, and who decides." />
+
+    <section>
+      <p class="policy__credit">
+        Free code signing provided by <a class="link" href="https://signpath.io">SignPath.io</a>, certificate by
+        <a class="link" href="https://signpath.org">SignPath Foundation</a>.
+      </p>
+      <p>
+        BorgDock has applied to the SignPath Foundation for a code signing certificate. Until that certificate
+        is in place, the Windows installer has no Authenticode signature, and Windows SmartScreen warns the
+        first time you run it. Updates are already verified by the app with the Tauri updater signature.
+      </p>
+    </section>
+
+    <section>
+      <h2>What is signed</h2>
+      <p>
+        The Windows installer <code>BorgDock_&lt;version&gt;_x64-setup.exe</code> attached to each
+        <a class="link" href={`${REPO_URL}/releases`}>GitHub release</a>. Only BorgDock's own files are signed;
+        nothing from another project is signed with this certificate.
+      </p>
+    </section>
+
+    <section>
+      <h2>How a release is built</h2>
+      <p>
+        Every release is built by GitHub Actions on GitHub-hosted runners from the public source code, by the
+        workflow <a class="link" href={`${REPO_URL}/blob/main/.github/workflows/release-tauri.yml`}><code>release-tauri.yml</code></a>,
+        when a version tag is pushed. No release is built or signed on a personal machine.
+      </p>
+    </section>
+
+    <section>
+      <h2>Team roles</h2>
+      <dl>
+        <dt>Committers and reviewers</dt>
+        <dd><a class="link" href="https://github.com/borght-dev">Koen van der Borght</a> (maintainer)</dd>
+        <dt>Approvers</dt>
+        <dd><a class="link" href="https://github.com/borght-dev">Koen van der Borght</a> (maintainer)</dd>
+      </dl>
+      <p>
+        Changes from anyone else, including automated dependency updates, arrive as pull requests and are
+        reviewed by the maintainer before they are merged. The default branch only accepts changes through a
+        pull request whose checks pass. Every signing request is approved by hand.
+      </p>
+    </section>
+
+    <section>
+      <h2>Privacy</h2>
+      <p>
+        What BorgDock sends over the network, and to whom, is described in the
+        <a class="link" href="/privacy">privacy policy</a>.
+      </p>
+    </section>
+
+    <section>
+      <h2>Report a problem</h2>
+      <p>
+        Report a security problem privately through the repository's
+        <a class="link" href={`${REPO_URL}/security`}>Security tab</a> (Report a vulnerability). For anything
+        else, <a class="link" href={`${REPO_URL}/issues`}>open an issue</a>.
+      </p>
+    </section>
+  </main>
+  <SiteFooter />
+</Layout>
+
+<style>
+  .policy { max-width: 760px; margin: 0 auto; padding: 0 var(--site-gutter) 64px; }
+  .policy :global(.page-heading) { padding-inline: 0; }
+  .policy section { margin-top: 36px; }
+  .policy h2 { margin: 0 0 10px; font-size: 1.35rem; }
+  .policy p, .policy dd { color: var(--color-text-secondary); line-height: 1.65; }
+  .policy__credit { font-weight: 600; color: var(--color-text-primary); }
+  .policy dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 20px; margin: 0 0 12px; }
+  .policy dt { font-weight: 600; }
+  .policy dd { margin: 0; }
+  @media (max-width: 560px) { .policy dl { grid-template-columns: 1fr; } .policy dd { margin-bottom: 8px; } }
+</style>
