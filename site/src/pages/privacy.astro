@@ -1,0 +1,81 @@
+---
+import Layout from '~/layouts/Layout.astro';
+import PageHeading from '~/components/PageHeading.astro';
+import SiteNav from '~/components/SiteNav.astro';
+import SiteFooter from '~/components/SiteFooter.astro';
+import { REPO_URL } from '~/data/site';
+---
+
+<Layout
+  title="BorgDock privacy policy"
+  description="BorgDock has no telemetry and no BorgDock server. It talks to GitHub, Azure DevOps and the services you set up, directly from your machine."
+>
+  <SiteNav />
+  <main id="main" class="policy">
+    <PageHeading eyebrow="BorgDock" title="Privacy policy" lede="No telemetry, no account, no BorgDock server." />
+
+    <section>
+      <p>
+        BorgDock runs on your computer. It does not collect usage data, has no analytics and no crash
+        reporting, and there is no BorgDock server that receives anything from you. Tokens and passwords stay
+        in your operating system's credential store.
+      </p>
+    </section>
+
+    <section>
+      <h2>What BorgDock connects to</h2>
+      <ul>
+        <li>
+          <strong>GitHub</strong>, for the repositories you add: pull requests, checks, reviews, job logs and the
+          images in descriptions and comments.
+        </li>
+        <li>
+          <strong>GitHub releases of BorgDock</strong>, once an hour, to check for an update. Nothing about you is
+          sent besides what any web request carries (your IP address and the app's user agent). Turn it off in
+          Settings → Updates.
+        </li>
+        <li><strong>Azure DevOps</strong>, only when you connect an organisation.</li>
+        <li><strong>SQL Server</strong>, only for the connections you add in the SQL window.</li>
+        <li>
+          <strong>Anthropic's usage endpoint</strong>, to show what is left of your Claude accounts, only after you
+          agree in the first-start sheet, with the account's own sign-in.
+        </li>
+        <li>
+          <strong>Servers you configure yourself</strong>: T3 Code hosts, the server of BorgDock for iPhone, a Home
+          Assistant webhook for phone notifications.
+        </li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>AI coding agents</h2>
+      <p>
+        BorgDock starts the Claude Code or Codex command-line tools you installed and signed in to. Those tools
+        send what they work on to their provider under your own account and that provider's terms. That happens
+        when you start an agent (Fix, Resolve conflicts, Monitor, a T3 thread) and, while their switches are on,
+        when Quick Review writes a reading guide or a regression-risk note for a pull request you open. Turn
+        those off in Settings → Agents → Summaries.
+      </p>
+    </section>
+
+    <section>
+      <h2>Questions</h2>
+      <p>
+        BorgDock is open source, so you can check all of this in the
+        <a class="link" href={REPO_URL}>source code</a>. Ask a question or report a problem in the
+        <a class="link" href={`${REPO_URL}/issues`}>issue tracker</a>.
+      </p>
+    </section>
+  </main>
+  <SiteFooter />
+</Layout>
+
+<style>
+  .policy { max-width: 760px; margin: 0 auto; padding: 0 var(--site-gutter) 64px; }
+  .policy :global(.page-heading) { padding-inline: 0; }
+  .policy section { margin-top: 36px; }
+  .policy h2 { margin: 0 0 10px; font-size: 1.35rem; }
+  .policy p, .policy li { color: var(--color-text-secondary); line-height: 1.65; }
+  .policy ul { padding-left: 1.2em; display: grid; gap: 8px; }
+  .policy strong { color: var(--color-text-primary); }
+</style>

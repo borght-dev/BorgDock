@@ -49,6 +49,8 @@ jobs:
             echo
             echo "---"
             echo "**Install:** download \`BorgDock_${version}_x64-setup.exe\` below. Existing installs update automatically."
+            echo
+            echo "[Code signing policy](https://borgdock.dev/code-signing/) · [Privacy policy](https://borgdock.dev/privacy/)"
           } > body.md
           {
             echo 'body<<__BODY_EOF__'
