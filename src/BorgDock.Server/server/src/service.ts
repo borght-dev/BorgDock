@@ -37,7 +37,7 @@ const STOP_WORDS = new Set(['the', 'and', 'a', 'an', 'for', 'of', 'to', 'before'
 /** Same naming the apps preview: feat/ for PBIs, chore/ for Tasks, fix/ otherwise, then id and four title words. */
 export function branchName(item: { id: number; type: string; title: string }): string {
   const prefix = item.type === 'PBI' ? 'feat' : item.type === 'Task' ? 'chore' : 'fix';
-  const words = item.title.replace(/^Atlas \| /, '').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !STOP_WORDS.has(w) && !/^\d{4,}$/.test(w));
+  const words = item.title.replace(/^[^|]{1,24} \| /, '').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !STOP_WORDS.has(w) && !/^\d{4,}$/.test(w));
   return `${prefix}/${item.id}-${words.slice(0, 4).join('-')}`;
 }
 

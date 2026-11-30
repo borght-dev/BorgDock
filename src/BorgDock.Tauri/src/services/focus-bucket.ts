@@ -5,7 +5,7 @@ import type { PullRequestWithChecks } from '@/types';
 import { formatAgo, isOlderThanDays, STALE_AFTER_DAYS } from '@/utils/relative-time';
 
 /**
- * Focus buckets (plans/ui-overhaul-workbench.md, phase 5), ported from the
+ * Focus buckets (docs/plans/ui-overhaul-workbench.md, phase 5), ported from the
  * iteration-2 mockup's `bucket()` and `why()`. One function places a pull
  * request, so the Focus count strip, the Board columns and the list filter
  * cannot disagree:

@@ -3,7 +3,7 @@ import { getInvokeLog } from './helpers/mock-tauri';
 import { bootApp, seedMainWindow } from './helpers/test-utils';
 
 /**
- * Focus (plans/ui-overhaul-workbench.md, phase 5): the count strip filters the list, List / Board is
+ * Focus (docs/plans/ui-overhaul-workbench.md, phase 5): the count strip filters the list, List / Board is
  * saved to `ui.focusLayout`, the Board puts every PR in its computed column,
  * Merge on a ready card runs to "Merged" and bumps the "Merged today" tally,
  * and Review opens Quick Review.

@@ -1,5 +1,5 @@
 /*
- * Quick Review (plans/ui-overhaul-workbench.md, phase 4; the iteration 2
+ * Quick Review (docs/plans/ui-overhaul-workbench.md, phase 4; the iteration 2
  * mockup's "Quick review, for large PRs"). Tokens only. The overlay reads in
  * Inter, one family for every piece of text (`--font-reading` is pointed at
  * `--font-ui`), at 14 px; code stays in JetBrains Mono, without ligatures,

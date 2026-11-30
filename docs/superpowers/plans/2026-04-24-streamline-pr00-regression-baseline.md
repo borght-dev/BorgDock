@@ -91,7 +91,7 @@ so the baseline regeneration shows a coherent diff.
   by `tests/e2e/scripts/capture-design-baselines.ts`.
 - `borgdock/project/components/data.jsx` — mock fixtures; ported
   into `tests/e2e/fixtures/design-fixtures.ts` (see Task 4).
-- `borgdock/project/uploads/DESIGN-SYSTEM.md` — canonical token
+- `borgdock/project/uploads/docs/design-system.md` — canonical token
   catalog; consumed by Task 1 of PR #1 when `@theme` is wired up.
 ```
 

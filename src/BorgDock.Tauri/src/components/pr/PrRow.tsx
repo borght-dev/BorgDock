@@ -29,7 +29,7 @@ const MIDDLE_BUTTON = 1;
 const ICON = { size: 12, strokeWidth: 2.25, 'aria-hidden': true } as const;
 
 /**
- * The row's trailing action (plans/ui-overhaul-workbench.md, phase 4): only
+ * The row's trailing action (docs/plans/ui-overhaul-workbench.md, phase 4): only
  * for the actions that make sense without opening the PR. `null` for
  * everything else (failing, own, closed, nothing to do). The Focus board's
  * cards use the same rule (`workbenchPrimaryAction`). A PR red only from

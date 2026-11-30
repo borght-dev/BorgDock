@@ -5,7 +5,7 @@ import { bootApp, seedMainWindow } from './helpers/test-utils';
 import type { PullRequestWithChecks } from '../../src/types';
 
 /**
- * Quick Review from the pull request list (plans/ui-overhaul-workbench.md,
+ * Quick Review from the pull request list (docs/plans/ui-overhaul-workbench.md,
  * phase 4): the row's Review action opens Quick Review
  * on the card; with file review required, Approve waits for every non-generated file in the
  * file walk; Skip generated and V mark them; Approve submits, flings the card

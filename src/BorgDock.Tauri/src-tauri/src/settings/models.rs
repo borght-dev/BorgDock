@@ -371,7 +371,8 @@ pub struct ActivityNotificationSettings {
 #[cfg_attr(test, derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct PhoneLinkSettings {
-    #[serde(default = "default_phone_server")]
+    /// Empty until the user enters the address of their own BorgDock server.
+    #[serde(default)]
     pub server_url: String,
     /// Tell the server how long I have been idle, so the phone stays quiet while I'm at my desk.
     #[serde(default = "default_true")]
@@ -381,16 +382,10 @@ pub struct PhoneLinkSettings {
     pub share_reads: bool,
 }
 
-pub const DEFAULT_PHONE_SERVER: &str = "https://your-mac.your-tailnet.ts.net/borgdock";
-
-fn default_phone_server() -> String {
-    DEFAULT_PHONE_SERVER.to_string()
-}
-
 impl Default for PhoneLinkSettings {
     fn default() -> Self {
         Self {
-            server_url: default_phone_server(),
+            server_url: String::new(),
             share_desk: true,
             share_reads: true,
         }

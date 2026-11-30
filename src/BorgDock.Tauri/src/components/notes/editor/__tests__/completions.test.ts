@@ -194,7 +194,7 @@ describe('@ note links', () => {
     expect(pick('Ask @lnch tomorrow', 9, result, result.options[0]!)).toBe(
       'Ask [[Recent/Brief|Launch]] tomorrow',
     );
-    expect(atCompletions(contextAt('koen@example'), sources)).toBeNull();
+    expect(atCompletions(contextAt('dev@example'), sources)).toBeNull();
   });
 
   it('completes anchors through either syntax and keeps existing closing brackets', () => {

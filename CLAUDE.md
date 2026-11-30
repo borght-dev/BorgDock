@@ -115,7 +115,7 @@ A second iPhone app (target `BorgDockReview`) that reads GitHub and Azure DevOps
 - **Phase 7 COMPLETE**: Hardening (retry handling, rate limit display, adaptive polling, graceful degradation)
 - **Phase 8 COMPLETE**: Azure DevOps (work items, CRUD, query browser, filtering, attachments, section switcher)
 
-Full spec: `BorgDock-Implementation-Plan.md`
+Full spec: `docs/history/BorgDock-Implementation-Plan.md`
 
 ## Syntax highlighting (diff view)
 

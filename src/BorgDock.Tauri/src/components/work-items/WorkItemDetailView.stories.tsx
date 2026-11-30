@@ -1,6 +1,6 @@
 // src/components/work-items/WorkItemDetailView.stories.tsx
 //
-// The full-screen work item view of the main window (plans/ui-overhaul-workbench.md,
+// The full-screen work item view of the main window (docs/plans/ui-overhaul-workbench.md,
 // phase 5): Back, `AB#id` with the type pill and state line, the title, the
 // field pickers and the action bar, then Overview / Activity / Links /
 // Attachments with the sliding underline beside the properties and

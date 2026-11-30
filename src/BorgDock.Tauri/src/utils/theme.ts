@@ -1,5 +1,5 @@
 /**
- * Theme and reduced motion for every window (plans/ui-overhaul-workbench.md,
+ * Theme and reduced motion for every window (docs/plans/ui-overhaul-workbench.md,
  * phase 6).
  *
  * One set of rules decides what <html> looks like:

@@ -16,7 +16,7 @@ function isEditable(el: EventTarget | Element | null): boolean {
 
 /**
  * useDetailViewKeys — single-key shortcuts of a detail view pushed on the
- * main window's view stack (plans/ui-overhaul-workbench.md, section 7: `J` /
+ * main window's view stack (docs/plans/ui-overhaul-workbench.md, section 7: `J` /
  * `K` switch tabs, `R` reruns failed checks, `F` fixes with Claude).
  *
  * A key counts only when the view is the one on screen (`root` is connected

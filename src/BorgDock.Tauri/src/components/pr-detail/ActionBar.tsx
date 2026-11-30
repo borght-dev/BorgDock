@@ -183,7 +183,7 @@ const ICON = { size: 13, strokeWidth: 2.25, 'aria-hidden': true } as const;
 
 /**
  * WorkbenchActionBar — the action row in the full-screen detail view's
- * header (plans/ui-overhaul-workbench.md, phase 3). The primary action is
+ * header (docs/plans/ui-overhaul-workbench.md, phase 3). The primary action is
  * `primaryFor` (Rerun failed, Merge, Review, Checkout or Open in GitHub),
  * then Fix with Claude for failing PRs, Checkout, Open in T3 and Open in
  * GitHub (skipping whichever is already primary), Resolve conflicts when

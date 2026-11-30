@@ -10,7 +10,7 @@ export interface WorkItemDetailViewProps {
 
 /**
  * WorkItemDetailView — the full-screen work item view inside the main
- * window (plans/ui-overhaul-workbench.md, phase 5), rendered by `ViewStack`
+ * window (docs/plans/ui-overhaul-workbench.md, phase 5), rendered by `ViewStack`
  * for a `work-item-detail` view, the way `PrDetailView` hosts a pull request.
  *
  * The data comes from `useWorkItemDetailData`: an item from the list's query

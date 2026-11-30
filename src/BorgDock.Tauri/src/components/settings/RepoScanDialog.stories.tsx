@@ -1,12 +1,8 @@
 // src/components/settings/RepoScanDialog.stories.tsx
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { configuredSettings, repoCandidates, withSettings } from './__fixtures__/settings-data';
 import { RepoScanDialog } from './RepoScanDialog';
-import {
-  configuredSettings,
-  repoCandidates,
-  withSettings,
-} from './__fixtures__/settings-data';
 
 const meta: Meta<typeof RepoScanDialog> = {
   title: 'Settings/Dialogs/RepoScanDialog',

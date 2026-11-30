@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { bootApp, seedMainWindow } from './helpers/test-utils';
 
 /**
- * Performance budget for the cutover (plans/ui-overhaul-workbench.md,
+ * Performance budget for the cutover (docs/plans/ui-overhaul-workbench.md,
  * phase 7): with 200 open pull requests in the list, a row click pushes the
  * full-screen detail view (`showPr` → `pushView`, committed with
  * `flushSync`) and the browser lays the new view out within 100 ms of

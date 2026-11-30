@@ -490,7 +490,7 @@ export interface FocusBoardProps {
 }
 
 /**
- * FocusBoard — Focus as four computed columns (plans/ui-overhaul-workbench.md,
+ * FocusBoard — Focus as four computed columns (docs/plans/ui-overhaul-workbench.md,
  * phase 5; the iteration-2 mockup's "Board, without drag"): Needs you,
  * Waiting on others, Ready to merge, Stale. `bucketFor` places every card
  * and `whyFor` says why; nothing is dragged, the actions do the moving.

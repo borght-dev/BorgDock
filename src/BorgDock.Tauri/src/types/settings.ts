@@ -113,10 +113,8 @@ export interface PhoneLinkSettings {
   shareReads: boolean;
 }
 
-export const DEFAULT_PHONE_SERVER = 'https://your-mac.your-tailnet.ts.net/borgdock';
-
 export const DEFAULT_PHONE_LINK: PhoneLinkSettings = {
-  serverUrl: DEFAULT_PHONE_SERVER,
+  serverUrl: '',
   shareDesk: true,
   shareReads: true,
 };

@@ -19,7 +19,7 @@ export type Draft = {
 
 const MAX_ACTION_OPTIONS = 4;
 const firstLine = (text: string | null) => (text ?? '').split('\n').map((l) => l.trim()).find(Boolean) ?? '';
-const shortTitle = (title: string) => clip(title.replace(/^Atlas \| /, ''), 80);
+const shortTitle = (title: string) => clip(title.replace(/^[^|]{1,24} \| /, ''), 80);
 
 function threadDrafts(thread: ThreadSummary, itemId: number | null, label: string): Draft[] {
   const target: ActivityTarget = { kind: 'thread', id: thread.id, itemId };

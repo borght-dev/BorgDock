@@ -150,7 +150,7 @@ function Suite({
 
 /**
  * ChecksGrouped — the detail view's checks, grouped by suite
- * (plans/ui-overhaul-workbench.md, phase 3). Each suite is a `<details>`:
+ * (docs/plans/ui-overhaul-workbench.md, phase 3). Each suite is a `<details>`:
  * failing suites come first and start open, running suites next, passing
  * and skipped suites collapsed. Rows run failed → running → passed → skipped
  * with the duration on the right; a failed row offers "Fix with Claude" and

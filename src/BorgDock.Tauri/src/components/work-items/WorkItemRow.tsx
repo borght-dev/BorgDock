@@ -45,7 +45,7 @@ function openInView(id: number) {
 }
 
 /**
- * WorkItemRow — a work item row (plans/ui-overhaul-workbench.md, phase 5)
+ * WorkItemRow — a work item row (docs/plans/ui-overhaul-workbench.md, phase 5)
  * in the pull request row's shape: same heights, hover wash and selection bar
  * (`.bd-wb-row`). Type pill (Bug red, Task amber, the rest neutral), `AB#id`,
  * the title and "Active, P2".

@@ -4,7 +4,7 @@ import { SAMPLE_PRS } from './helpers/seed';
 import { bootApp, seedMainWindow } from './helpers/test-utils';
 
 /**
- * Workbench shell (plans/ui-overhaul-workbench.md, phase 1): the left rail
+ * Workbench shell (docs/plans/ui-overhaul-workbench.md, phase 1): the left rail
  * and the main window's view stack.
  *
  * The plugin-store commands are backed by sessionStorage so a persisted

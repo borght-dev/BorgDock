@@ -1,6 +1,6 @@
 // src/components/pr-detail/PrDetailView.stories.tsx
 //
-// The full-screen PR detail of the main window (plans/ui-overhaul-workbench.md,
+// The full-screen PR detail of the main window (docs/plans/ui-overhaul-workbench.md,
 // phase 3): header with Back, readiness sentence and action bar, then the
 // tabs. The PR is seeded into the pr-store, so it shows at once, the same way
 // a row click opens it in the app.

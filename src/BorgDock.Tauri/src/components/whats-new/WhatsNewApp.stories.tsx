@@ -379,7 +379,7 @@ export const StoreHydrationFailed = story({
 });
 
 // ---------------------------------------------------------------------------
-// Both themes (plans/ui-overhaul-workbench.md, phase 6): the window on
+// Both themes (docs/plans/ui-overhaul-workbench.md, phase 6): the window on
 // porcelain and on graphite, for the tool-window screenshots.
 // ---------------------------------------------------------------------------
 

@@ -52,7 +52,7 @@ export function isWaitingOnMe(
 }
 
 /**
- * "Needs you" in the Workbench list (plans/ui-overhaul-workbench.md, phase 2,
+ * "Needs you" in the Workbench list (docs/plans/ui-overhaul-workbench.md, phase 2,
  * after the iteration-2 mockup's `bucket()`): a review is requested from me
  * (personally or through a team), or it is my PR and its checks fail, or it
  * is my PR and a reviewer asked for changes or left comments.

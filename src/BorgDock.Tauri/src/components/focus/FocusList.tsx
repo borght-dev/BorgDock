@@ -383,7 +383,7 @@ function FocusListPane({ prs, ctx, counts, now }: FocusListPaneProps) {
 }
 
 /**
- * FocusList — the Focus section (plans/ui-overhaul-workbench.md, phase 5).
+ * FocusList — the Focus section (docs/plans/ui-overhaul-workbench.md, phase 5).
  *
  * - Head row: "Focus", the "Merged today" tally, and the List / Board toggle
  *   (`ui.focusLayout`).

@@ -96,7 +96,7 @@ export function useQuerySettled(
 
 /**
  * WorkItemsSection — the Work items section of the main window
- * (plans/ui-overhaul-workbench.md, phase 5).
+ * (docs/plans/ui-overhaul-workbench.md, phase 5).
  *
  * - Head row: title, the query picker (segmented for a few favourites, a
  *   select for a short list; a long list keeps the queries rail beside the

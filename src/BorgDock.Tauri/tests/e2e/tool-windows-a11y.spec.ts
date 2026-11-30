@@ -6,7 +6,7 @@ import { bootApp } from './helpers/test-utils';
 
 /**
  * Colour contrast in the tool windows, in both themes
- * (plans/ui-overhaul-workbench.md, phase 6 acceptance): the SQL results grid
+ * (docs/plans/ui-overhaul-workbench.md, phase 6 acceptance): the SQL results grid
  * and the Settings inputs. Each window boots
  * from its own HTML entry with the theme set in the saved settings, so the
  * check runs against what `startWindowTheme` applies, not a forced class.

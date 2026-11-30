@@ -1,5 +1,5 @@
 /**
- * Motion helpers for the Workbench UI (plans/ui-overhaul-workbench.md, section 4).
+ * Motion helpers for the Workbench UI (docs/plans/ui-overhaul-workbench.md, section 4).
  *
  * The CSS side lives in src/styles/motion.css. These helpers read the same two
  * reduced-motion signals — the OS preference and the `.reduce-motion` class the

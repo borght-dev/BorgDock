@@ -82,7 +82,7 @@ function stopTimer(id: string) {
 }
 
 /**
- * Toasts of the main window (plans/ui-overhaul-workbench.md, section 4:
+ * Toasts of the main window (docs/plans/ui-overhaul-workbench.md, section 4:
  * "Toast"): merge results, action failures, review submission errors, the
  * Focus merge-with-undo. `ToastViewport` (components/shared/Toast.tsx) draws
  * the newest `TOAST_STACK_LIMIT`.

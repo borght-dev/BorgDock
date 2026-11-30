@@ -17,7 +17,7 @@ function plural(n: number, one: string, many = `${one}s`): string {
 }
 
 /**
- * The detail header's readiness sentence (plans/ui-overhaul-workbench.md,
+ * The detail header's readiness sentence (docs/plans/ui-overhaul-workbench.md,
  * phase 3, after the iteration-2 mockup's `openInsp()`). It replaces the
  * merge-score ring: one line that says whether the PR can merge and, if not,
  * what it is waiting on. Built from the same fields as the row's card data

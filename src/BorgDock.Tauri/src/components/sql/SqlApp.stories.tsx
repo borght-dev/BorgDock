@@ -7,8 +7,8 @@ import type { AppSettings } from '@/types/settings';
 import type { SqlSchemaPayload } from '@/types/sql-schema';
 import { getControl } from '../../../.storybook/mocks/control';
 import {
-  connBorgDockDev,
   connAtlasProd,
+  connBorgDockDev,
   connLongName,
   makeSettings,
   type QueryResult,
@@ -440,7 +440,7 @@ export const PositionPersistedAfterMove: Story = {
 };
 
 // ---------------------------------------------------------------------------
-// Both themes (plans/ui-overhaul-workbench.md, phase 6): the window on
+// Both themes (docs/plans/ui-overhaul-workbench.md, phase 6): the window on
 // porcelain and on graphite, for the tool-window screenshots.
 // ---------------------------------------------------------------------------
 

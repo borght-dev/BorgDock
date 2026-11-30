@@ -295,7 +295,7 @@
  * BorgDock theme variables.
  * Light theme is the default; dark overrides are applied via the `.dark` class on <html>.
  * Light is the Porcelain set, dark the Workbench graphite set
- * (plans/ui-overhaul-workbench.md, section 6). Derived tokens are tints of the
+ * (docs/plans/ui-overhaul-workbench.md, section 6). Derived tokens are tints of the
  * base palette: accent-tinted washes use the accent at low alpha, neutral
  * washes use the ink colour (light) or white (dark) at low alpha.
  */
@@ -4683,7 +4683,7 @@ body.sql-resizing-v .sql-resize-handle {
 }
 
 /* ── Workbench PR list: head row, filter, groups, rows ──
-   plans/ui-overhaul-workbench.md, phase 2; the `.wb-*` rules of the
+   docs/plans/ui-overhaul-workbench.md, phase 2; the `.wb-*` rules of the
    iteration-2 mockup. Sentence case throughout, no uppercase labels. */
 @layer components {
   .bd-wb-prs {

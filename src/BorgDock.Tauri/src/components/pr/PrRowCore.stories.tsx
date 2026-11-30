@@ -1,6 +1,6 @@
 // src/components/pr/PrRowCore.stories.tsx
 //
-// The Workbench row (plans/ui-overhaul-workbench.md, phase 2) as a state
+// The Workbench row (docs/plans/ui-overhaul-workbench.md, phase 2) as a state
 // matrix: every chip, the three check states, an 80-check PR, own and stale
 // PRs, the selected row, in both densities and both themes.
 

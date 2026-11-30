@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 /**
  * Components take colours from the tokens in src/styles/index.css, never from
  * literals, so both themes (and a future retint) reach every surface
- * (plans/ui-overhaul-workbench.md, phase 6). Exceptions are listed in ALLOWED.
+ * (docs/plans/ui-overhaul-workbench.md, phase 6). Exceptions are listed in ALLOWED.
  */
 const COMPONENTS = resolve(__dirname, '../../components');
 /**
