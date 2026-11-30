@@ -1,7 +1,7 @@
 // Site-wide facts read at build time: the app version, the published release
 // and what it offers per platform. Nothing here runs in the browser.
 import appPackage from '../../../src/BorgDock.Tauri/package.json';
-import { releases as changelogReleases } from './changelog';
+import { releases as changelogReleases, whatsNewPosts } from './changelog';
 import release from './release.json';
 
 export type Os = 'win' | 'mac' | 'linux';
@@ -29,6 +29,8 @@ export const RELEASES_URL = `${REPO_URL}/releases`;
 export const iphoneReviewAnnouncement = 'BorgDock Review for iPhone · Coming soon';
 export const appVersion: string = appPackage.version;
 export const latestRelease: Release = release;
+export const latestReleaseNotesHref =
+  whatsNewPosts[latestRelease.version] ?? `/changelog#v${latestRelease.version}`;
 
 function parse(v: string): [number, number, number] {
   const [a = 0, b = 0, c = 0] = v
@@ -114,6 +116,11 @@ export const installers: Installer[] = latestRelease.assets.flatMap((a) => {
 export function primaryInstaller(os: Os): Installer | undefined {
   return installers.find((i) => i.os === os);
 }
+
+/** "Windows, macOS and Linux": the platforms the release has an installer for. */
+export const desktopPlatforms = new Intl.ListFormat('en', { type: 'conjunction' }).format(
+  (['win', 'mac', 'linux'] as Os[]).filter((os) => primaryInstaller(os)).map((os) => OS_NAME[os]),
+);
 
 export function formatSize(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
