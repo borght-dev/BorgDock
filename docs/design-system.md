@@ -2,9 +2,9 @@
 
 A reference for BorgDock's visual language — for designers, design tools (Claude Design, Figma plugins, token translators), and anyone building UI in `src/BorgDock.Tauri`.
 
-BorgDock is a dense, desktop-native developer tool. The visual language is the **Workbench** direction (`plans/ui-overhaul-workbench.md`): graphite surfaces in dark, porcelain in light, one indigo accent used for selection and the single primary action, and a three-colour status palette. Inter for the shell and lists, Instrument Sans for reading views, JetBrains Mono only in code.
+BorgDock is a dense, desktop-native developer tool. The visual language is the **Workbench** direction (`docs/plans/ui-overhaul-workbench.md`): graphite surfaces in dark, porcelain in light, one indigo accent used for selection and the single primary action, and a three-colour status palette. Inter for the shell and lists, Instrument Sans for reading views, JetBrains Mono only in code.
 
-Current as of 3.0.0 (2026-09-25) plus the Workbench logo. Mockups: `design/mockups/borgdock-redesign-iteration-2.html`. Brand assets: `design/brand/workbench/`. The short version of this document is `BorgDock-Styling-Guide.md`.
+Current as of 3.0.0 (2026-09-25) plus the Workbench logo. Mockups: `design/mockups/borgdock-redesign-iteration-2.html`. Brand assets: `design/brand/workbench/`. The short version of this document is `docs/history/BorgDock-Styling-Guide.md`.
 
 ---
 
@@ -567,6 +567,6 @@ The retired gradient logo and waveform tray icon are gone; old release screensho
 - Motion tokens and helpers: `src/BorgDock.Tauri/src/styles/motion.css`, `src/BorgDock.Tauri/src/utils/motion.ts`, `src/BorgDock.Tauri/src/utils/window-reveal.ts`
 - Theme helper: `src/BorgDock.Tauri/src/utils/theme.ts` (hook: `src/hooks/useTheme.ts`; pre-paint: `public/theme-boot.js`)
 - Contrast checks: `src/BorgDock.Tauri/src/styles/__tests__/contrast.test.ts` (reads `index.css`), `tests/e2e/tool-windows-a11y.spec.ts` (axe, both themes); token-only guard: `src/styles/__tests__/component-colors.test.ts`
-- Design plan, specs & mockups: `plans/ui-overhaul-workbench.md`, `docs/superpowers/specs/2026-04-24-shared-components-design.md`, `design/mockups/`, `design/quick-review/`
+- Design plan, specs & mockups: `docs/plans/ui-overhaul-workbench.md`, `docs/superpowers/specs/2026-04-24-shared-components-design.md`, `design/mockups/`, `design/quick-review/`
 - Brand: `design/brand/workbench/`
 - Tray icons: rendered at runtime in `src-tauri/src/platform/tray.rs`; bundle icons and tray masks in `src-tauri/icons/`

@@ -1,10 +1,10 @@
 # BorgDock styling guide
 
-The short version of `DESIGN-SYSTEM.md`: what the app looks like and the rules for keeping it that way. Values come from `src/BorgDock.Tauri/src/styles/index.css` (`:root` is light, `.dark` is dark); regenerate the tables from there when a token changes.
+The short version of `docs/design-system.md`: what the app looks like and the rules for keeping it that way. Values come from `src/BorgDock.Tauri/src/styles/index.css` (`:root` is light, `.dark` is dark); regenerate the tables from there when a token changes.
 
 ## Look
 
-Workbench direction (`plans/ui-overhaul-workbench.md`), shipped in 3.0.0. Graphite surfaces in dark, porcelain in light, one indigo accent that marks selection and the single primary action. Status has three colours (green, red, amber) plus merged violet and informational blue. Depth comes from surfaces and hairlines; shadows are only for floating UI.
+Workbench direction (`docs/plans/ui-overhaul-workbench.md`), shipped in 3.0.0. Graphite surfaces in dark, porcelain in light, one indigo accent that marks selection and the single primary action. Status has three colours (green, red, amber) plus merged violet and informational blue. Depth comes from surfaces and hairlines; shadows are only for floating UI.
 
 ## Layout
 

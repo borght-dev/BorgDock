@@ -1,7 +1,7 @@
 # Implementation Plan: Tauri Feature Parity
 
 > All changes target `src/BorgDock.Tauri/`
-> Reference: `plans/feature-parity.md`
+> Reference: `docs/plans/feature-parity.md`
 >
 > **Test conventions:**
 > - Unit tests: Vitest + jsdom, located at `src/{feature}/__tests__/{name}.test.ts`

@@ -234,7 +234,7 @@ No layout work. Every window keeps its structure and picks up the graphite and p
 - One Storybook story per window in both themes, screenshotted by `scripts/screenshot-stories.mjs` into `docs/whats-new/<version>/tools-*.png` for the release and for the site.
 - `@axe-core/playwright` contrast checks on the SQL grid, file palette rows and settings inputs in both themes.
 - No `#hex` or `rgba(` left in `src/components/**` outside `index.css` and the CodeMirror theme file.
-- Update `DESIGN-SYSTEM.md` and `BorgDock-Styling-Guide.md` with the new values, the fonts and the motion tokens.
+- Update `docs/design-system.md` and `docs/history/BorgDock-Styling-Guide.md` with the new values, the fonts and the motion tokens.
 
 ### Phase 7: cutover and polish (small)
 

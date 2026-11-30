@@ -72,9 +72,9 @@ Location: `%APPDATA%\BorgDock\settings.json`
     },
     {
       "owner": "example",
-      "name": "fsp-portal",
+      "name": "atlas-portal",
       "enabled": true,
-      "worktreeBasePath": "D:\\FSP-Portal",
+      "worktreeBasePath": "D:\\Atlas-Portal",
       "worktreeSubfolder": ".worktrees",
       "fixPromptTemplate": null
     }
