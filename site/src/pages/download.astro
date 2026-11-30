@@ -9,7 +9,6 @@ import SiteFooter from '~/components/SiteFooter.astro';
 import PageHeading from '~/components/PageHeading.astro';
 import DownloadButton from '~/components/DownloadButton.astro';
 import Capture from '~/components/ui/Capture.astro';
-import { whatsNewPosts } from '~/data/changelog';
 import {
   OS_NAME,
   type Os,
@@ -17,12 +16,12 @@ import {
   formatSize,
   installers,
   latestRelease,
+  latestReleaseNotesHref as notesHref,
 } from '~/data/site';
 
 const oses: Os[] = ['win', 'mac', 'linux'];
 const missing = oses.filter((os) => !installers.some((i) => i.os === os));
 const availablePlatforms = [...new Set(installers.map((installer) => OS_NAME[installer.os]))].join(', ');
-const notesHref = whatsNewPosts[latestRelease.version] ?? `/changelog#v${latestRelease.version}`;
 ---
 
 <Layout

@@ -1,29 +1,29 @@
 {
   "repo": "borght-dev/BorgDock",
-  "tag": "v4.17.1",
-  "version": "4.17.1",
-  "name": "BorgDock v4.17.1",
-  "date": "2026-11-25",
-  "url": "https://github.com/borght-dev/BorgDock/releases/tag/v4.17.1",
-  "fetchedAt": "2026-11-28T10:51:52.735Z",
+  "tag": "v4.18.0",
+  "version": "4.18.0",
+  "name": "BorgDock v4.18.0",
+  "date": "2026-11-29",
+  "url": "https://github.com/borght-dev/BorgDock/releases/tag/v4.18.0",
+  "fetchedAt": "2026-11-30T08:05:36.183Z",
   "assets": [
     {
-      "name": "BorgDock_4.17.1_x64-setup.exe",
-      "size": 56056180,
-      "url": "https://github.com/borght-dev/BorgDock/releases/download/v4.17.1/BorgDock_4.17.1_x64-setup.exe",
-      "digest": "sha256:ca43d945be61b2e5ada8d5cc92032363d9f3173603a457b71734372f33dc2958"
+      "name": "BorgDock_4.18.0_x64-setup.exe",
+      "size": 56391221,
+      "url": "https://github.com/borght-dev/BorgDock/releases/download/v4.18.0/BorgDock_4.18.0_x64-setup.exe",
+      "digest": "sha256:48eedb1d07c43ac7675d724299d4d5a8a60894cf004f5474a1905a6e0ce18ae3"
     },
     {
-      "name": "BorgDock_4.17.1_x64-setup.exe.sig",
+      "name": "BorgDock_4.18.0_x64-setup.exe.sig",
       "size": 420,
-      "url": "https://github.com/borght-dev/BorgDock/releases/download/v4.17.1/BorgDock_4.17.1_x64-setup.exe.sig",
-      "digest": "sha256:b2bbde7fe13d30eba83b3da241fd86e9ca9bc0825a7b206b286a20b7e049c502"
+      "url": "https://github.com/borght-dev/BorgDock/releases/download/v4.18.0/BorgDock_4.18.0_x64-setup.exe.sig",
+      "digest": "sha256:81dd8445bc3d1c699991b17a828522adb202bd97ebe0f94d6dd7685b7e80ab20"
     },
     {
       "name": "latest.json",
-      "size": 1747,
-      "url": "https://github.com/borght-dev/BorgDock/releases/download/v4.17.1/latest.json",
-      "digest": "sha256:cf912c41752f0ad866870ab5cd63e2db804c6d8d1ae87e09cbf329049c1ae7a7"
+      "size": 2676,
+      "url": "https://github.com/borght-dev/BorgDock/releases/download/v4.18.0/latest.json",
+      "digest": "sha256:d457b43dbebf62b05e12578da01fa64ed9bd4eb821805ba6f61a35e6e351320c"
     }
   ]
 }

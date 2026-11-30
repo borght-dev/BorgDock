@@ -3,8 +3,9 @@
 // a Windows installer), then switched to the visitor's platform by the script
 // below using <html data-os>. A platform without an installer in the release
 // gets "See all downloads", linking to the GitHub release (never to /download
-// itself, where this button also appears).
-import { OS_NAME, type Os, RELEASES_URL, formatSize, primaryInstaller } from '~/data/site';
+// itself, where this button also appears). An iPhone visitor gets that link
+// too, named for the desktop app: BorgDock Review for iPhone is not out yet.
+import { OS_NAME, type Os, RELEASES_URL, desktopPlatforms, formatSize, primaryInstaller } from '~/data/site';
 
 interface Props {
   size?: 'lg' | 'md';
@@ -30,7 +31,7 @@ const initial = choice.win;
   class:list={['btn btn--primary', `btn--${size}`]}
   href={initial.href}
   data-download
-  data-choices={JSON.stringify({ ...choice, ios: { href: '/iphone', label: 'Preview BorgDock Review', meta: 'Coming soon' } })}
+  data-choices={JSON.stringify({ ...choice, ios: { href: `${RELEASES_URL}/latest`, label: 'Get BorgDock for desktop', meta: desktopPlatforms } })}
 >
   <svg
     width="15"
@@ -48,10 +49,6 @@ const initial = choice.win;
   <span data-download-label>{initial.label}</span>
   <span class="btn__meta" data-download-meta>{initial.meta}</span>
 </a>
-
-<style>
-  :global(html[data-os='ios']) [data-download] svg { display: none; }
-</style>
 
 <script>
   const os = document.documentElement.dataset.os ?? 'win';
