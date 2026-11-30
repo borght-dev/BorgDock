@@ -175,11 +175,11 @@ export const connBorgDockDev: SqlServerConnection = makeConnection({
   username: 'sa',
 });
 
-export const connHorizonProd: SqlServerConnection = makeConnection({
-  name: 'Horizon prod',
-  server: 'horizon-prod.example.com',
+export const connAtlasProd: SqlServerConnection = makeConnection({
+  name: 'Atlas prod',
+  server: 'atlas-prod.example.com',
   port: 1433,
-  database: 'Horizon',
+  database: 'Atlas',
   authentication: 'windows',
   username: undefined,
   password: undefined,
@@ -234,7 +234,7 @@ export const schemaSmall: SqlSchemaPayload = makeSchema({
 });
 
 export const schemaMedium: SqlSchemaPayload = makeSchema({
-  database: 'Horizon',
+  database: 'Atlas',
   tables: Array.from({ length: 30 }, (_, i) =>
     makeTable({
       name: `Table${i + 1}`,

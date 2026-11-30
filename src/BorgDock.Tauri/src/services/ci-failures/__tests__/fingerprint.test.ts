@@ -20,10 +20,10 @@ function fingerprint(signal: ReturnType<typeof makeSignal>, ctx: FingerprintCont
 
 describe('normalize', () => {
   it('makes runner paths repository-relative on every OS', () => {
-    expect(normalizePath('/home/runner/work/fsp/fsp/src/a.ts')).toBe('src/a.ts');
-    expect(normalizePath('/Users/runner/work/fsp/fsp/src/a.ts')).toBe('src/a.ts');
-    expect(normalizePath('D:\\a\\fsp\\fsp\\src\\a.ts')).toBe('src/a.ts');
-    expect(normalizePath('C:\\actions-runner\\_work\\fsp\\fsp\\src\\a.ts')).toBe('src/a.ts');
+    expect(normalizePath('/home/runner/work/atlas/atlas/src/a.ts')).toBe('src/a.ts');
+    expect(normalizePath('/Users/runner/work/atlas/atlas/src/a.ts')).toBe('src/a.ts');
+    expect(normalizePath('D:\\a\\atlas\\atlas\\src\\a.ts')).toBe('src/a.ts');
+    expect(normalizePath('C:\\actions-runner\\_work\\atlas\\atlas\\src\\a.ts')).toBe('src/a.ts');
     expect(normalizePath('./src/a.ts')).toBe('src/a.ts');
   });
 

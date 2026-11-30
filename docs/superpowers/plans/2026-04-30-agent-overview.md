@@ -10,7 +10,7 @@
 
 **Reference spec:** `docs/superpowers/specs/2026-04-30-agent-overview-design.md`
 
-**Design bundle (already extracted):** `C:\Users\KoenvanderBorghtGomo\AppData\Local\Temp\agent-overview-design\extracted\borgdock\project\components\` — `agent-var-e.jsx` (final variant root), `agent-card.jsx` (cards), `agent-primitives.jsx` (StateDot, StatePill, RepoMark, TokenBar, CSS), `agent-data.jsx` (mock data, label synth helpers), `agent-showcase.jsx` (alert treatments).
+**Design bundle (already extracted):** `C:\Users\dev\AppData\Local\Temp\agent-overview-design\extracted\borgdock\project\components\` — `agent-var-e.jsx` (final variant root), `agent-card.jsx` (cards), `agent-primitives.jsx` (StateDot, StatePill, RepoMark, TokenBar, CSS), `agent-data.jsx` (mock data, label synth helpers), `agent-showcase.jsx` (alert treatments).
 
 **Windows / Git Bash note (CLAUDE.md):** prefix every `cargo` command with `MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'`. Run from `src/BorgDock.Tauri/src-tauri`. Frontend `npm` commands run from `src/BorgDock.Tauri`.
 
@@ -883,7 +883,7 @@ mod tests {
     #[test]
     fn short_repo_initials() {
         assert_eq!(short_repo("BorgDock"), "BD");
-        assert_eq!(short_repo("FSP-Horizon"), "FH");
+        assert_eq!(short_repo("Atlas-API"), "FH");
         assert_eq!(short_repo("my_cool_thing"), "MCT");
         assert_eq!(short_repo("BorgDockExtraLongName"), "BDEL");
     }
@@ -1637,12 +1637,12 @@ mod agent_overview_settings_tests {
         let json = serde_json::json!({
             "enabled": true,
             "awaitingNotifyAfterSeconds": 45,
-            "repoShortNames": { "FSP-Horizon": "FH" }
+            "repoShortNames": { "Atlas-API": "FH" }
         });
         let s: AgentOverviewSettings = serde_json::from_value(json).unwrap();
         assert!(s.enabled);
         assert_eq!(s.awaiting_notify_after_seconds, 45);
-        assert_eq!(s.repo_short_names.get("FSP-Horizon").unwrap(), "FH");
+        assert_eq!(s.repo_short_names.get("Atlas-API").unwrap(), "FH");
     }
 }
 ```
@@ -2380,7 +2380,7 @@ git commit -m "feat(agent-overview): TS types mirroring Rust SessionRecord"
 - Create: `src/services/agent-overview.ts`
 - Create: `src/services/__tests__/agent-overview.test.ts`
 
-Reference: lift the helpers from `agent-data.jsx` in the design bundle (already extracted under `C:\Users\KoenvanderBorghtGomo\AppData\Local\Temp\agent-overview-design\extracted\borgdock\project\components\agent-data.jsx`).
+Reference: lift the helpers from `agent-data.jsx` in the design bundle (already extracted under `C:\Users\dev\AppData\Local\Temp\agent-overview-design\extracted\borgdock\project\components\agent-data.jsx`).
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -2422,7 +2422,7 @@ const baseRecord = (overrides: Partial<SessionRecord> = {}): SessionRecord => ({
 describe('synthLabel', () => {
   it('uses initials for hyphenated and CamelCase names', () => {
     expect(synthLabel('BorgDock', 'master', 1, {})).toBe('BD · master #1');
-    expect(synthLabel('FSP-Horizon', 'wt2', 3, {})).toBe('FH · wt2 #3');
+    expect(synthLabel('Atlas-API', 'wt2', 3, {})).toBe('FH · wt2 #3');
   });
   it('respects override map', () => {
     expect(synthLabel('BorgDock', 'master', 1, { BorgDock: 'B' })).toBe('B · master #1');
@@ -2669,10 +2669,10 @@ import { describe, expect, it } from 'vitest';
 import { RepoMark } from '../RepoMark';
 
 describe('RepoMark', () => {
-  it('shows BD for BorgDock and FH for FSP-Horizon', () => {
+  it('shows BD for BorgDock and FH for Atlas-API', () => {
     const { rerender } = render(<RepoMark repo="BorgDock" />);
     expect(screen.getByText('BD')).toBeInTheDocument();
-    rerender(<RepoMark repo="FSP-Horizon" />);
+    rerender(<RepoMark repo="Atlas-API" />);
     expect(screen.getByText('FH')).toBeInTheDocument();
   });
 });
@@ -2783,13 +2783,13 @@ interface RepoMarkProps {
 }
 
 const KNOWN: Record<string, string> = {
-  'FSP-Horizon': 'linear-gradient(135deg, #3ba68e, #2d8b75)',
+  'Atlas-API': 'linear-gradient(135deg, #3ba68e, #2d8b75)',
   BorgDock: 'linear-gradient(135deg, #6655d4, #7c6af6)',
 };
 
 export function RepoMark({ repo, size = 22 }: RepoMarkProps) {
   const initials =
-    repo === 'FSP-Horizon'
+    repo === 'Atlas-API'
       ? 'FH'
       : repo === 'BorgDock'
         ? 'BD'
@@ -3001,7 +3001,7 @@ describe('AgentCard', () => {
 
 Create `src/components/agent-overview/AgentCard.tsx` by porting the bundle file. Key adaptations: replace `def.short.toLowerCase()` with `STATE_DEFS[agent.state].short.toLowerCase()`, replace `Icons.*` with whichever icon set BorgDock uses (search the codebase for an existing icon module — likely `@/icons` or inline SVG; substitute matching glyphs for Terminal / Spinner / AlertCircle / CheckCircle / Clock).
 
-(Full code from `agent-card.jsx` lines 4–69 with TSX conversions; engineer reads the source file at `C:\Users\KoenvanderBorghtGomo\AppData\Local\Temp\agent-overview-design\extracted\borgdock\project\components\agent-card.jsx` and ports it.)
+(Full code from `agent-card.jsx` lines 4–69 with TSX conversions; engineer reads the source file at `C:\Users\dev\AppData\Local\Temp\agent-overview-design\extracted\borgdock\project\components\agent-card.jsx` and ports it.)
 
 ```tsx
 import type { SessionRecord } from '@/services/agent-overview-types';

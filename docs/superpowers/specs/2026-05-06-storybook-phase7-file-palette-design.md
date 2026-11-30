@@ -145,12 +145,12 @@ export function makeChangedFile(path: string, status?: string, add?: number, del
 
 // Curated repo + worktree shapes
 export const repoBorgDock:        RepoSettings;       // borght-dev/BorgDock with worktreeBasePath
-export const repoFspHorizon:      RepoSettings;       // gomocha/fsp-horizon, second repo
+export const repoAtlasApi:      RepoSettings;       // initech/atlas-api, second repo
 export const repoCustomFavs:      RepoSettings;       // favoriteWorktreePaths populated
 
 export const wtMainBorgDock:      WorktreeEntry;
 export const wtFeatureBorgDock:   WorktreeEntry;
-export const wtMainFsp:           WorktreeEntry;
+export const wtMainAtlas:           WorktreeEntry;
 
 // Curated file indexes (sized to keep tree-sitter indexer fast)
 export const tinyFileIndex:        FileEntry[];        // 5 .tsx files (probes syntax highlighter)

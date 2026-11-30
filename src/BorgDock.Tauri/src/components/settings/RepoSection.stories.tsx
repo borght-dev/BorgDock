@@ -30,9 +30,9 @@ const manyRepos: RepoSettings[] = Array.from({ length: 6 }, (_, i) => ({
   owner: 'borght-dev',
   name: `repo-${i + 1}`,
   enabled: i % 2 === 0,
-  worktreeBasePath: '/Users/koenvdb/projects',
+  worktreeBasePath: '/Users/dev/projects',
   worktreeSubfolder: `repo-${i + 1}`,
-  githubAccount: i % 2 === 0 ? 'borght-dev' : 'koenvdb-work',
+  githubAccount: i % 2 === 0 ? 'borght-dev' : 'dev-work',
 }));
 
 const baseDecorator = withSettings(configuredSettings, {
@@ -40,7 +40,7 @@ const baseDecorator = withSettings(configuredSettings, {
     scan_repos_under: repoCandidates,
     gh_cli_accounts: [
       { login: 'borght-dev', active: true },
-      { login: 'koenvdb-work', active: false },
+      { login: 'dev-work', active: false },
     ],
   },
 });
@@ -55,14 +55,14 @@ export const OneRepo: Story = {
   args: { repos: oneRepo, onChange: () => {} },
 };
 
-const macFspHorizon: RemoteWorktreeRepoSettings = {
-  id: 'mac-mini-fsp-horizon',
+const macAtlasApi: RemoteWorktreeRepoSettings = {
+  id: 'mac-mini-atlas-api',
   label: 'Mac mini',
-  owner: 'Gomocha-FSP',
-  name: 'fsp-horizon',
-  sshTarget: 'koenvdb@100.88.82.41',
-  identityFile: 'C:/Users/KoenvanderBorghtGomo/.ssh/id_ed25519',
-  basePath: '/Users/koenvdb/Dev/fsp-horizon',
+  owner: 'initech',
+  name: 'atlas-api',
+  sshTarget: 'dev@100.64.0.20',
+  identityFile: 'C:/Users/dev/.ssh/id_ed25519',
+  basePath: '/Users/dev/Dev/atlas-api',
   enabled: true,
 };
 
@@ -71,7 +71,7 @@ export const WithRemoteWorktrees: Story = {
   args: {
     repos: oneRepo,
     onChange: () => {},
-    remoteWorktreeRepos: [macFspHorizon],
+    remoteWorktreeRepos: [macAtlasApi],
     onRemoteWorktreeReposChange: () => {},
   },
 };

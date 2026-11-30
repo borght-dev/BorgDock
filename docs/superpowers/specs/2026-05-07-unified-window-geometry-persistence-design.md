@@ -28,7 +28,7 @@ Adding persistence to a new window becomes a one-line call to a single helper.
 ## Non-goals
 
 - The tray **flyout** is excluded — its position is computed from tray/taskbar anchor math (`platform::window::resize_flyout`), not from saved state.
-- **Per-instance** persistence for windows with dynamic labels. `pr-detail-Gomocha-FSP-fsp-horizon-1571` and `pr-detail-OtherRepo-42` share one geometry slot — last-closed wins. (Matches today's `pr_detail.window_state` behavior.)
+- **Per-instance** persistence for windows with dynamic labels. `pr-detail-initech-atlas-api-1571` and `pr-detail-OtherRepo-42` share one geometry slot — last-closed wins. (Matches today's `pr_detail.window_state` behavior.)
 - **Internal layout state** (SQL rail width, editor split, file-palette roots-collapsed, etc.) stays where it is — already persisted via separate localStorage keys. This spec is only about OS-level window geometry.
 - **Migrating existing user data.** Per project memory `project_no_users_yet`, BorgDock is pre-adoption. Existing typed `window_state` fields are deleted, not migrated. New file starts empty; first launch after this lands gives every window default placement once, then persists from there.
 - **Cross-monitor heuristics beyond off-screen safety.** No "remember which monitor by serial number" or similar. If the saved (x, y) lands within any currently-connected monitor's bounds, restore it. Otherwise, fall back to centered on the primary monitor.

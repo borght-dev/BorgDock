@@ -2658,10 +2658,10 @@ describe('RightRail', () => {
         assignedTo="KV"
         reporter="Jane Doe"
         iteration="R5.2.7"
-        area="Horizon Portal"
+        area="Atlas Portal"
         backlogPriority={undefined}
         foundIn={undefined}
-        tags={['Horizon', 'Quotes']}
+        tags={['Atlas', 'Quotes']}
         linkedPRs={[]}
       />,
     );

@@ -48,9 +48,9 @@ const CATALOGUE: T3Catalogue = {
       ],
     },
     {
-      instanceId: 'gomocha',
+      instanceId: 'initech',
       driver: 'claudeAgent',
-      displayName: 'Gomocha',
+      displayName: 'Initech',
       models: [
         { slug: 'opus', name: 'Opus', isDefault: true, options: [] },
         { slug: 'sonnet', name: 'Sonnet', isDefault: false, options: [] },
@@ -147,7 +147,7 @@ describe('RunSheet', () => {
     await modelsLoaded();
     fireEvent.click(screen.getByRole('button', { name: 'Model' }));
     const list = screen.getByRole('listbox', { name: 'Model' });
-    expect(within(list).getByRole('group', { name: 'Gomocha' })).toHaveTextContent('OpusSonnet');
+    expect(within(list).getByRole('group', { name: 'Initech' })).toHaveTextContent('OpusSonnet');
 
     fireEvent.keyDown(screen.getByRole('combobox', { name: 'Filter model' }), { key: 'Escape' });
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
@@ -155,7 +155,7 @@ describe('RunSheet', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Model' }));
     fireEvent.click(screen.getByRole('option', { name: 'Sonnet' }));
-    expect(screen.getByRole('button', { name: 'Model' })).toHaveTextContent('SonnetGomocha');
+    expect(screen.getByRole('button', { name: 'Model' })).toHaveTextContent('SonnetInitech');
     expect(screen.queryByRole('group', { name: 'Reasoning effort' })).not.toBeInTheDocument();
   });
 });

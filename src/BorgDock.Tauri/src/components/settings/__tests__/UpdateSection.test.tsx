@@ -79,7 +79,7 @@ describe('UpdateSection', () => {
   it('names the repository the releases come from and opens it', () => {
     renderSection();
     expect(screen.getByText(/borght-dev\/BorgDock/)).toBeInTheDocument();
-    expect(screen.queryByText(/Gomocha-FSP/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/initech/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByText('Open releases'));
     expect(mocks.openUrl).toHaveBeenCalledWith('https://github.com/borght-dev/BorgDock/releases');
   });

@@ -271,7 +271,7 @@ export interface WorkItemDetailDataResult {
 /**
  * useWorkItemDetailData — a work item and everything its detail panel needs,
  * for the full-screen `WorkItemDetailView` in the main window and the
- * pop-out `WorkItemDetailApp` (plans/ui-overhaul-workbench.md, phase 5; the
+ * pop-out `WorkItemDetailApp` (docs/plans/ui-overhaul-workbench.md, phase 5; the
  * work item counterpart of `usePrDetailData`).
  *
  * - When the item is in the work-items store (the list's query results) it

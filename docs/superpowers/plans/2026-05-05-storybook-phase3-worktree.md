@@ -33,7 +33,7 @@ The plan has 11 tasks grouped into 4 implementer phases with reviews between the
 - [ ] **Step 1: Verify clean tree on master**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock && git status && git rev-parse --abbrev-ref HEAD
+cd /Users/dev/projects/BorgDock && git status && git rev-parse --abbrev-ref HEAD
 ```
 Expected: `On branch master`, `nothing to commit, working tree clean`, output `master`.
 
@@ -179,7 +179,7 @@ Expected: no errors.
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git add src/BorgDock.Tauri/.storybook/mocks/control.ts
 git commit -m "$(cat <<'EOF'
 storybook: extend control surface for phase 3 (windowSize/monitor + fn responses)
@@ -238,7 +238,7 @@ Expected: no errors.
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git add src/BorgDock.Tauri/.storybook/mocks/tauri-core.ts
 git commit -m "$(cat <<'EOF'
 storybook: support function-form invokeResponses
@@ -360,7 +360,7 @@ Expected: no errors.
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git add src/BorgDock.Tauri/.storybook/mocks/tauri-api-window.ts
 git commit -m "$(cat <<'EOF'
 storybook: extend tauri-api-window with hide/setSize/innerSize/scaleFactor + currentMonitor
@@ -427,7 +427,7 @@ Expected: no errors.
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git add src/BorgDock.Tauri/.storybook/mocks/tauri-api-dpi.ts
 git commit -m "$(cat <<'EOF'
 storybook: mock @tauri-apps/api/dpi
@@ -497,7 +497,7 @@ Expected: build completes without errors. The Phase 1+2 stories continue to comp
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git add src/BorgDock.Tauri/.storybook/main.ts
 git commit -m "$(cat <<'EOF'
 storybook: alias @tauri-apps/api/dpi to local mock
@@ -645,10 +645,10 @@ export const repoBorgDock: RepoSettings = makeRepo({
   worktreeBasePath: '/Users/dev/worktrees/borgdock',
 });
 
-export const repoFspHorizon: RepoSettings = makeRepo({
-  owner: 'gomocha',
-  name: 'fsp-horizon',
-  worktreeBasePath: 'C:\\Dev\\fsp-horizon-worktrees',
+export const repoAtlasApi: RepoSettings = makeRepo({
+  owner: 'initech',
+  name: 'atlas-api',
+  worktreeBasePath: 'C:\\Dev\\atlas-api-worktrees',
 });
 
 export const repoLongName: RepoSettings = makeRepo({
@@ -767,23 +767,23 @@ export const twoReposBalanced: RepoTrees[] = [
     ],
   },
   {
-    repo: repoFspHorizon,
+    repo: repoAtlasApi,
     trees: [
       makeWorktree({
-        path: 'C:\\Dev\\fsp-horizon-worktrees\\main',
+        path: 'C:\\Dev\\atlas-api-worktrees\\main',
         branchName: 'main',
         isMainWorktree: true,
       }),
       makeWorktree({
-        path: 'C:\\Dev\\fsp-horizon-worktrees\\feature-mobile-api',
+        path: 'C:\\Dev\\atlas-api-worktrees\\feature-mobile-api',
         branchName: 'feature/mobile-api',
       }),
       makeWorktree({
-        path: 'C:\\Dev\\fsp-horizon-worktrees\\bugfix-receive',
+        path: 'C:\\Dev\\atlas-api-worktrees\\bugfix-receive',
         branchName: 'bugfix/receive-handler',
       }),
       makeWorktree({
-        path: 'C:\\Dev\\fsp-horizon-worktrees\\spike-mappers',
+        path: 'C:\\Dev\\atlas-api-worktrees\\spike-mappers',
         branchName: 'spike/mappers',
       }),
     ],
@@ -796,16 +796,16 @@ export const twoReposLopsided: RepoTrees[] = [
     trees: [{ ...wtMain }],
   },
   {
-    repo: repoFspHorizon,
+    repo: repoAtlasApi,
     trees: [
       makeWorktree({
-        path: 'C:\\Dev\\fsp-horizon-worktrees\\main',
+        path: 'C:\\Dev\\atlas-api-worktrees\\main',
         branchName: 'main',
         isMainWorktree: true,
       }),
       ...Array.from({ length: 24 }, (_, i) =>
         makeWorktree({
-          path: `C:\\Dev\\fsp-horizon-worktrees\\feature-${String(i).padStart(2, '0')}`,
+          path: `C:\\Dev\\atlas-api-worktrees\\feature-${String(i).padStart(2, '0')}`,
           branchName: `feature/branch-${String(i).padStart(2, '0')}`,
         }),
       ),
@@ -818,7 +818,7 @@ export const fiveRepos: RepoTrees[] = [
   twoReposBalanced[1],
   {
     repo: makeRepo({
-      owner: 'gomocha',
+      owner: 'initech',
       name: 'cosmetic-tracker',
       worktreeBasePath: '/Users/dev/worktrees/cosmetic-tracker',
     }),
@@ -883,7 +883,7 @@ Expected: no errors. If lint flags the path-style mix (POSIX vs Windows backslas
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git add src/BorgDock.Tauri/src/components/worktree-palette/__fixtures__/worktree-data.ts
 git commit -m "$(cat <<'EOF'
 storybook: worktree palette fixtures
@@ -903,7 +903,7 @@ EOF
 
 ## Phase B review checkpoint
 
-The fixtures file is the foundation for every story. Verify by reading it cold: every export is a complete, type-checked AppSettings / RepoSettings / WorktreeEntry. The Windows-style paths exist only inside the `repoFspHorizon` and `twoReposBalanced[1]` / `twoReposLopsided[1]` entries, demonstrating the row's `\\` → `/` normalization in `folderName()` / `parentFolder()`.
+The fixtures file is the foundation for every story. Verify by reading it cold: every export is a complete, type-checked AppSettings / RepoSettings / WorktreeEntry. The Windows-style paths exist only inside the `repoAtlasApi` and `twoReposBalanced[1]` / `twoReposLopsided[1]` entries, demonstrating the row's `\\` → `/` normalization in `folderName()` / `parentFolder()`.
 
 ---
 
@@ -931,7 +931,7 @@ import {
   oneRepoMany,
   repoBorgDock,
   repoDisabled,
-  repoFspHorizon,
+  repoAtlasApi,
   repoNoBasePath,
   repoWithFavs,
   twoReposBalanced,
@@ -1426,7 +1426,7 @@ Expected: no errors.
 - [ ] **Step 4: Verify production tree is byte-identical**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git diff master...HEAD -- \
   src/BorgDock.Tauri/src/components/worktree-palette/WorktreePaletteApp.tsx \
   src/BorgDock.Tauri/src/types/settings.ts \
@@ -1518,7 +1518,7 @@ Open the file and confirm:
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git add docs/superpowers/specs/storybook-roadmap.md
 git commit -m "$(cat <<'EOF'
 roadmap: storybook phase 3 — worktree done; roadmap correction
@@ -1542,7 +1542,7 @@ EOF
 - [ ] **Step 1: Confirm production tree is byte-identical to master**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git diff master...HEAD -- \
   src/BorgDock.Tauri/src/components/worktree-palette \
   src/BorgDock.Tauri/src/types/settings.ts \
@@ -1603,7 +1603,7 @@ Expected: `Active account: true` for `borght-dev`.
 - [ ] **Step 2: Push the branch**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git push -u origin storybook-phase3-worktree
 ```
 Expected: branch published, no errors.
@@ -1640,10 +1640,10 @@ Expected: PR URL printed.
 - [ ] **Step 4: Switch `gh` back to the enterprise account**
 
 ```bash
-gh auth switch --user KvanderBorght_gomocha
+gh auth switch --user your-work-account
 gh auth status
 ```
-Expected: `Active account: true` for `KvanderBorght_gomocha`.
+Expected: `Active account: true` for `your-work-account`.
 
 - [ ] **Step 5: Watch CI**
 

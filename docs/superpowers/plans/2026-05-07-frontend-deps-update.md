@@ -737,7 +737,7 @@ EOF
 - [ ] **Step 4: Switch back to enterprise account**
 
 ```bash
-gh auth switch --user KvanderBorght_gomocha
+gh auth switch --user your-work-account
 ```
 
 - [ ] **Step 5: Report PR URL to user**

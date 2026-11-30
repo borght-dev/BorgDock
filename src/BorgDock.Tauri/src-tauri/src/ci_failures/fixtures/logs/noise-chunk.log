@@ -19,7 +19,7 @@
 2026-10-20T09:14:01.1314000Z  ✓ src/utils/__tests__/retry.test.ts (14 tests) 11ms
 2026-10-20T09:14:01.1387000Z test git::tests::parses_branch ... ok
 2026-10-20T09:14:01.1460000Z test sql::tests::reports_unsupported_columns ... ok
-2026-10-20T09:14:01.1533000Z   Passed Fsp.Orders.Tests.PricingTests.Rounds_totals [1 ms]
+2026-10-20T09:14:01.1533000Z   Passed Atlas.Orders.Tests.PricingTests.Rounds_totals [1 ms]
 2026-10-20T09:14:01.1606000Z src/services/legacy.ts(3,1): warning TS6133: 'x' is declared but its value is never read.
 2026-10-20T09:14:01.1679000Z warning: unused import: `std::fmt`
 2026-10-20T09:14:01.1752000Z  --> src/lib.rs:3:5

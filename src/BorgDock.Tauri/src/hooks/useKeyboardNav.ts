@@ -17,7 +17,7 @@ import type { PullRequestWithChecks } from '@/types';
 type QueueMergeFn = (owner: string, repo: string, prNumber: number) => void;
 
 /**
- * useKeyboardNav — the main window's list keys (plans/ui-overhaul-workbench.md,
+ * useKeyboardNav — the main window's list keys (docs/plans/ui-overhaul-workbench.md,
  * section 7). Search (Ctrl+K, Ctrl+F) and refresh (Ctrl+R) work from any
  * view; the rest only on the list, not on key repeat, and not while a menu,
  * dialog or Quick Review owns the keyboard:

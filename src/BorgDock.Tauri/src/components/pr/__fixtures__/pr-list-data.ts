@@ -100,9 +100,9 @@ export function listPr(spec: ListPrSpec, now: number = Date.now()): PullRequestW
 
 const BIG = 80;
 const SITE = 12;
-const FSP = 24;
+const Atlas = 24;
 
-/** The mockup's 18 open PRs: BorgDock, site and fsp-horizon. */
+/** The mockup's 18 open PRs: BorgDock, site and atlas-api. */
 export const WORKBENCH_PR_SPECS: ListPrSpec[] = [
   {
     number: 471,
@@ -176,10 +176,10 @@ export const WORKBENCH_PR_SPECS: ListPrSpec[] = [
   {
     number: 3668,
     title: 'Offer Save and Approve when finishing an order',
-    repo: 'Gomocha-FSP/fsp-horizon',
+    repo: 'initech/atlas-api',
     author: 'sander',
     requestedReviewers: [FIXTURE_ME],
-    checks: { total: FSP },
+    checks: { total: Atlas },
     updatedHoursAgo: 76,
   },
   {
@@ -194,10 +194,10 @@ export const WORKBENCH_PR_SPECS: ListPrSpec[] = [
   {
     number: 3655,
     title: 'Order list: keep scroll position after refresh',
-    repo: 'Gomocha-FSP/fsp-horizon',
+    repo: 'initech/atlas-api',
     author: 'sander',
     reviewStatus: 'approved',
-    checks: { total: FSP },
+    checks: { total: Atlas },
     updatedHoursAgo: 122,
   },
   {
@@ -236,10 +236,10 @@ export const WORKBENCH_PR_SPECS: ListPrSpec[] = [
   {
     number: 3601,
     title: 'Inventory: barcode scan on the mobile client',
-    repo: 'Gomocha-FSP/fsp-horizon',
+    repo: 'initech/atlas-api',
     author: 'sander',
     reviewStatus: 'changesRequested',
-    checks: { total: FSP },
+    checks: { total: Atlas },
     updatedHoursAgo: 17 * 24,
   },
   {
@@ -296,9 +296,9 @@ export function recentlyClosedPrs(now: number = Date.now()): PullRequestWithChec
       {
         number: 3590,
         title: 'Experiment: offline order drafts',
-        repo: 'Gomocha-FSP/fsp-horizon',
+        repo: 'initech/atlas-api',
         author: 'sander',
-        checks: { total: FSP, fail: 3 },
+        checks: { total: Atlas, fail: 3 },
         updatedHoursAgo: 30,
         closedHoursAgo: 30,
       },
@@ -325,7 +325,7 @@ export function manyClosedPrs(count: number, now: number = Date.now()): PullRequ
   );
 }
 
-const MANY_REPOS = ['borght-dev/BorgDock', 'Gomocha-FSP/fsp-horizon', 'Gomocha-FSP/fsp-portal'];
+const MANY_REPOS = ['borght-dev/BorgDock', 'initech/atlas-api', 'initech/atlas-portal'];
 
 /**
  * `count` open PRs across three repositories: every fifth one failing, every

@@ -52,7 +52,7 @@ function isEditable(el: EventTarget | Element | null): boolean {
 }
 
 /**
- * ViewStack — the main window's body (plans/ui-overhaul-workbench.md,
+ * ViewStack — the main window's body (docs/plans/ui-overhaul-workbench.md,
  * section 3). Renders the list (the active section) and, when a detail view
  * is pushed, that view on top of it.
  *

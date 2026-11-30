@@ -93,7 +93,7 @@ cd ~/projects/borgdock-streamline-05
 
 # Verify
 pwd
-# Expected: /Users/koenvdb/projects/borgdock-streamline-05
+# Expected: /Users/dev/projects/borgdock-streamline-05
 git branch --show-current
 # Expected: feat/streamline-05-palettes
 git log --oneline -1
@@ -2957,7 +2957,7 @@ Capture the PR URL from the `gh pr create` output.
 Per CLAUDE.md global rule:
 
 ```bash
-gh auth switch --user KvanderBorght_gomocha
+gh auth switch --user your-work-account
 ```
 
 - [ ] **Step 5: Fast-follow ledger commit with PR URL**

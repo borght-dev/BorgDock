@@ -28,7 +28,7 @@
 - [ ] **Step 1: Check branch + tree**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-file-viewer
+cd /Users/dev/projects/borgdock-storybook-file-viewer
 git status && git rev-parse --abbrev-ref HEAD && git rev-parse HEAD
 ```
 Expected: clean tree, branch `storybook-phase9-file-viewer`, HEAD == `origin/master`.
@@ -36,7 +36,7 @@ Expected: clean tree, branch `storybook-phase9-file-viewer`, HEAD == `origin/mas
 - [ ] **Step 2: Verify npm install**
 
 ```bash
-ls /Users/koenvdb/projects/borgdock-storybook-file-viewer/src/BorgDock.Tauri/node_modules/.bin/storybook 2>&1
+ls /Users/dev/projects/borgdock-storybook-file-viewer/src/BorgDock.Tauri/node_modules/.bin/storybook 2>&1
 ```
 If it's missing, run `cd src/BorgDock.Tauri && npm install` with `timeout: 600000`.
 
@@ -126,7 +126,7 @@ export default config;
 - [ ] **Step 2: Verify the diff shape**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-file-viewer && git diff -- src/BorgDock.Tauri/.storybook/main.ts
+cd /Users/dev/projects/borgdock-storybook-file-viewer && git diff -- src/BorgDock.Tauri/.storybook/main.ts
 ```
 Expected: one new `import` line, one new `config.plugins.push(viteStaticCopy(...))` block. No alias changes. No deletions.
 
@@ -371,7 +371,7 @@ export const ERR_TOO_LARGE = { kind: 'tooLarge' };
 - [ ] **Step 2: Sanity-check the path**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-file-viewer/src/BorgDock.Tauri && npx tsc -p tsconfig.json --noEmit 2>&1 | grep file-viewer | head -10 || echo "tsc clean for file-viewer"
+cd /Users/dev/projects/borgdock-storybook-file-viewer/src/BorgDock.Tauri && npx tsc -p tsconfig.json --noEmit 2>&1 | grep file-viewer | head -10 || echo "tsc clean for file-viewer"
 ```
 
 - [ ] **Step 3: Commit**
@@ -551,7 +551,7 @@ function story(params: FileViewerStoryParams = {}): Story {
 - [ ] **Step 2: Confirm Storybook discovers the scaffold**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-file-viewer/src/BorgDock.Tauri && npx tsc -p tsconfig.json --noEmit 2>&1 | grep -i "FileViewerApp\.stories" | head -5 || echo "tsc clean"
+cd /Users/dev/projects/borgdock-storybook-file-viewer/src/BorgDock.Tauri && npx tsc -p tsconfig.json --noEmit 2>&1 | grep -i "FileViewerApp\.stories" | head -5 || echo "tsc clean"
 ```
 
 - [ ] **Step 3: Commit**
@@ -1039,7 +1039,7 @@ export const ContentTSXSyntaxProbe: Story = {
 Verify exactly 25 stories:
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-file-viewer/src/BorgDock.Tauri && grep -c "^export const " src/components/file-viewer/FileViewerApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-file-viewer/src/BorgDock.Tauri && grep -c "^export const " src/components/file-viewer/FileViewerApp.stories.tsx
 ```
 Expected: `25`.
 
@@ -1076,7 +1076,7 @@ EOF
 - [ ] **Step 1: Run vitest**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-file-viewer/src/BorgDock.Tauri && npm run test
+cd /Users/dev/projects/borgdock-storybook-file-viewer/src/BorgDock.Tauri && npm run test
 ```
 Run with `timeout: 600000`. Expected: all existing tests still pass; no new failures from the fixtures or stories file (vitest doesn't pick up `*.stories.tsx`, so this is mostly a no-regression check).
 
@@ -1091,15 +1091,15 @@ If failures: investigate before proceeding. Do NOT skip.
 - [ ] **Step 1: Build storybook**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-file-viewer/src/BorgDock.Tauri && npm run build-storybook
+cd /Users/dev/projects/borgdock-storybook-file-viewer/src/BorgDock.Tauri && npm run build-storybook
 ```
 Run with `timeout: 600000`. Expected: build succeeds, output in `storybook-static/`.
 
 - [ ] **Step 2: Verify the runtime wasm landed in the build output**
 
 ```bash
-ls /Users/koenvdb/projects/borgdock-storybook-file-viewer/src/BorgDock.Tauri/storybook-static/web-tree-sitter.wasm 2>&1
-ls /Users/koenvdb/projects/borgdock-storybook-file-viewer/src/BorgDock.Tauri/storybook-static/grammars/tree-sitter-tsx.wasm 2>&1
+ls /Users/dev/projects/borgdock-storybook-file-viewer/src/BorgDock.Tauri/storybook-static/web-tree-sitter.wasm 2>&1
+ls /Users/dev/projects/borgdock-storybook-file-viewer/src/BorgDock.Tauri/storybook-static/grammars/tree-sitter-tsx.wasm 2>&1
 ```
 Both files MUST exist. If either is missing, Task 1's plugin invocation is wrong — investigate before proceeding.
 
@@ -1116,7 +1116,7 @@ Launch `npm run storybook` in the worktree if a browser is available, navigate t
 - [ ] **Step 1: Diff against `origin/master`, excluding fixtures and stories**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-file-viewer && git diff origin/master...HEAD -- \
+cd /Users/dev/projects/borgdock-storybook-file-viewer && git diff origin/master...HEAD -- \
   src/BorgDock.Tauri/src/components/file-viewer \
   src/BorgDock.Tauri/src/components/file-palette/FilePaletteCodeView.tsx \
   src/BorgDock.Tauri/src/components/pr-detail/diff \
@@ -1132,7 +1132,7 @@ Expected: empty output (zero lines).
 - [ ] **Step 2: Confirm the only `.storybook/` change is the viteStaticCopy plugin**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-file-viewer && git diff origin/master...HEAD -- src/BorgDock.Tauri/.storybook
+cd /Users/dev/projects/borgdock-storybook-file-viewer && git diff origin/master...HEAD -- src/BorgDock.Tauri/.storybook
 ```
 Expected: only the `viteStaticCopy` import + push inside `viteFinal`. No alias edits. No mock changes.
 
@@ -1177,7 +1177,7 @@ EOF
 
 ```bash
 gh auth switch --user borght-dev
-cd /Users/koenvdb/projects/borgdock-storybook-file-viewer && git push -u origin storybook-phase9-file-viewer
+cd /Users/dev/projects/borgdock-storybook-file-viewer && git push -u origin storybook-phase9-file-viewer
 gh pr create --title "storybook phase 9: file viewer catalog" --body "$(cat <<'EOF'
 ## Summary
 - 25 Storybook stories for `FileViewerApp.tsx` covering URL/path, content-load,
@@ -1213,7 +1213,7 @@ fallback that the highlighter's try/catch otherwise hides.
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 EOF
 )"
-gh auth switch --user KvanderBorght_gomocha
+gh auth switch --user your-work-account
 ```
 
 - [ ] **Step 5: Release Task #4**

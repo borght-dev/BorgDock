@@ -23,17 +23,17 @@
 
 - [ ] **Step 1: Verify master is clean**
 
-Run: `cd /Users/koenvdb/projects/BorgDock && git status`
+Run: `cd /Users/dev/projects/BorgDock && git status`
 Expected: `On branch master` / `nothing to commit, working tree clean`. If dirty, stash first — do NOT proceed otherwise.
 
 - [ ] **Step 2: Pull latest master**
 
-Run: `cd /Users/koenvdb/projects/BorgDock && git fetch origin && git pull --ff-only origin master`
+Run: `cd /Users/dev/projects/BorgDock && git fetch origin && git pull --ff-only origin master`
 Expected: `Already up to date.` or fast-forward.
 
 - [ ] **Step 3: Create the worktree**
 
-Run: `cd /Users/koenvdb/projects/BorgDock && git worktree add -b feat/streamline-00-regression-baseline ~/projects/borgdock-streamline master`
+Run: `cd /Users/dev/projects/BorgDock && git worktree add -b feat/streamline-00-regression-baseline ~/projects/borgdock-streamline master`
 Expected: `Preparing worktree (new branch 'feat/streamline-00-regression-baseline')` + `HEAD is now at …`.
 
 - [ ] **Step 4: Verify**
@@ -91,7 +91,7 @@ so the baseline regeneration shows a coherent diff.
   by `tests/e2e/scripts/capture-design-baselines.ts`.
 - `borgdock/project/components/data.jsx` — mock fixtures; ported
   into `tests/e2e/fixtures/design-fixtures.ts` (see Task 4).
-- `borgdock/project/uploads/DESIGN-SYSTEM.md` — canonical token
+- `borgdock/project/uploads/docs/design-system.md` — canonical token
   catalog; consumed by Task 1 of PR #1 when `@theme` is wired up.
 ```
 
@@ -255,10 +255,10 @@ export const DESIGN_PRS: PrWithChecks[] = [
       updatedAt: '2026-04-23T10:15:00Z',
       isDraft: false,
       mergeable: true,
-      htmlUrl: 'https://github.com/Gomocha-FSP/FSP/pull/715',
+      htmlUrl: 'https://github.com/initech/Atlas/pull/715',
       body: '',
-      repoOwner: 'Gomocha-FSP',
-      repoName: 'FSP',
+      repoOwner: 'initech',
+      repoName: 'Atlas',
       reviewStatus: 'none',
       commentCount: 0,
       labels: ['AB#54258', 'AB#54425', 'AB#54729', 'AB#54482'],
@@ -287,10 +287,10 @@ export const DESIGN_PRS: PrWithChecks[] = [
       updatedAt: '2026-04-23T09:00:00Z',
       isDraft: false,
       mergeable: true,
-      htmlUrl: 'https://github.com/Gomocha-FSP/FSP/pull/714',
+      htmlUrl: 'https://github.com/initech/Atlas/pull/714',
       body: '',
-      repoOwner: 'Gomocha-FSP',
-      repoName: 'FSP',
+      repoOwner: 'initech',
+      repoName: 'Atlas',
       reviewStatus: 'approved',
       commentCount: 2,
       labels: ['AB#54252'],
@@ -319,10 +319,10 @@ export const DESIGN_PRS: PrWithChecks[] = [
       updatedAt: '2026-04-22T16:00:00Z',
       isDraft: false,
       mergeable: true,
-      htmlUrl: 'https://github.com/Gomocha-FSP/FSP/pull/713',
+      htmlUrl: 'https://github.com/initech/Atlas/pull/713',
       body: '',
-      repoOwner: 'Gomocha-FSP',
-      repoName: 'FSP',
+      repoOwner: 'initech',
+      repoName: 'Atlas',
       reviewStatus: 'none',
       commentCount: 0,
       labels: ['AB#54482'],
@@ -351,10 +351,10 @@ export const DESIGN_PRS: PrWithChecks[] = [
       updatedAt: '2026-04-22T11:00:00Z',
       isDraft: false,
       mergeable: true,
-      htmlUrl: 'https://github.com/Gomocha-FSP/FSP/pull/710',
+      htmlUrl: 'https://github.com/initech/Atlas/pull/710',
       body: '',
-      repoOwner: 'Gomocha-FSP',
-      repoName: 'FSP',
+      repoOwner: 'initech',
+      repoName: 'Atlas',
       reviewStatus: 'commented',
       commentCount: 5,
       labels: [],
@@ -383,10 +383,10 @@ export const DESIGN_PRS: PrWithChecks[] = [
       updatedAt: '2026-04-21T09:30:00Z',
       isDraft: false,
       mergeable: true,
-      htmlUrl: 'https://github.com/Gomocha-FSP/FSP/pull/708',
+      htmlUrl: 'https://github.com/initech/Atlas/pull/708',
       body: '',
-      repoOwner: 'Gomocha-FSP',
-      repoName: 'FSP',
+      repoOwner: 'initech',
+      repoName: 'Atlas',
       reviewStatus: 'none',
       commentCount: 0,
       labels: [],
@@ -408,17 +408,17 @@ export const DESIGN_PRS: PrWithChecks[] = [
       title: 'feat(ortec): Plan 9 — timeslot flow end-to-end (calculate + book)',
       headRef: 'feat/ortec-timeslot-flow-plan-9',
       baseRef: 'main',
-      authorLogin: 'kvanderborght',
+      authorLogin: 'jdoe',
       authorAvatarUrl: '',
       state: 'open',
       createdAt: '2026-04-15T13:00:00Z',
       updatedAt: '2026-04-22T18:00:00Z',
       isDraft: false,
       mergeable: true,
-      htmlUrl: 'https://github.com/Gomocha-FSP/fsp-horizon/pull/1398',
+      htmlUrl: 'https://github.com/initech/atlas-api/pull/1398',
       body: '',
-      repoOwner: 'Gomocha-FSP',
-      repoName: 'fsp-horizon',
+      repoOwner: 'initech',
+      repoName: 'atlas-api',
       reviewStatus: 'none',
       commentCount: 0,
       labels: [],
@@ -440,17 +440,17 @@ export const DESIGN_PRS: PrWithChecks[] = [
       title: 'feat(workspace-designer): Phase 2 — Layout tab',
       headRef: 'feat/workspace-designer-phase2',
       baseRef: 'main',
-      authorLogin: 'kvanderborght',
+      authorLogin: 'jdoe',
       authorAvatarUrl: '',
       state: 'open',
       createdAt: '2026-04-14T12:00:00Z',
       updatedAt: '2026-04-22T15:00:00Z',
       isDraft: true,
       mergeable: true,
-      htmlUrl: 'https://github.com/Gomocha-FSP/fsp-horizon/pull/1394',
+      htmlUrl: 'https://github.com/initech/atlas-api/pull/1394',
       body: '',
-      repoOwner: 'Gomocha-FSP',
-      repoName: 'fsp-horizon',
+      repoOwner: 'initech',
+      repoName: 'atlas-api',
       reviewStatus: 'none',
       commentCount: 0,
       labels: [],
@@ -472,17 +472,17 @@ export const DESIGN_PRS: PrWithChecks[] = [
       title: 'feat(workspace-designer): Phase 1 — foundation shell + read API + feature flag',
       headRef: 'feat/workspace-designer',
       baseRef: 'main',
-      authorLogin: 'kvanderborght',
+      authorLogin: 'jdoe',
       authorAvatarUrl: '',
       state: 'open',
       createdAt: '2026-04-12T10:00:00Z',
       updatedAt: '2026-04-21T18:00:00Z',
       isDraft: true,
       mergeable: true,
-      htmlUrl: 'https://github.com/Gomocha-FSP/fsp-horizon/pull/1384',
+      htmlUrl: 'https://github.com/initech/atlas-api/pull/1384',
       body: '',
-      repoOwner: 'Gomocha-FSP',
-      repoName: 'fsp-horizon',
+      repoOwner: 'initech',
+      repoName: 'atlas-api',
       reviewStatus: 'none',
       commentCount: 0,
       labels: [],
@@ -511,10 +511,10 @@ export const DESIGN_PRS: PrWithChecks[] = [
       updatedAt: '2026-04-21T14:00:00Z',
       isDraft: true,
       mergeable: true,
-      htmlUrl: 'https://github.com/Gomocha-FSP/fsp-horizon/pull/1362',
+      htmlUrl: 'https://github.com/initech/atlas-api/pull/1362',
       body: '',
-      repoOwner: 'Gomocha-FSP',
-      repoName: 'fsp-horizon',
+      repoOwner: 'initech',
+      repoName: 'atlas-api',
       reviewStatus: 'none',
       commentCount: 0,
       labels: ['AB#53457', 'AB#53358'],
@@ -543,8 +543,8 @@ export const DESIGN_WORK_ITEMS: WorkItem[] = [
     state: 'Active',
     assignedTo: 'S. Schmidt',
     tags: ['portal', 'quote'],
-    iterationPath: 'FSP\\R5.2',
-    areaPath: 'FSP\\Portal\\Quote',
+    iterationPath: 'Atlas\\R5.2',
+    areaPath: 'Atlas\\Portal\\Quote',
   },
   {
     id: 54252,
@@ -553,8 +553,8 @@ export const DESIGN_WORK_ITEMS: WorkItem[] = [
     state: 'Resolved',
     assignedTo: 'S. Schmidt',
     tags: ['portal', 'quote'],
-    iterationPath: 'FSP\\R5.2',
-    areaPath: 'FSP\\Portal\\Quote',
+    iterationPath: 'Atlas\\R5.2',
+    areaPath: 'Atlas\\Portal\\Quote',
   },
   {
     id: 54482,
@@ -563,8 +563,8 @@ export const DESIGN_WORK_ITEMS: WorkItem[] = [
     state: 'Active',
     assignedTo: 'S. Schmidt',
     tags: ['portal', 'quote', 'followup'],
-    iterationPath: 'FSP\\R5.2',
-    areaPath: 'FSP\\Portal\\Quote',
+    iterationPath: 'Atlas\\R5.2',
+    areaPath: 'Atlas\\Portal\\Quote',
   },
 ];
 
@@ -1359,7 +1359,7 @@ test.describe('flyout', () => {
 
   test('row shows repo · #number · status', async ({ page }) => {
     const first = page.locator('[data-pr-row]').first();
-    await expect(first).toContainText('FSP');
+    await expect(first).toContainText('Atlas');
     await expect(first).toContainText('#715');
   });
 

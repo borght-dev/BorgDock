@@ -290,9 +290,9 @@ export const MixedSuccessAndError: Story = {
         worktreeBasePath: '/Users/dev/worktrees/borgdock',
       });
       const repoB = makeRepo({
-        owner: 'gomocha',
-        name: 'fsp-horizon',
-        worktreeBasePath: '/Users/dev/worktrees/fsp-horizon',
+        owner: 'initech',
+        name: 'atlas-api',
+        worktreeBasePath: '/Users/dev/worktrees/atlas-api',
       });
       const repoC = makeRepo({
         owner: 'borght-dev',
@@ -480,7 +480,7 @@ export const PaletteReshown: Story = {
 };
 
 // ---------------------------------------------------------------------------
-// Both themes (plans/ui-overhaul-workbench.md, phase 6): the window on
+// Both themes (docs/plans/ui-overhaul-workbench.md, phase 6): the window on
 // porcelain and on graphite, for the tool-window screenshots.
 // ---------------------------------------------------------------------------
 

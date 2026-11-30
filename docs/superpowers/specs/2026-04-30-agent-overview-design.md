@@ -148,7 +148,7 @@ A `Working` state with no event for 5 s but no `stop_reason` recorded yet stays 
 
 Computed once when a session is registered, never changes:
 
-- **Short-repo:** initials of CamelCase / hyphenated words. `BorgDock` → `BD`, `FSP-Horizon` → `FH`. Cap at 4 chars. User-overridable via `Settings.agent_overview.repo_short_names`.
+- **Short-repo:** initials of CamelCase / hyphenated words. `BorgDock` → `BD`, `Atlas-API` → `FH`. Cap at 4 chars. User-overridable via `Settings.agent_overview.repo_short_names`.
 - **Worktree:** `master` stays `master`; otherwise the worktree directory's basename.
 - **Index:** `1 + count of currently-non-Ended sessions in the same (repo, worktree)` at registration. Stable for the session's lifetime.
 - **Final:** `BD · master #2`, `FH · worktree1 #1`.
@@ -390,7 +390,7 @@ The threshold timer starts when the session enters `Awaiting`, not `Finished`. B
 - `useAgentSessions.test.ts` — given a sequence of `agent-sessions-changed` events, the hook returns the correct array.
 - `AgentCard.test.tsx` — renders correctly for each of the 5 states, last-user-message clamps at 2 lines in roomy / 1 in compact, marching ants only when `state === "tool"`.
 - `AwaitingRail.test.tsx` — hidden when no awaiting; sorted oldest-first; "oldest X ago" matches the worst session.
-- `label-synth.test.ts` — `BorgDock` → `BD`, `FSP-Horizon` → `FH`, `wt2` → `wt2`, override map wins. Index assignment is stable.
+- `label-synth.test.ts` — `BorgDock` → `BD`, `Atlas-API` → `FH`, `wt2` → `wt2`, override map wins. Index assignment is stable.
 - `density-auto.test.ts` — ≤6 → roomy, 7–12 → standard, 13+ → wall.
 
 **Manual smoke (UI/feature correctness, per CLAUDE.md):**

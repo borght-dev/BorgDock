@@ -340,23 +340,23 @@ describe('WorktreePaletteApp', () => {
     const remoteSnapshot: WorktreeSnapshot = [
       {
         repo: {
-          owner: 'Gomocha-FSP',
-          name: 'fsp-horizon',
-          basePath: '/Users/koenvdb/Dev/fsp-horizon',
+          owner: 'initech',
+          name: 'atlas-api',
+          basePath: '/Users/dev/Dev/atlas-api',
           remote: {
-            id: 'mac-fsp',
+            id: 'mac-atlas',
             label: 'Mac mini',
-            sshTarget: 'koenvdb@100.88.82.41',
+            sshTarget: 'dev@100.64.0.20',
           },
         },
         entries: [
           {
-            path: '/Users/koenvdb/Dev/fsp-horizon',
+            path: '/Users/dev/Dev/atlas-api',
             branchName: 'main',
             isMainWorktree: true,
           },
           {
-            path: '/Users/koenvdb/Dev/fsp-horizon/.worktrees/worktree1',
+            path: '/Users/dev/Dev/atlas-api/.worktrees/worktree1',
             branchName: 'feature/remote',
             isMainWorktree: false,
           },
@@ -369,13 +369,13 @@ describe('WorktreePaletteApp', () => {
         repos: [],
         remoteWorktreeRepos: [
           {
-            id: 'mac-fsp',
+            id: 'mac-atlas',
             label: 'Mac mini',
-            owner: 'Gomocha-FSP',
-            name: 'fsp-horizon',
-            sshTarget: 'koenvdb@100.88.82.41',
+            owner: 'initech',
+            name: 'atlas-api',
+            sshTarget: 'dev@100.64.0.20',
             identityFile: '',
-            basePath: '/Users/koenvdb/Dev/fsp-horizon',
+            basePath: '/Users/dev/Dev/atlas-api',
             enabled: true,
           },
         ],
@@ -387,8 +387,8 @@ describe('WorktreePaletteApp', () => {
     await renderPalette();
 
     expect(screen.getByRole('heading', { name: 'Mac mini' })).toBeTruthy();
-    expect(screen.getByText('koenvdb@100.88.82.41')).toBeTruthy();
-    expect(screen.getByText('Gomocha-FSP/fsp-horizon')).toBeTruthy();
+    expect(screen.getByText('dev@100.64.0.20')).toBeTruthy();
+    expect(screen.getByText('initech/atlas-api')).toBeTruthy();
     expect(screen.getByText('read-only')).toBeTruthy();
     expect(screen.getByText('feature/remote')).toBeTruthy();
     expect(document.querySelectorAll('[data-action="open-terminal"]')).toHaveLength(0);
@@ -401,17 +401,17 @@ describe('WorktreePaletteApp', () => {
 
   it('saves favorites on the matching remote repository', async () => {
     const invoke = await getInvoke();
-    const remotePath = '/Users/koenvdb/Dev/fsp-horizon/.worktrees/worktree1';
+    const remotePath = '/Users/dev/Dev/atlas-api/.worktrees/worktree1';
     const remoteSnapshot: WorktreeSnapshot = [
       {
         repo: {
-          owner: 'Gomocha-FSP',
-          name: 'fsp-horizon',
-          basePath: '/Users/koenvdb/Dev/fsp-horizon',
+          owner: 'initech',
+          name: 'atlas-api',
+          basePath: '/Users/dev/Dev/atlas-api',
           remote: {
-            id: 'mac-fsp',
+            id: 'mac-atlas',
             label: 'Mac mini',
-            sshTarget: 'koenvdb@100.88.82.41',
+            sshTarget: 'dev@100.64.0.20',
           },
         },
         entries: [{ path: remotePath, branchName: 'feature/remote', isMainWorktree: false }],
@@ -423,13 +423,13 @@ describe('WorktreePaletteApp', () => {
         repos: [],
         remoteWorktreeRepos: [
           {
-            id: 'mac-fsp',
+            id: 'mac-atlas',
             label: 'Mac mini',
-            owner: 'Gomocha-FSP',
-            name: 'fsp-horizon',
-            sshTarget: 'koenvdb@100.88.82.41',
+            owner: 'initech',
+            name: 'atlas-api',
+            sshTarget: 'dev@100.64.0.20',
             identityFile: '',
-            basePath: '/Users/koenvdb/Dev/fsp-horizon',
+            basePath: '/Users/dev/Dev/atlas-api',
             enabled: true,
           },
         ],
@@ -459,18 +459,18 @@ describe('WorktreePaletteApp', () => {
 
   it('loads remote favorites and filters other remote worktrees in favorites-only mode', async () => {
     const invoke = await getInvoke();
-    const favoritePath = '/Users/koenvdb/Dev/fsp-horizon/.worktrees/favorite';
-    const otherPath = '/Users/koenvdb/Dev/fsp-horizon/.worktrees/other';
+    const favoritePath = '/Users/dev/Dev/atlas-api/.worktrees/favorite';
+    const otherPath = '/Users/dev/Dev/atlas-api/.worktrees/other';
     const remoteSnapshot: WorktreeSnapshot = [
       {
         repo: {
-          owner: 'Gomocha-FSP',
-          name: 'fsp-horizon',
-          basePath: '/Users/koenvdb/Dev/fsp-horizon',
+          owner: 'initech',
+          name: 'atlas-api',
+          basePath: '/Users/dev/Dev/atlas-api',
           remote: {
-            id: 'mac-fsp',
+            id: 'mac-atlas',
             label: 'Mac mini',
-            sshTarget: 'koenvdb@100.88.82.41',
+            sshTarget: 'dev@100.64.0.20',
           },
         },
         entries: [
@@ -485,13 +485,13 @@ describe('WorktreePaletteApp', () => {
         repos: [],
         remoteWorktreeRepos: [
           {
-            id: 'mac-fsp',
+            id: 'mac-atlas',
             label: 'Mac mini',
-            owner: 'Gomocha-FSP',
-            name: 'fsp-horizon',
-            sshTarget: 'koenvdb@100.88.82.41',
+            owner: 'initech',
+            name: 'atlas-api',
+            sshTarget: 'dev@100.64.0.20',
             identityFile: '',
-            basePath: '/Users/koenvdb/Dev/fsp-horizon',
+            basePath: '/Users/dev/Dev/atlas-api',
             enabled: true,
             favoriteWorktreePaths: [favoritePath],
           },

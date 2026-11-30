@@ -59,7 +59,7 @@ export function getCurrentWebviewWindow(): MockWebviewWindow {
 - [ ] **Step 2: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-agent-overview && git add src/BorgDock.Tauri/.storybook/mocks/tauri-api-webviewWindow.ts
+cd /Users/dev/projects/borgdock-storybook-agent-overview && git add src/BorgDock.Tauri/.storybook/mocks/tauri-api-webviewWindow.ts
 git commit -m "$(cat <<'EOF'
 storybook: mock @tauri-apps/api/webviewWindow getCurrentWebviewWindow
 
@@ -131,7 +131,7 @@ EOF
 - [ ] **Step 1: Run build-storybook**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-agent-overview/src/BorgDock.Tauri && npm run build-storybook 2>&1 | tail -20
+cd /Users/dev/projects/borgdock-storybook-agent-overview/src/BorgDock.Tauri && npm run build-storybook 2>&1 | tail -20
 ```
 
 Expected: completes without errors. The build still bundles only the existing FlyoutApp + WhatsNewApp stories — the new alias is wired but not yet referenced by any new story.
@@ -236,7 +236,7 @@ export const sessionAwaiting: SessionRecord = makeSession({
 
 export const sessionAwaitingOld: SessionRecord = makeSession({
   sessionId: 'curated-awaiting-old',
-  repo: 'FSP-Horizon',
+  repo: 'Atlas-API',
   state: 'awaiting',
   // 12 minutes — past the 10m alert tier cutoff.
   stateSinceMs: 12 * 60_000,
@@ -367,17 +367,17 @@ export const multipleAwaitingMixedAge: SessionRecord[] = [
   // warn tier (3m–10m)
   makeSession({ sessionId: 'mam-2', repo: 'BorgDock', state: 'awaiting', stateSinceMs: 5 * 60_000 }),
   // alert tier (>=10m)
-  makeSession({ sessionId: 'mam-3', repo: 'FSP-Horizon', state: 'awaiting', stateSinceMs: 12 * 60_000 }),
+  makeSession({ sessionId: 'mam-3', repo: 'Atlas-API', state: 'awaiting', stateSinceMs: 12 * 60_000 }),
   // very-old alert tier (>=30m)
-  makeSession({ sessionId: 'mam-4', repo: 'FSP-Horizon', state: 'awaiting', stateSinceMs: 30 * 60_000 }),
+  makeSession({ sessionId: 'mam-4', repo: 'Atlas-API', state: 'awaiting', stateSinceMs: 30 * 60_000 }),
 ];
 
 export const multiRepoMixed: SessionRecord[] = [
   makeSession({ sessionId: 'mrm-1', repo: 'BorgDock', state: 'awaiting', stateSinceMs: 90_000 }),
   makeSession({ sessionId: 'mrm-2', repo: 'BorgDock', state: 'working', stateSinceMs: 30_000 }),
   makeSession({ sessionId: 'mrm-3', repo: 'BorgDock', state: 'tool', stateSinceMs: 45_000 }),
-  makeSession({ sessionId: 'mrm-4', repo: 'FSP-Horizon', state: 'working', stateSinceMs: 10_000, tokensUsed: 180_000 }),
-  makeSession({ sessionId: 'mrm-5', repo: 'FSP-Horizon', state: 'finished', stateSinceMs: 4_000 }),
+  makeSession({ sessionId: 'mrm-4', repo: 'Atlas-API', state: 'working', stateSinceMs: 10_000, tokensUsed: 180_000 }),
+  makeSession({ sessionId: 'mrm-5', repo: 'Atlas-API', state: 'finished', stateSinceMs: 4_000 }),
   makeSession({ sessionId: 'mrm-6', repo: 'docs-site', state: 'working', stateSinceMs: 15_000, tokensUsed: 150_000 }),
   makeSession({ sessionId: 'mrm-7', repo: 'docs-site', state: 'idle', stateSinceMs: 30 * 60_000, lastEventMs: 30 * 60_000 }),
   makeSession({ sessionId: 'mrm-8', repo: 'docs-site', state: 'ended', stateSinceMs: 60 * 60_000, lastEventMs: 60 * 60_000 }),
@@ -385,12 +385,12 @@ export const multiRepoMixed: SessionRecord[] = [
 
 // 18 sessions across 4 repos for density 'wall'.
 export const heavyLoad: SessionRecord[] = (() => {
-  const repos = ['BorgDock', 'FSP-Horizon', 'docs-site', 'platform-core'] as const;
+  const repos = ['BorgDock', 'Atlas-API', 'docs-site', 'platform-core'] as const;
   const states: SessionState[] = ['working', 'working', 'tool', 'awaiting', 'finished'];
   const out: SessionRecord[] = [];
   let n = 0;
   for (const repo of repos) {
-    for (let i = 0; i < (repo === 'BorgDock' ? 6 : repo === 'FSP-Horizon' ? 5 : 4); i++) {
+    for (let i = 0; i < (repo === 'BorgDock' ? 6 : repo === 'Atlas-API' ? 5 : 4); i++) {
       out.push(
         makeSession({
           sessionId: `hl-${n++}`,
@@ -414,7 +414,7 @@ export const moderateLoad: SessionRecord[] = (() => {
     out.push(
       makeSession({
         sessionId: `ml-${i}`,
-        repo: i < 5 ? 'BorgDock' : 'FSP-Horizon',
+        repo: i < 5 ? 'BorgDock' : 'Atlas-API',
         worktree: i % 2 === 0 ? 'master' : `branch-${i}`,
         state: i % 3 === 0 ? 'tool' : 'working',
         stateSinceMs: (i + 1) * 12_000,
@@ -427,19 +427,19 @@ export const moderateLoad: SessionRecord[] = (() => {
 export const allIdle: SessionRecord[] = [
   makeSession({ sessionId: 'ai-1', repo: 'BorgDock', state: 'idle', lastEventMs: 60 * 60_000 }),
   makeSession({ sessionId: 'ai-2', repo: 'BorgDock', state: 'idle', lastEventMs: 90 * 60_000 }),
-  makeSession({ sessionId: 'ai-3', repo: 'FSP-Horizon', state: 'ended', lastEventMs: 120 * 60_000 }),
-  makeSession({ sessionId: 'ai-4', repo: 'FSP-Horizon', state: 'idle', lastEventMs: 30 * 60_000 }),
+  makeSession({ sessionId: 'ai-3', repo: 'Atlas-API', state: 'ended', lastEventMs: 120 * 60_000 }),
+  makeSession({ sessionId: 'ai-4', repo: 'Atlas-API', state: 'idle', lastEventMs: 30 * 60_000 }),
   makeSession({ sessionId: 'ai-5', repo: 'docs-site', state: 'ended', lastEventMs: 240 * 60_000 }),
 ];
 
 export const idleWithArchived: SessionRecord[] = [
   // archived
   makeSession({ sessionId: 'iwa-1', repo: 'BorgDock', state: 'idle', lastEventMs: ARCHIVE_CUTOFF_MS + 60_000 }),
-  makeSession({ sessionId: 'iwa-2', repo: 'FSP-Horizon', state: 'idle', lastEventMs: ARCHIVE_CUTOFF_MS + 4 * 60 * 60_000 }),
+  makeSession({ sessionId: 'iwa-2', repo: 'Atlas-API', state: 'idle', lastEventMs: ARCHIVE_CUTOFF_MS + 4 * 60 * 60_000 }),
   makeSession({ sessionId: 'iwa-3', repo: 'docs-site', state: 'ended', lastEventMs: ARCHIVE_CUTOFF_MS + 12 * 60 * 60_000 }),
   // fresh idle
   makeSession({ sessionId: 'iwa-4', repo: 'BorgDock', state: 'idle', lastEventMs: 30 * 60_000 }),
-  makeSession({ sessionId: 'iwa-5', repo: 'FSP-Horizon', state: 'ended', lastEventMs: 60 * 60_000 }),
+  makeSession({ sessionId: 'iwa-5', repo: 'Atlas-API', state: 'ended', lastEventMs: 60 * 60_000 }),
   // a couple of working sessions so the live grid isn't empty
   makeSession({ sessionId: 'iwa-6', repo: 'BorgDock', state: 'working', stateSinceMs: 30_000 }),
   makeSession({ sessionId: 'iwa-7', repo: 'docs-site', state: 'working', stateSinceMs: 60_000 }),
@@ -448,8 +448,8 @@ export const idleWithArchived: SessionRecord[] = [
 export const allArchived: SessionRecord[] = [
   makeSession({ sessionId: 'aa-1', repo: 'BorgDock', state: 'idle', lastEventMs: ARCHIVE_CUTOFF_MS + 60_000 }),
   makeSession({ sessionId: 'aa-2', repo: 'BorgDock', state: 'ended', lastEventMs: ARCHIVE_CUTOFF_MS + 6 * 60 * 60_000 }),
-  makeSession({ sessionId: 'aa-3', repo: 'FSP-Horizon', state: 'idle', lastEventMs: ARCHIVE_CUTOFF_MS + 12 * 60 * 60_000 }),
-  makeSession({ sessionId: 'aa-4', repo: 'FSP-Horizon', state: 'idle', lastEventMs: ARCHIVE_CUTOFF_MS + 24 * 60 * 60_000 }),
+  makeSession({ sessionId: 'aa-3', repo: 'Atlas-API', state: 'idle', lastEventMs: ARCHIVE_CUTOFF_MS + 12 * 60 * 60_000 }),
+  makeSession({ sessionId: 'aa-4', repo: 'Atlas-API', state: 'idle', lastEventMs: ARCHIVE_CUTOFF_MS + 24 * 60 * 60_000 }),
   makeSession({ sessionId: 'aa-5', repo: 'docs-site', state: 'ended', lastEventMs: ARCHIVE_CUTOFF_MS + 36 * 60 * 60_000 }),
 ];
 
@@ -457,8 +457,8 @@ export const allArchived: SessionRecord[] = [
 export const awaitingAcrossRepos: SessionRecord[] = [
   makeSession({ sessionId: 'aar-1', repo: 'BorgDock', worktree: 'master', state: 'awaiting', stateSinceMs: 30_000 }),
   makeSession({ sessionId: 'aar-2', repo: 'BorgDock', worktree: 'feature/x', branch: 'feature/x', state: 'awaiting', stateSinceMs: 60_000 }),
-  makeSession({ sessionId: 'aar-3', repo: 'FSP-Horizon', worktree: 'master', state: 'awaiting', stateSinceMs: 90_000 }),
-  makeSession({ sessionId: 'aar-4', repo: 'FSP-Horizon', worktree: 'release/2.0', branch: 'release/2.0', state: 'awaiting', stateSinceMs: 4 * 60_000 }),
+  makeSession({ sessionId: 'aar-3', repo: 'Atlas-API', worktree: 'master', state: 'awaiting', stateSinceMs: 90_000 }),
+  makeSession({ sessionId: 'aar-4', repo: 'Atlas-API', worktree: 'release/2.0', branch: 'release/2.0', state: 'awaiting', stateSinceMs: 4 * 60_000 }),
   makeSession({ sessionId: 'aar-5', repo: 'docs-site', worktree: 'master', state: 'awaiting', stateSinceMs: 11 * 60_000 }),
   makeSession({ sessionId: 'aar-6', repo: 'docs-site', worktree: 'wip/draft', branch: 'wip/draft', state: 'awaiting', stateSinceMs: 15 * 60_000 }),
 ];
@@ -467,7 +467,7 @@ export const awaitingAcrossRepos: SessionRecord[] = [
 - [ ] **Step 2: Verify tsc clean**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-agent-overview/src/BorgDock.Tauri && npx tsc --noEmit 2>&1 | tail -20
+cd /Users/dev/projects/borgdock-storybook-agent-overview/src/BorgDock.Tauri && npx tsc --noEmit 2>&1 | tail -20
 ```
 
 Expected: no errors. The `SessionRecord`, `SessionState`, `TurnFile` types resolve via the existing `@` alias.
@@ -475,7 +475,7 @@ Expected: no errors. The `SessionRecord`, `SessionState`, `TurnFile` types resol
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-agent-overview && git add src/BorgDock.Tauri/src/components/agent-overview/__fixtures__/agent-overview-data.ts
+cd /Users/dev/projects/borgdock-storybook-agent-overview && git add src/BorgDock.Tauri/src/components/agent-overview/__fixtures__/agent-overview-data.ts
 git commit -m "$(cat <<'EOF'
 storybook: agent-overview fixture factories + curated states
 
@@ -621,7 +621,7 @@ export const Empty = story({
 - [ ] **Step 2: Verify the stories render**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-agent-overview/src/BorgDock.Tauri && npm run build-storybook 2>&1 | tail -20
+cd /Users/dev/projects/borgdock-storybook-agent-overview/src/BorgDock.Tauri && npm run build-storybook 2>&1 | tail -20
 ```
 
 Expected: completes without errors. If there's a path-resolution error on `'../../../.storybook/mocks/control'`, double-check the directory depth from `src/components/agent-overview/`.
@@ -629,7 +629,7 @@ Expected: completes without errors. If there's a path-resolution error on `'../.
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-agent-overview && git add src/BorgDock.Tauri/src/components/agent-overview/AgentOverviewApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-agent-overview && git add src/BorgDock.Tauri/src/components/agent-overview/AgentOverviewApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: agentoverviewapp.stories.tsx scaffold + Loading/Empty
 
@@ -704,7 +704,7 @@ export const OneIdle = story({
 - [ ] **Step 3: Story count check**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/borgdock-storybook-agent-overview/src/BorgDock.Tauri/src/components/agent-overview/AgentOverviewApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/borgdock-storybook-agent-overview/src/BorgDock.Tauri/src/components/agent-overview/AgentOverviewApp.stories.tsx
 ```
 
 Expected: `5`.
@@ -778,7 +778,7 @@ export const AllStatesByActivity: Story = {
 - [ ] **Step 2: Story count check**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/borgdock-storybook-agent-overview/src/BorgDock.Tauri/src/components/agent-overview/AgentOverviewApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/borgdock-storybook-agent-overview/src/BorgDock.Tauri/src/components/agent-overview/AgentOverviewApp.stories.tsx
 ```
 
 Expected: `9`.
@@ -830,7 +830,7 @@ export const AwaitingAcrossRepos = story({
 - [ ] **Step 2: Story count check**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/borgdock-storybook-agent-overview/src/BorgDock.Tauri/src/components/agent-overview/AgentOverviewApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/borgdock-storybook-agent-overview/src/BorgDock.Tauri/src/components/agent-overview/AgentOverviewApp.stories.tsx
 ```
 
 Expected: `12`.
@@ -882,7 +882,7 @@ export const DensityWall = story({
 - [ ] **Step 2: Story count check**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/borgdock-storybook-agent-overview/src/BorgDock.Tauri/src/components/agent-overview/AgentOverviewApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/borgdock-storybook-agent-overview/src/BorgDock.Tauri/src/components/agent-overview/AgentOverviewApp.stories.tsx
 ```
 
 Expected: `15`.
@@ -941,7 +941,7 @@ export const IdleRailArchivedExpanded: Story = {
 - [ ] **Step 2: Story count check**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/borgdock-storybook-agent-overview/src/BorgDock.Tauri/src/components/agent-overview/AgentOverviewApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/borgdock-storybook-agent-overview/src/BorgDock.Tauri/src/components/agent-overview/AgentOverviewApp.stories.tsx
 ```
 
 Expected: `18`.
@@ -1015,7 +1015,7 @@ export const SessionEnds = story({
 - [ ] **Step 2: Story count check**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/borgdock-storybook-agent-overview/src/BorgDock.Tauri/src/components/agent-overview/AgentOverviewApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/borgdock-storybook-agent-overview/src/BorgDock.Tauri/src/components/agent-overview/AgentOverviewApp.stories.tsx
 ```
 
 Expected: `22`.
@@ -1141,7 +1141,7 @@ export const InspectorWithFiles: Story = {
 - [ ] **Step 2: Story count check**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/borgdock-storybook-agent-overview/src/BorgDock.Tauri/src/components/agent-overview/AgentOverviewApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/borgdock-storybook-agent-overview/src/BorgDock.Tauri/src/components/agent-overview/AgentOverviewApp.stories.tsx
 ```
 
 Expected: `25`.
@@ -1206,7 +1206,7 @@ export const OnlySnoozedAwaiting = story({
 - [ ] **Step 2: Final story count check (must equal 29)**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/borgdock-storybook-agent-overview/src/BorgDock.Tauri/src/components/agent-overview/AgentOverviewApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/borgdock-storybook-agent-overview/src/BorgDock.Tauri/src/components/agent-overview/AgentOverviewApp.stories.tsx
 ```
 
 Expected: `29`.
@@ -1243,7 +1243,7 @@ EOF
 - [ ] **Step 1: Run all verification gates**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-agent-overview/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-storybook-agent-overview/src/BorgDock.Tauri
 npx tsc --noEmit
 npm run lint
 npm run test
@@ -1255,7 +1255,7 @@ Each command must exit 0. Lint warnings in pre-existing files are acceptable (ma
 - [ ] **Step 2: Production-code byte-identical assertion**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-agent-overview
+cd /Users/dev/projects/borgdock-storybook-agent-overview
 git diff origin/master...storybook-phase5-agent-overview -- \
   src/BorgDock.Tauri/src/components/agent-overview \
   src/BorgDock.Tauri/src/hooks/useAgentSessions.ts \
@@ -1273,7 +1273,7 @@ Output MUST be empty. The `:(exclude)` pathspecs strip the new fixtures + storie
 - [ ] **Step 3: Story count assertion**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/borgdock-storybook-agent-overview/src/BorgDock.Tauri/src/components/agent-overview/AgentOverviewApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/borgdock-storybook-agent-overview/src/BorgDock.Tauri/src/components/agent-overview/AgentOverviewApp.stories.tsx
 ```
 
 Expected: `29`.
@@ -1320,7 +1320,7 @@ Since AgentOverviewApp does not import `@tauri-apps/plugin-shell` (verified by `
 - [ ] **Step 2: Commit the roadmap update**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-agent-overview && git add docs/superpowers/specs/storybook-roadmap.md
+cd /Users/dev/projects/borgdock-storybook-agent-overview && git add docs/superpowers/specs/storybook-roadmap.md
 git commit -m "$(cat <<'EOF'
 roadmap: mark agent-overview done, register webviewWindow alias
 
@@ -1353,7 +1353,7 @@ Verify `Active account: true` next to `borght-dev`.
 - [ ] **Step 2: Push the branch**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-agent-overview && git push -u origin storybook-phase5-agent-overview
+cd /Users/dev/projects/borgdock-storybook-agent-overview && git push -u origin storybook-phase5-agent-overview
 ```
 
 - [ ] **Step 3: Open the PR**
@@ -1389,11 +1389,11 @@ EOF
 - [ ] **Step 4: Switch gh back to enterprise account**
 
 ```bash
-gh auth switch --user KvanderBorght_gomocha
+gh auth switch --user your-work-account
 gh auth status
 ```
 
-Verify `KvanderBorght_gomocha` is active again.
+Verify `your-work-account` is active again.
 
 - [ ] **Step 5: Watch CI**
 

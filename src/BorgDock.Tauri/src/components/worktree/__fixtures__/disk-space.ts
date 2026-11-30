@@ -6,7 +6,7 @@ export function diskSpaceFixture(): HostDisks[] {
   return [
     {
       id: 'local',
-      label: 'kvdborght',
+      label: 'work-laptop',
       checkedAt: Date.now(),
       error: null,
       t3Host: { id: 'local' },

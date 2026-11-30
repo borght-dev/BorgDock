@@ -113,10 +113,8 @@ export interface PhoneLinkSettings {
   shareReads: boolean;
 }
 
-export const DEFAULT_PHONE_SERVER = 'https://gomocha-mac-mini-nl.tail5e171a.ts.net/borgdock';
-
 export const DEFAULT_PHONE_LINK: PhoneLinkSettings = {
-  serverUrl: DEFAULT_PHONE_SERVER,
+  serverUrl: '',
   shareDesk: true,
   shareReads: true,
 };

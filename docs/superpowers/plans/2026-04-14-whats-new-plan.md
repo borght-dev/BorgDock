@@ -3008,7 +3008,7 @@ export function WhatsNewApp() {
         </label>
         <div className="flex items-center gap-3.5">
           <a
-            href="https://github.com/KoenvdB/BorgDock/releases"
+            href="https://github.com/borght-dev/BorgDock/releases"
             target="_blank"
             rel="noreferrer"
             className="text-[12px] text-[var(--color-text-muted)] hover:text-[var(--color-accent)]"

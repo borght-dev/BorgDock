@@ -26,7 +26,7 @@ function workItem(id: number, fields: Record<string, unknown>): WorkItem {
     rev: 1,
     url: '',
     relations: [],
-    htmlUrl: `https://dev.azure.com/gomocha/FSP/_workitems/edit/${id}`,
+    htmlUrl: `https://dev.azure.com/initech/Atlas/_workitems/edit/${id}`,
     fields: {
       'System.ChangedDate': new Date(Date.now() - 2 * HOUR).toISOString(),
       ...fields,
@@ -40,7 +40,7 @@ const BUG = workItem(61021, {
   'System.Title':
     'Planboard drag preview lands one resource lane too low when the board is scrolled',
   'System.AssignedTo': { displayName: 'Koen van der Borght' },
-  'System.IterationPath': 'FSP\\Sprint 2026-22',
+  'System.IterationPath': 'Atlas\\Sprint 2026-22',
   'Microsoft.VSTS.Common.Priority': 2,
   'System.ChangedBy': { displayName: 'Vera' },
   'Microsoft.VSTS.TCM.ReproSteps':
@@ -52,7 +52,7 @@ const PBI = workItem(60877, {
   'System.State': 'In Progress',
   'System.Title': 'Bulk reassign work orders from the list view',
   'System.AssignedTo': { displayName: 'Maaike Jansen' },
-  'System.IterationPath': 'FSP\\Sprint 2026-22',
+  'System.IterationPath': 'Atlas\\Sprint 2026-22',
   'Microsoft.VSTS.Common.Priority': 1,
   'Microsoft.VSTS.Scheduling.Effort': 8,
   'System.ChangedDate': new Date(Date.now() - 26 * HOUR).toISOString(),
@@ -128,7 +128,7 @@ function seed(item: WorkItem) {
   useSettingsStore.setState((s) => ({
     settings: {
       ...s.settings,
-      azureDevOps: { ...s.settings.azureDevOps, organization: 'gomocha', project: 'FSP' },
+      azureDevOps: { ...s.settings.azureDevOps, organization: 'initech', project: 'Atlas' },
     },
   }));
   const pr = failingPr();

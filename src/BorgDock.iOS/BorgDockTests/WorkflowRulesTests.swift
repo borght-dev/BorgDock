@@ -5,7 +5,7 @@ final class WorkflowRulesTests: XCTestCase {
     private func item(
         id: Int = 59455,
         type: ItemType = .bug,
-        title: String = "Horizon | Checkout: guest and saved addresses fail to load and return 404",
+        title: String = "Atlas | Checkout: guest and saved addresses fail to load and return 404",
         state: String = "New",
         workflow: [String] = ["New", "Development In Progress", "Code Review", "Ready For QA", "Done"],
         assignedToMe: Bool = true
@@ -44,12 +44,12 @@ final class WorkflowRulesTests: XCTestCase {
 
     // MARK: Branch names
 
-    func testBugBranchDropsHorizonPrefixStopWordsAndLongNumbers() {
+    func testBugBranchDropsAreaPrefixStopWordsAndLongNumbers() {
         XCTAssertEqual(WorkflowRules.branchName(for: item()), "fix/59455-checkout-guest-saved-addresses")
     }
 
     func testPBIBranchUsesFeat() {
-        let pbi = item(id: 58568, type: .pbi, title: "Horizon | Gift card programme: sell, redeem and refund gift cards in every channel")
+        let pbi = item(id: 58568, type: .pbi, title: "Atlas | Gift card programme: sell, redeem and refund gift cards in every channel")
         XCTAssertEqual(WorkflowRules.branchName(for: pbi), "feat/58568-gift-card-programme-sell")
     }
 
@@ -59,7 +59,7 @@ final class WorkflowRulesTests: XCTestCase {
     }
 
     func testQualityImprovementBranchUsesFix() {
-        let qi = item(id: 59657, type: .qi, title: "Horizon | Order confirmation email shows the wrong delivery date")
+        let qi = item(id: 59657, type: .qi, title: "Atlas | Order confirmation email shows the wrong delivery date")
         XCTAssertEqual(WorkflowRules.branchName(for: qi), "fix/59657-order-confirmation-email-shows")
     }
 

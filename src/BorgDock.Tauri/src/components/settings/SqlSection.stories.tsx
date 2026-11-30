@@ -1,18 +1,20 @@
 // src/components/settings/SqlSection.stories.tsx
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { SqlSection } from './SqlSection';
-import {
-  configuredSettings,
-  SectionFrame,
-  withSettings,
-} from './__fixtures__/settings-data';
 import type { SqlSettings } from '@/types/settings';
+import { configuredSettings, SectionFrame, withSettings } from './__fixtures__/settings-data';
+import { SqlSection } from './SqlSection';
 
 const meta: Meta<typeof SqlSection> = {
   title: 'Settings/SqlSection',
   component: SqlSection,
-  decorators: [(Story) => <SectionFrame><Story /></SectionFrame>],
+  decorators: [
+    (Story) => (
+      <SectionFrame>
+        <Story />
+      </SectionFrame>
+    ),
+  ],
 };
 export default meta;
 type Story = StoryObj<typeof SqlSection>;
@@ -24,10 +26,10 @@ const typicalSql: SqlSettings = {
   connections: [
     ...configuredSettings.sql.connections,
     {
-      name: 'fsp-staging',
-      server: 'fsp-staging.database.windows.net',
+      name: 'atlas-staging',
+      server: 'atlas-staging.database.windows.net',
       port: 1433,
-      database: 'fsp',
+      database: 'atlas',
       authentication: 'sql',
       username: 'app',
       trustServerCertificate: false,
@@ -56,8 +58,8 @@ export const TestRunning: Story = {
   ],
   args: { sql: typicalSql, onChange: () => {} },
   play: async () => {
-    const btn = Array.from(document.querySelectorAll('button')).find(
-      (b) => /test/i.test(b.textContent ?? ''),
+    const btn = Array.from(document.querySelectorAll('button')).find((b) =>
+      /test/i.test(b.textContent ?? ''),
     );
     btn?.click();
   },
@@ -67,16 +69,14 @@ export const TestFailed: Story = {
   decorators: [
     withSettings(configuredSettings, {
       invokeResponses: {
-        test_sql_connection: () => Promise.reject(
-          new Error('Login failed for user "reader"')
-        ),
+        test_sql_connection: () => Promise.reject(new Error('Login failed for user "reader"')),
       },
     }),
   ],
   args: { sql: typicalSql, onChange: () => {} },
   play: async () => {
-    const btn = Array.from(document.querySelectorAll('button')).find(
-      (b) => /test/i.test(b.textContent ?? ''),
+    const btn = Array.from(document.querySelectorAll('button')).find((b) =>
+      /test/i.test(b.textContent ?? ''),
     );
     btn?.click();
   },

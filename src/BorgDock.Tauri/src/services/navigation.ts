@@ -15,7 +15,7 @@ const log = createLogger('navigation');
 
 /**
  * In-window navigation for the main window's view stack
- * (plans/ui-overhaul-workbench.md, section 3).
+ * (docs/plans/ui-overhaul-workbench.md, section 3).
  *
  * Every push and pop the user triggers goes through here so it runs inside
  * `withViewTransition`: the browser snapshots the old view, the store update
@@ -179,7 +179,7 @@ function samePr(view: MainView, target: ShowPrTarget): boolean {
 }
 
 /**
- * Open a pull request (plans/ui-overhaul-workbench.md, section 3). Every
+ * Open a pull request (docs/plans/ui-overhaul-workbench.md, section 3). Every
  * "open this PR" path goes through here; only the explicit "Open in window"
  * actions call `openPrDetail` themselves.
  *
@@ -227,7 +227,7 @@ export async function showPr(target: ShowPrTarget): Promise<void> {
 
 /**
  * Open a work item in the main window's full-screen detail view
- * (plans/ui-overhaul-workbench.md, phase 5). Selects its row first, so it
+ * (docs/plans/ui-overhaul-workbench.md, phase 5). Selects its row first, so it
  * keeps the selection highlight on the way back. A work item already on top
  * is replaced, not stacked; the same one is left alone. The section does not
  * change, so Back returns to the list the item was opened from.

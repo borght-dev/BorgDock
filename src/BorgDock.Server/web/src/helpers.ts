@@ -27,7 +27,7 @@ const STOP = new Set(['the', 'and', 'a', 'an', 'for', 'of', 'to', 'before', 'in'
 
 export function branchFor(item: WorkItemSummary): string {
   const prefix = item.type === 'PBI' ? 'feat' : item.type === 'Task' ? 'chore' : 'fix';
-  const words = item.title.replace(/^Horizon \| /, '').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !STOP.has(w) && !/^\d{4,}$/.test(w));
+  const words = item.title.replace(/^[^|]{1,24} \| /, '').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !STOP.has(w) && !/^\d{4,}$/.test(w));
   return `${prefix}/${item.id}-${words.slice(0, 4).join('-')}`;
 }
 
@@ -45,7 +45,7 @@ export function trackStates(item: WorkItemSummary, target: string | null): strin
   return main.sort((a, b) => flow.indexOf(a) - flow.indexOf(b));
 }
 
-export const shortTitle = (title: string) => title.replace(/^Horizon \| /, '');
+export const shortTitle = (title: string) => title.replace(/^[^|]{1,24} \| /, '');
 
 export function needsYouLabel(o: ItemOverview): string | null {
   const t = o.threads[0];

@@ -96,8 +96,8 @@ mod tests {
     #[test]
     fn shell_quote_handles_spaces_and_single_quotes() {
         assert_eq!(
-            shell_quote("/Users/koen/Dev/O'Brien repo"),
-            "'/Users/koen/Dev/O'\"'\"'Brien repo'"
+            shell_quote("/Users/dev/Dev/O'Brien repo"),
+            "'/Users/dev/Dev/O'\"'\"'Brien repo'"
         );
     }
 

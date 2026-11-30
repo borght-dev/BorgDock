@@ -63,8 +63,12 @@ enum WorkflowRules {
         }
     }
 
+    /// Drops a short area prefix such as "Shop | ", the same rule as the server's `shortTitle`.
     static func shortTitle(_ title: String) -> String {
-        title.hasPrefix("Horizon | ") ? String(title.dropFirst("Horizon | ".count)) : title
+        guard let bar = title.range(of: " | ") else { return title }
+        let prefix = title[..<bar.lowerBound]
+        guard (1...24).contains(prefix.count), !prefix.contains("|") else { return title }
+        return String(title[bar.upperBound...])
     }
 
     private static func isLongNumber(_ word: String) -> Bool {

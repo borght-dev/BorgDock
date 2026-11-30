@@ -99,10 +99,10 @@ export const repoBorgDock: RepoSettings = makeRepo({
   worktreeBasePath: '/Users/dev/worktrees/borgdock',
 });
 
-export const repoFspHorizon: RepoSettings = makeRepo({
-  owner: 'gomocha',
-  name: 'fsp-horizon',
-  worktreeBasePath: 'C:\\Dev\\fsp-horizon-worktrees',
+export const repoAtlasApi: RepoSettings = makeRepo({
+  owner: 'initech',
+  name: 'atlas-api',
+  worktreeBasePath: 'C:\\Dev\\atlas-api-worktrees',
 });
 
 export const repoLongName: RepoSettings = makeRepo({
@@ -222,23 +222,23 @@ export const twoReposBalanced: RepoTrees[] = [
     ],
   },
   {
-    repo: repoFspHorizon,
+    repo: repoAtlasApi,
     trees: [
       makeWorktree({
-        path: 'C:\\Dev\\fsp-horizon-worktrees\\main',
+        path: 'C:\\Dev\\atlas-api-worktrees\\main',
         branchName: 'main',
         isMainWorktree: true,
       }),
       makeWorktree({
-        path: 'C:\\Dev\\fsp-horizon-worktrees\\feature-mobile-api',
+        path: 'C:\\Dev\\atlas-api-worktrees\\feature-mobile-api',
         branchName: 'feature/mobile-api',
       }),
       makeWorktree({
-        path: 'C:\\Dev\\fsp-horizon-worktrees\\bugfix-receive',
+        path: 'C:\\Dev\\atlas-api-worktrees\\bugfix-receive',
         branchName: 'bugfix/receive-handler',
       }),
       makeWorktree({
-        path: 'C:\\Dev\\fsp-horizon-worktrees\\spike-mappers',
+        path: 'C:\\Dev\\atlas-api-worktrees\\spike-mappers',
         branchName: 'spike/mappers',
       }),
     ],
@@ -251,16 +251,16 @@ export const twoReposLopsided: RepoTrees[] = [
     trees: [{ ...wtMain }],
   },
   {
-    repo: repoFspHorizon,
+    repo: repoAtlasApi,
     trees: [
       makeWorktree({
-        path: 'C:\\Dev\\fsp-horizon-worktrees\\main',
+        path: 'C:\\Dev\\atlas-api-worktrees\\main',
         branchName: 'main',
         isMainWorktree: true,
       }),
       ...Array.from({ length: 24 }, (_, i) =>
         makeWorktree({
-          path: `C:\\Dev\\fsp-horizon-worktrees\\feature-${String(i).padStart(2, '0')}`,
+          path: `C:\\Dev\\atlas-api-worktrees\\feature-${String(i).padStart(2, '0')}`,
           branchName: `feature/branch-${String(i).padStart(2, '0')}`,
         }),
       ),
@@ -268,14 +268,14 @@ export const twoReposLopsided: RepoTrees[] = [
   },
 ];
 
-const [borgDockTrees, fspHorizonTrees] = twoReposBalanced as [RepoTrees, RepoTrees];
+const [borgDockTrees, atlasApiTrees] = twoReposBalanced as [RepoTrees, RepoTrees];
 
 export const fiveRepos: RepoTrees[] = [
   borgDockTrees,
-  fspHorizonTrees,
+  atlasApiTrees,
   {
     repo: makeRepo({
-      owner: 'gomocha',
+      owner: 'initech',
       name: 'cosmetic-tracker',
       worktreeBasePath: '/Users/dev/worktrees/cosmetic-tracker',
     }),

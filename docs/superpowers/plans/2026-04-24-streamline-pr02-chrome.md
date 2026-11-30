@@ -1383,9 +1383,9 @@ EOF
 Per CLAUDE.md: leaving the active account as `borght-dev` is the bug — work contexts assume enterprise.
 
 ```bash
-gh auth switch --user KvanderBorght_gomocha
+gh auth switch --user your-work-account
 gh auth status | head -5
-# Expected: "Active account: true" under KvanderBorght_gomocha
+# Expected: "Active account: true" under your-work-account
 ```
 
 - [ ] **Step 12.5: Report PR URL to user**

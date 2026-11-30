@@ -70,7 +70,7 @@ describe('workItemPeekOf', () => {
         'System.State': 'Code Review',
         'System.Title': 'Drag preview lands one lane too low',
         'System.AssignedTo': { displayName: 'Koen van der Borght' },
-        'System.IterationPath': 'FSP\\2026\\Sprint 2026-22',
+        'System.IterationPath': 'Atlas\\2026\\Sprint 2026-22',
         'Microsoft.VSTS.Common.Priority': 2,
         'Microsoft.VSTS.Scheduling.Effort': 5,
         'System.Description': '',
@@ -121,7 +121,7 @@ describe('workItemPeekOf', () => {
   });
 
   it('has no iteration at the project root and nulls for missing numbers', () => {
-    const peek = workItemPeekOf(item({ 'System.IterationPath': 'FSP' }));
+    const peek = workItemPeekOf(item({ 'System.IterationPath': 'Atlas' }));
     expect(peek).toMatchObject({ iteration: null, priority: null, points: null, assignee: null });
   });
 });

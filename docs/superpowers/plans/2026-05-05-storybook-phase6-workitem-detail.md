@@ -28,7 +28,7 @@
 - [ ] **Step 1: Check branch + tree**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-workitem-detail
+cd /Users/dev/projects/borgdock-storybook-workitem-detail
 git status && git rev-parse --abbrev-ref HEAD
 ```
 Expected: `storybook-phase6-workitem-detail`, clean tree.
@@ -36,7 +36,7 @@ Expected: `storybook-phase6-workitem-detail`, clean tree.
 - [ ] **Step 2: Verify npm install ran**
 
 ```bash
-ls /Users/koenvdb/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri/node_modules/.bin/storybook
+ls /Users/dev/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri/node_modules/.bin/storybook
 ```
 Expected: file exists.
 
@@ -199,14 +199,14 @@ export function getControl(): StorybookTauriControl {
 - [ ] **Step 2: Verify tsc still clean**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri && npx tsc --noEmit
+cd /Users/dev/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri && npx tsc --noEmit
 ```
 Expected: no errors.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-workitem-detail && git add src/BorgDock.Tauri/.storybook/mocks/control.ts
+cd /Users/dev/projects/borgdock-storybook-workitem-detail && git add src/BorgDock.Tauri/.storybook/mocks/control.ts
 git commit -m "$(cat <<'EOF'
 storybook: extend control surface for phase 6 (workitem/dialog/fs/title)
 
@@ -292,14 +292,14 @@ The `export type Window = MockWindow;` line satisfies `WindowTitleBar.tsx`'s `im
 - [ ] **Step 2: Verify tsc clean**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri && npx tsc --noEmit
+cd /Users/dev/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri && npx tsc --noEmit
 ```
 Expected: no errors.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-workitem-detail && git add src/BorgDock.Tauri/.storybook/mocks/tauri-api-window.ts
+cd /Users/dev/projects/borgdock-storybook-workitem-detail && git add src/BorgDock.Tauri/.storybook/mocks/tauri-api-window.ts
 git commit -m "$(cat <<'EOF'
 storybook: add setTitle/getTitle to window mock + Window type re-export
 
@@ -639,14 +639,14 @@ export { buildIdPrefixWiql } from '../../src/services/ado/workitems';
 - [ ] **Step 2: Verify tsc clean**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri && npx tsc --noEmit
+cd /Users/dev/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri && npx tsc --noEmit
 ```
 Expected: no errors.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-workitem-detail && git add src/BorgDock.Tauri/.storybook/mocks/services-ado-workitems.ts
+cd /Users/dev/projects/borgdock-storybook-workitem-detail && git add src/BorgDock.Tauri/.storybook/mocks/services-ado-workitems.ts
 git commit -m "$(cat <<'EOF'
 storybook: scenario-driven mock for @/services/ado/workitems
 
@@ -694,14 +694,14 @@ Open `.storybook/main.ts`. The current alias map ends with `'@'`. Insert the thr
 - [ ] **Step 2: Smoke-test the build**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri && npm run build-storybook 2>&1 | tail -20
+cd /Users/dev/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri && npm run build-storybook 2>&1 | tail -20
 ```
 Expected: completes without errors. The build still bundles only the existing FlyoutApp + WhatsNewApp stories — the new aliases are wired but not yet referenced by any new story.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-workitem-detail && git add src/BorgDock.Tauri/.storybook/main.ts
+cd /Users/dev/projects/borgdock-storybook-workitem-detail && git add src/BorgDock.Tauri/.storybook/main.ts
 git commit -m "$(cat <<'EOF'
 storybook: register three new aliases for phase 6
 
@@ -1006,14 +1006,14 @@ export const commentsManyAuthors: WorkItemComment[] = [
 - [ ] **Step 2: Verify tsc clean**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri && npx tsc --noEmit
+cd /Users/dev/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri && npx tsc --noEmit
 ```
 Expected: no errors.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-workitem-detail && git add src/BorgDock.Tauri/src/components/work-items/__fixtures__/work-item-data.ts
+cd /Users/dev/projects/borgdock-storybook-workitem-detail && git add src/BorgDock.Tauri/src/components/work-items/__fixtures__/work-item-data.ts
 git commit -m "$(cat <<'EOF'
 storybook: work-item fixture factories + curated scenarios
 
@@ -1192,21 +1192,21 @@ export const LoadedClean: Story = story({
 - [ ] **Step 2: Verify build-storybook**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri && npm run build-storybook 2>&1 | tail -10
+cd /Users/dev/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri && npm run build-storybook 2>&1 | tail -10
 ```
 Expected: completes without errors.
 
 - [ ] **Step 3: Story count check**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri/src/components/work-items/WorkItemDetailApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri/src/components/work-items/WorkItemDetailApp.stories.tsx
 ```
 Expected: `4`.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-workitem-detail && git add src/BorgDock.Tauri/src/components/work-items/WorkItemDetailApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-workitem-detail && git add src/BorgDock.Tauri/src/components/work-items/WorkItemDetailApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: workitemdetailapp.stories.tsx scaffold + load-state stories
 
@@ -1280,14 +1280,14 @@ export const ItemNeverModified: Story = story({
 - [ ] **Step 3: Story count check**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri/src/components/work-items/WorkItemDetailApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri/src/components/work-items/WorkItemDetailApp.stories.tsx
 ```
 Expected: `10`.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-workitem-detail && git add src/BorgDock.Tauri/src/components/work-items/WorkItemDetailApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-workitem-detail && git add src/BorgDock.Tauri/src/components/work-items/WorkItemDetailApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: workitem item-shape axis stories (6)
 
@@ -1359,14 +1359,14 @@ export const CommentsLoadFailed: Story = story({
 - [ ] **Step 3: Story count check**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri/src/components/work-items/WorkItemDetailApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri/src/components/work-items/WorkItemDetailApp.stories.tsx
 ```
 Expected: `14`.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-workitem-detail && git add src/BorgDock.Tauri/src/components/work-items/WorkItemDetailApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-workitem-detail && git add src/BorgDock.Tauri/src/components/work-items/WorkItemDetailApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: workitem comments axis stories (4)
 
@@ -1471,14 +1471,14 @@ export const SaveError: Story = {
 - [ ] **Step 2: Story count check**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri/src/components/work-items/WorkItemDetailApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri/src/components/work-items/WorkItemDetailApp.stories.tsx
 ```
 Expected: `18`.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-workitem-detail && git add src/BorgDock.Tauri/src/components/work-items/WorkItemDetailApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-workitem-detail && git add src/BorgDock.Tauri/src/components/work-items/WorkItemDetailApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: workitem save-flow axis stories (4)
 
@@ -1569,14 +1569,14 @@ export const AttachmentDownloaded: Story = {
 - [ ] **Step 3: Story count check**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri/src/components/work-items/WorkItemDetailApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri/src/components/work-items/WorkItemDetailApp.stories.tsx
 ```
 Expected: `21`.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-workitem-detail && git add src/BorgDock.Tauri/src/components/work-items/WorkItemDetailApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-workitem-detail && git add src/BorgDock.Tauri/src/components/work-items/WorkItemDetailApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: workitem attachment axis stories (3)
 
@@ -1652,14 +1652,14 @@ export const TitleSetOnLoad: Story = story({
 - [ ] **Step 2: Final story count check**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri/src/components/work-items/WorkItemDetailApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri/src/components/work-items/WorkItemDetailApp.stories.tsx
 ```
 Expected: `25`.
 
 - [ ] **Step 3: Run lint + tsc + build**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri && npx tsc --noEmit && npm run lint 2>&1 | tail -10 && npm run build-storybook 2>&1 | tail -10
+cd /Users/dev/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri && npx tsc --noEmit && npm run lint 2>&1 | tail -10 && npm run build-storybook 2>&1 | tail -10
 ```
 Expected: tsc clean; lint clean (or no NEW errors vs master); build-storybook completes.
 
@@ -1668,7 +1668,7 @@ If `npm run lint` flags warnings only (no errors) and the warnings are in pre-ex
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-workitem-detail && git add src/BorgDock.Tauri/src/components/work-items/WorkItemDetailApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-workitem-detail && git add src/BorgDock.Tauri/src/components/work-items/WorkItemDetailApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: workitem window-chrome + interaction stories (4)
 
@@ -1697,7 +1697,7 @@ EOF
 - [ ] **Step 1: Run all verification gates**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri
 npx tsc --noEmit
 npm run lint
 npm run build-storybook
@@ -1709,7 +1709,7 @@ Each command must exit 0. If `lint` flags warnings only (no errors) and the warn
 - [ ] **Step 2: Production-code byte-identical assertion**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-workitem-detail
+cd /Users/dev/projects/borgdock-storybook-workitem-detail
 git diff origin/master...HEAD -- \
   src/BorgDock.Tauri/src/components/work-items \
   src/BorgDock.Tauri/src/services/ado \
@@ -1727,7 +1727,7 @@ Output MUST be empty.
 - [ ] **Step 3: Final story-count assertion**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri/src/components/work-items/WorkItemDetailApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/borgdock-storybook-workitem-detail/src/BorgDock.Tauri/src/components/work-items/WorkItemDetailApp.stories.tsx
 ```
 Expected: `25`.
 
@@ -1762,7 +1762,7 @@ Also extend the "Mock layer extensions" section. Replace the existing eight-bull
 - [ ] **Step 5: Commit the roadmap update**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-workitem-detail && git add docs/superpowers/specs/storybook-roadmap.md
+cd /Users/dev/projects/borgdock-storybook-workitem-detail && git add docs/superpowers/specs/storybook-roadmap.md
 git commit -m "$(cat <<'EOF'
 roadmap: mark workitem-detail done, register 3 new mock aliases
 
@@ -1791,7 +1791,7 @@ Verify `Active account: true` next to `borght-dev`.
 - [ ] **Step 2: Push the branch**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-workitem-detail && git push -u origin storybook-phase6-workitem-detail
+cd /Users/dev/projects/borgdock-storybook-workitem-detail && git push -u origin storybook-phase6-workitem-detail
 ```
 
 - [ ] **Step 3: Open the PR**
@@ -1826,10 +1826,10 @@ EOF
 - [ ] **Step 4: Switch gh back to enterprise account**
 
 ```bash
-gh auth switch --user KvanderBorght_gomocha
+gh auth switch --user your-work-account
 gh auth status
 ```
-Verify `KvanderBorght_gomocha` is active again.
+Verify `your-work-account` is active again.
 
 - [ ] **Step 5: Watch CI**
 

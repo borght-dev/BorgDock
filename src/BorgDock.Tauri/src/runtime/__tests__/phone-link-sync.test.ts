@@ -53,7 +53,7 @@ function setPhoneLink(phoneLink: typeof DEFAULT_PHONE_LINK, hasLoaded = true) {
     hasLoaded,
     settings: {
       ...settings,
-      azureDevOps: { ...settings.azureDevOps, organization: 'Gomocha', project: 'FSP' },
+      azureDevOps: { ...settings.azureDevOps, organization: 'Initech', project: 'Atlas' },
       notifications: {
         ...settings.notifications,
         activity: { ...settings.notifications.activity!, phoneLink },
@@ -95,7 +95,7 @@ describe('startPhoneLinkSync', () => {
     expect(mocks.readsSince).toHaveBeenCalled();
     expect(mocks.mark).toHaveBeenCalledWith({
       ids: [],
-      entityKeys: ['ado:gomocha/fsp:5'],
+      entityKeys: ['ado:initech/atlas:5'],
       before: '2026-10-31T10:01:00.000Z',
       read: 'read',
       reason: 'phone',
@@ -109,7 +109,7 @@ describe('startPhoneLinkSync', () => {
       ok([
         {
           id: 'e1',
-          entity: { kind: 'workitem', key: 'ado:gomocha/fsp:9', title: 't', url: null },
+          entity: { kind: 'workitem', key: 'ado:initech/atlas:9', title: 't', url: null },
           links: { itemIds: [], prUrls: [], ciGroupIds: [] },
           readAt: '2099-01-01T00:00:00.000Z',
         },

@@ -30,7 +30,7 @@ describe('Review path', () => {
     'foo.spec.ts',
     'BorgDockTests/Foo.swift',
     'src/BorgDock.iOS/BorgDockUITests/X.swift',
-    'FSP/FSP.Core.Api.Tests/A.cs',
+    'Atlas/Atlas.Core.Api.Tests/A.cs',
     'Common.UI.Testing/x.cs',
     'e2e/pages/login.ts',
     'test-fixtures/a.json',

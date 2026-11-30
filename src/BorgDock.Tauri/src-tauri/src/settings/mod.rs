@@ -341,7 +341,7 @@ mod tests {
             "schemaVersion": 3,
             "repos": [
                 { "owner": "git@github-borghtdev:borght-dev", "name": "BorgDock" },
-                { "owner": "Gomocha-FSP", "name": "fsp-horizon" }
+                { "owner": "initech", "name": "atlas-api" }
             ],
             "remoteWorktreeRepos": [
                 { "id": "mini", "owner": "ssh://git@github-work/acme", "name": "shop" }
@@ -350,7 +350,7 @@ mod tests {
         .unwrap();
         assert!(super::migrate(&mut settings));
         assert_eq!(settings.repos[0].owner, "borght-dev");
-        assert_eq!(settings.repos[1].owner, "Gomocha-FSP");
+        assert_eq!(settings.repos[1].owner, "initech");
         assert_eq!(settings.remote_worktree_repos[0].owner, "acme");
     }
 

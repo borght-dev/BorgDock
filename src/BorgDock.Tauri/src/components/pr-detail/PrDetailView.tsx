@@ -12,7 +12,7 @@ export interface PrDetailViewProps {
 
 /**
  * PrDetailView — the full-screen pull request view inside the main window
- * (plans/ui-overhaul-workbench.md, phase 3), rendered by `ViewStack` for a
+ * (docs/plans/ui-overhaul-workbench.md, phase 3), rendered by `ViewStack` for a
  * `pr-detail` view.
  *
  * The data comes from `usePrDetailData`: a PR from the list shows at once

@@ -834,14 +834,14 @@ This PR is the follow-up. Make the explicit decision and update the note. The us
 
   Capture the printed PR URL for the next step.
 
-- [ ] **Step 5: Switch gh account back to KvanderBorght_gomocha**
+- [ ] **Step 5: Switch gh account back to your-work-account**
 
   ```bash
-  gh auth switch --user KvanderBorght_gomocha
+  gh auth switch --user your-work-account
   gh auth status 2>&1 | head -5
   ```
 
-  Expected: active account is `KvanderBorght_gomocha` (the enterprise default per CLAUDE.md).
+  Expected: active account is `your-work-account` (the enterprise default per CLAUDE.md).
 
 - [ ] **Step 6: Patch the PR URL into the ledger**
 
@@ -861,7 +861,7 @@ This PR is the follow-up. Make the explicit decision and update the note. The us
 - Don't touch existing store interfaces (`useUiStore` / `useNotificationStore`) — only consume them. The existing `setActiveSection`, `setSettingsOpen`, `show` actions are sufficient — no new store API needed.
 - Test-contract `data-*` hooks added in PRs #1–#8 must remain functional. The only new attribute this PR adds is `data-section={activeSection}` on `Sidebar.tsx`'s content wrapper.
 - PR #7 and PR #8 ledger rows stay `In review` — don't mark them merged.
-- `gh` is on the enterprise account (`KvanderBorght_gomocha`) by default; switch to `borght-dev` only for the `gh pr create` step, then switch back.
+- `gh` is on the enterprise account (`your-work-account`) by default; switch to `borght-dev` only for the `gh pr create` step, then switch back.
 - The `-09` worktree's `npm install` and `cargo build` must complete cleanly before vitest / cargo test / playwright can run. The `macos-private-api` Tauri feature override from PR #7 carries through.
 - No new `#[tauri::command]` is added in this PR — Tauri main-thread-marshalling rules from `CLAUDE.md` don't apply, but stay alert if the root-cause investigation in Task 5 surfaces an unexpected IPC issue.
 - Visual baselines remain RED by design — that's the progress signal, not a blocker. The signal we want from Task 10 Step 5 is that locators resolve, not that pixel diffs vanish.

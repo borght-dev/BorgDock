@@ -82,12 +82,12 @@ describe('toItemComment', () => {
 
   it('knows a comment I wrote myself', () => {
     const result = toItemComment(
-      comment('<div><a href="#">@Vera Gomocha</a>&nbsp;fix all of the 66 errors.</div>'),
+      comment('<div><a href="#">@Vera Initech</a>&nbsp;fix all of the 66 errors.</div>'),
       'Koen van der Borght',
     );
     expect(result.byMe).toBe(true);
     expect(result.author).toBe('Koen van der Borght');
-    expect(result.text).toBe('@Vera Gomocha fix all of the 66 errors.');
+    expect(result.text).toBe('@Vera Initech fix all of the 66 errors.');
   });
 
   it('is not mine when my name is unknown', () => {

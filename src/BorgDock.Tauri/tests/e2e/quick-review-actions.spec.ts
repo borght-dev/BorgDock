@@ -5,7 +5,7 @@ import { bootApp, seedMainWindow } from './helpers/test-utils';
 import type { PullRequestWithChecks } from '../../src/types';
 
 /**
- * Quick Review from the pull request list (plans/ui-overhaul-workbench.md,
+ * Quick Review from the pull request list (docs/plans/ui-overhaul-workbench.md,
  * phase 4): the row's Review action opens Quick Review
  * on the card; with file review required, Approve waits for every non-generated file in the
  * file walk; Skip generated and V mark them; Approve submits, flings the card
@@ -533,7 +533,7 @@ test('overview shows description screenshots, required-check gaps and a read-onl
   await page.route(image, (route) => route.fulfill({ contentType: 'image/png', body: readFileSync('../../docs/whats-new/3.0.0/quick-review.png') }));
   await page.route(secondImage, (route) => route.fulfill({ contentType: 'image/png', body: readFileSync('../../docs/whats-new/1.0.11/close-pr.png') }));
   await page.route(/api\.github\.com\/repos\/test-org\/borgdock\/issues\/3\/comments/, (route) => route.fulfill({ json: [{
-    id: 77, user: { login: 'vera_gomocha' }, created_at: new Date(NOW - HOUR).toISOString(), html_url: `${proofPr.pullRequest.htmlUrl}#issuecomment-77`,
+    id: 77, user: { login: 'vera-bot' }, created_at: new Date(NOW - HOUR).toISOString(), html_url: `${proofPr.pullRequest.htmlUrl}#issuecomment-77`,
     body: `<!-- vera proof: {"head_sha":"${head}"} -->`,
     body_html: `<h2>PROOF</h2><p>Vera CLI: browser verification passed.</p><img alt="First" src="${image}"><img alt="Second" src="${secondImage}">`,
   }] }));

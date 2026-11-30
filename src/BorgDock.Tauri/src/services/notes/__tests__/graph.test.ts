@@ -5,7 +5,7 @@ import { buildIndex, type RefContext } from '../vault-index';
 
 const context: RefContext = {
   adoOrganization: 'acme',
-  adoProject: 'FSP',
+  adoProject: 'Atlas',
   repos: [{ owner: 'acme', name: 'planner' }],
 };
 

@@ -5,11 +5,11 @@ import { SearchSelect, type SearchSelectSection } from '../SearchSelect';
 const SECTIONS: SearchSelectSection[] = [
   { label: 'Recent', options: [{ value: 'o/gpt', label: 'GPT', badge: 'Outlook' }] },
   {
-    label: 'Gomocha',
+    label: 'Initech',
     showBadges: false,
     options: [
-      { value: 'g/opus', label: 'Opus', badge: 'Gomocha' },
-      { value: 'g/sonnet', label: 'Sonnet', badge: 'Gomocha' },
+      { value: 'g/opus', label: 'Opus', badge: 'Initech' },
+      { value: 'g/sonnet', label: 'Sonnet', badge: 'Initech' },
     ],
   },
 ];
@@ -24,7 +24,7 @@ describe('SearchSelect', () => {
   it('shows the pick and its badge on the trigger', () => {
     const { trigger } = renderSelect('g/opus');
     expect(trigger).toHaveTextContent('Opus');
-    expect(trigger).toHaveTextContent('Gomocha');
+    expect(trigger).toHaveTextContent('Initech');
   });
 
   it('lists the options per section, the badges only where the section shows them', () => {
@@ -32,7 +32,7 @@ describe('SearchSelect', () => {
     fireEvent.click(trigger);
     const list = screen.getByRole('listbox', { name: 'Model' });
     expect(within(list).getByRole('group', { name: 'Recent' })).toHaveTextContent('GPTOutlook');
-    expect(within(list).getByRole('group', { name: 'Gomocha' })).toHaveTextContent('OpusSonnet');
+    expect(within(list).getByRole('group', { name: 'Initech' })).toHaveTextContent('OpusSonnet');
     expect(within(list).getByRole('option', { name: /GPT/ })).toHaveAttribute(
       'aria-selected',
       'true',

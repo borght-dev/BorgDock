@@ -21,7 +21,7 @@ interface PrDetailHeaderProps {
 
 /**
  * PrDetailHeader — the head of the full-screen detail view
- * (plans/ui-overhaul-workbench.md, phase 3): Back, `owner/repo #number` and
+ * (docs/plans/ui-overhaul-workbench.md, phase 3): Back, `owner/repo #number` and
  * "Open in window" on the top line; then the avatar, title and labels, the branch
  * into its base, the readiness sentence and the action bar.
  */

@@ -318,7 +318,7 @@ function Shortcuts({ keys }: { keys: ReadonlyArray<readonly [string, string]> })
 
 /**
  * QuickReviewOverlay — Quick Review over whichever view is on top
- * (plans/ui-overhaul-workbench.md, phase 4, after the iteration 2 mockup;
+ * (docs/plans/ui-overhaul-workbench.md, phase 4, after the iteration 2 mockup;
  * the file walk after design/quick-review-v2).
  *
  * A deck of cards, one per PR: the current one on top, the next two peeking

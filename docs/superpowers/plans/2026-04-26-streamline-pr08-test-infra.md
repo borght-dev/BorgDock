@@ -963,7 +963,7 @@ EOF
 - [ ] **Step E2.4: Switch back to enterprise account**
 
 ```bash
-gh auth switch --user KvanderBorght_gomocha
+gh auth switch --user your-work-account
 ```
 
 - [ ] **Step E2.5: Append the PR URL to the ledger row + commit**

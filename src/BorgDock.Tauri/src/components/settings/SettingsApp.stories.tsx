@@ -28,7 +28,7 @@ const configuredInvokes = {
   t3_probe: { running: true, paired: true },
   gh_cli_accounts: [
     { login: 'borght-dev', active: true },
-    { login: 'koenvdb-work', active: false },
+    { login: 'dev-work', active: false },
   ],
 };
 
@@ -201,7 +201,7 @@ export const DeepLinkArrival: Story = {
 };
 
 // ---------------------------------------------------------------------------
-// Both themes (plans/ui-overhaul-workbench.md, phase 6): the window on
+// Both themes (docs/plans/ui-overhaul-workbench.md, phase 6): the window on
 // porcelain and on graphite, for the tool-window screenshots.
 // ---------------------------------------------------------------------------
 

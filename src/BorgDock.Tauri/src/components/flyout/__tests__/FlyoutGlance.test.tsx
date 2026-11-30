@@ -11,8 +11,8 @@ const data: FlyoutData = {
     {
       number: 715,
       title: 'AB#54258 list price on add',
-      repoOwner: 'Gomocha-FSP',
-      repoName: 'FSP',
+      repoOwner: 'initech',
+      repoName: 'Atlas',
       authorLogin: 'sschmidt',
       authorAvatarUrl: '',
       overallStatus: 'yellow',
@@ -28,8 +28,8 @@ const data: FlyoutData = {
     {
       number: 714,
       title: 'AB#54252 quote grid refresh',
-      repoOwner: 'Gomocha-FSP',
-      repoName: 'FSP',
+      repoOwner: 'initech',
+      repoName: 'Atlas',
       authorLogin: 'sschmidt',
       authorAvatarUrl: '',
       overallStatus: 'red',
@@ -81,8 +81,8 @@ describe('FlyoutGlance', () => {
         'main',
         'flyout-pr-action',
         expect.objectContaining({
-          repoOwner: 'Gomocha-FSP',
-          repoName: 'FSP',
+          repoOwner: 'initech',
+          repoName: 'Atlas',
           number: 715,
           action: 'review',
         }),

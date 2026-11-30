@@ -69,7 +69,7 @@ function resetReviewDisplayPreferences() {
 
 const files: PullRequestFileChange[] = [
   {
-    filename: 'FSP.Application.Tests/Orders/SaveOrderHandlerTests.cs',
+    filename: 'Atlas.Application.Tests/Orders/SaveOrderHandlerTests.cs',
     status: 'added',
     sha: 'test',
     additions: 3,
@@ -124,8 +124,8 @@ const files: PullRequestFileChange[] = [
 ];
 const pr = makePr({
   number: 3668,
-  repoOwner: 'Gomocha-FSP',
-  repoName: 'fsp-horizon',
+  repoOwner: 'initech',
+  repoName: 'atlas-api',
   title: 'Offer Save & Approve when finishing an order',
   headSha: 'review-head',
   headRef: 'feat/order-approval',
@@ -243,7 +243,7 @@ export const OverviewWithProof: Story = {
         rev: 1,
         url: '',
         relations: [],
-        htmlUrl: 'https://dev.azure.com/example/FSP/_workitems/edit/59671',
+        htmlUrl: 'https://dev.azure.com/example/Atlas/_workitems/edit/59671',
         fields: {
           'System.Title': 'Refuse a questionnaire add the replacement would not carry',
           'System.WorkItemType': 'Bug',
@@ -264,7 +264,7 @@ export const OverviewWithProof: Story = {
         azureDevOps: {
           ...useSettingsStore.getState().settings.azureDevOps,
           organization: 'example',
-          project: 'FSP',
+          project: 'Atlas',
           authMethod: 'azCli',
         },
       });
@@ -288,7 +288,7 @@ export const OverviewWithProof: Story = {
       control.githubResponses.getAllComments = [
         {
           id: 'vera-proof',
-          author: 'vera_gomocha',
+          author: 'vera-bot',
           severity: 'unknown',
           createdAt: new Date(Date.now() - 600_000).toISOString(),
           sourceBody:
@@ -313,7 +313,7 @@ const overviewPr = {
     ...pr.pullRequest,
     number: 4532,
     title: 'fix(orders): refuse a questionnaire add the replacement would not carry (AB#59671)',
-    authorLogin: 'vera_gomocha',
+    authorLogin: 'vera-bot',
     headRef: 'fix/59671-refuse-questionnaire-add',
     baseRef: 'fix/59667-add-questionnaire-follows-live-activity',
     headSha: 'a1b2c3d4e5f67890123456789012345678901234',
@@ -620,8 +620,8 @@ const HOUR = 3_600_000;
 const planboard = {
   ...makePr({
     number: 4812,
-    repoOwner: 'gomocha',
-    repoName: 'FSP',
+    repoOwner: 'initech',
+    repoName: 'Atlas',
     title: 'Planboard: show saved-search filters that the organisation layout hides',
     headSha: PLANBOARD_HEAD,
     headRef: 'feature/ab60640-hidden-filters',
@@ -657,7 +657,7 @@ const planboardComments = (): ClaudeReviewComment[] => [
     createdAt: ago(3 * HOUR),
     body: 'The hook memoises on the layout object; saved searches recreate it on every load.',
     htmlUrl: planboard.pullRequest.htmlUrl,
-    filePath: 'FSP/FSP.Portal/src/hooks/planboard/usePlanboardFilterLayout.ts',
+    filePath: 'Atlas/Atlas.Portal/src/hooks/planboard/usePlanboardFilterLayout.ts',
     lineNumber: 14,
   },
 ];
@@ -676,7 +676,7 @@ const planboardDecorator: Decorator = (Story) => {
   );
 };
 
-const WORKSPACE = 'FSP/FSP.Portal/src/components/planboard/AdvancedFiltersWorkspace.tsx';
+const WORKSPACE = 'Atlas/Atlas.Portal/src/components/planboard/AdvancedFiltersWorkspace.tsx';
 const LAST_TEST = 'Tests/types/planboardFilters.test.ts';
 
 /** Waits for the snapshot, then marks `reviewed` with `step` open and one saved draft. */
@@ -729,7 +729,7 @@ export const WalkWithProof: Story = {
     await seedPlanboard(
       [
         'Database/Translations/pending/ab60640-hidden-filter-fields.json',
-        'FSP/FSP.Portal/src/types/planboardFilters.ts',
+        'Atlas/Atlas.Portal/src/types/planboardFilters.ts',
         'Documentation/planboard/filters.md',
         'Documentation/planboard/planboard.md',
       ],
@@ -799,8 +799,8 @@ export const OwnPrAllFilesRead: Story = {
 const timesheets = {
   ...makePr({
     number: 4815,
-    repoOwner: 'gomocha',
-    repoName: 'FSP',
+    repoOwner: 'initech',
+    repoName: 'Atlas',
     title: 'Timesheets: round break minutes per shift instead of per day',
     headSha: TIMESHEET_HEAD,
     headRef: 'fix/ab60612-split-shift-breaks',
@@ -812,8 +812,8 @@ const timesheets = {
     deletions: 24,
     commitCount: 5,
     updatedAt: ago(0.7 * HOUR),
-    labels: ['bug', 'payroll', 'customer: Heras'],
-    labelColors: { bug: 'd73a4a', payroll: '0e8a16', 'customer: Heras': 'e99695' },
+    labels: ['bug', 'payroll', 'customer: Umbrella'],
+    labelColors: { bug: 'd73a4a', payroll: '0e8a16', 'customer: Umbrella': 'e99695' },
   }),
   passedCount: 9,
   totalCheckCount: 9,
@@ -1026,9 +1026,9 @@ export const GuideWalk: Story = {
   play: async ({ canvasElement }) => {
     await seedPlanboard(
       [
-        'FSP/FSP.Portal/src/types/planboardFilters.ts',
+        'Atlas/Atlas.Portal/src/types/planboardFilters.ts',
         'Tests/types/planboardFilters.test.ts',
-        'FSP/FSP.Portal/src/hooks/planboard/usePlanboardFilterLayout.ts',
+        'Atlas/Atlas.Portal/src/hooks/planboard/usePlanboardFilterLayout.ts',
         'Tests/hooks/usePlanboardFilterLayout.test.ts',
       ],
       WORKSPACE,
@@ -1042,8 +1042,8 @@ export const GuideWalk: Story = {
 const refactor = {
   ...makePr({
     number: 4830,
-    repoOwner: 'gomocha',
-    repoName: 'FSP',
+    repoOwner: 'initech',
+    repoName: 'Atlas',
     title: 'Timesheets: move shift rounding into its own class',
     headSha: 'f0e1d2c3b4a5968778695a4b3c2d1e0f9a8b7c6d',
     headRef: 'refactor/shift-rounding',
@@ -1355,7 +1355,7 @@ export const GuideWalkWideTree: Story = {
   },
   play: async ({ canvasElement }) => {
     await seedPlanboard(
-      ['FSP/FSP.Portal/src/types/planboardFilters.ts'],
+      ['Atlas/Atlas.Portal/src/types/planboardFilters.ts'],
       'Tests/types/planboardFilters.test.ts',
     );
     const canvas = await continueReviewing(canvasElement);

@@ -220,7 +220,7 @@ function MetaLine({
 }
 
 /**
- * PrRowCore — the shared Workbench row (plans/ui-overhaul-workbench.md,
+ * PrRowCore — the shared Workbench row (docs/plans/ui-overhaul-workbench.md,
  * section 2.2 and phase 2): avatar, title, one meta line, the check count
  * with its proportional bar, one chip, the number. Nothing else: labels live
  * in the detail view, and there is no ring, per-check glyph or hover bar.

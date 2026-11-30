@@ -3,7 +3,7 @@ import type { CheckRun } from '@/types';
 
 /**
  * Grouping of a PR's check runs into suites for the detail view's Checks tab
- * (plans/ui-overhaul-workbench.md, phase 3, after the iteration-2 mockup's
+ * (docs/plans/ui-overhaul-workbench.md, phase 3, after the iteration-2 mockup's
  * `groupedChecks()`). Pure functions, so ordering and naming are tested
  * without rendering.
  */

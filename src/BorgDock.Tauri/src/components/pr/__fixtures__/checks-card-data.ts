@@ -39,7 +39,7 @@ export function failingPr(): PullRequestWithChecks {
     {
       number: 4812,
       title: 'Planboard: keep drag preview inside the resource lane',
-      repo: 'Gomocha-FLOW/FSP',
+      repo: 'initech-labs/Atlas',
       checks: { total: 20, fail: 2, run: 1, skip: 3 },
     },
     NOW,
@@ -74,7 +74,7 @@ export function failingPrFailures(): CiPrFailures {
           failedStep: 'Run vitest',
           startedAt: at(22.2),
           completedAt: at(18),
-          htmlUrl: 'https://github.com/Gomocha-FLOW/FSP/actions/runs/1/job/501',
+          htmlUrl: 'https://github.com/initech-labs/Atlas/actions/runs/1/job/501',
         },
         [
           {
@@ -138,7 +138,7 @@ export function failingPrFailures(): CiPrFailures {
               parser: 'msbuild',
               code: 'CS0246',
               message: "The type or namespace name 'IClock' could not be found",
-              path: 'Fsp.Api/Planning/SlotService.cs',
+              path: 'Atlas.Api/Planning/SlotService.cs',
               line: 14,
             }),
             groupId: 'g-iclock',
@@ -154,7 +154,7 @@ export function failingPrFailures(): CiPrFailures {
 export function sharedGroup(): CiGroupSummary {
   return makeGroup({
     id: 'g-iclock',
-    scope: 'github.com||gomocha-flow/fsp',
+    scope: 'github.com||initech-flow/atlas',
     title: "CS0246 The type or namespace name 'IClock' could not be found",
     classification: 'base-branch',
     status: 'active',
@@ -174,7 +174,7 @@ export function runningPr(): PullRequestWithChecks {
     {
       number: 4801,
       title: 'Invoices: export credit notes to Exact',
-      repo: 'Gomocha-FLOW/FSP',
+      repo: 'initech-labs/Atlas',
       author: 'mjansen',
       checks: { total: 19, run: 2, skip: 1 },
     },

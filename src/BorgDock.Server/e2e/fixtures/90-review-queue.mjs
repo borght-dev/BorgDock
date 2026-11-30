@@ -23,7 +23,7 @@ const checks = (passed, failed = 0, pending = 0) => ({
   segments: [...Array(failed).fill('failure'), ...Array(pending).fill('pending'), ...Array(passed).fill('success')].slice(0, 12),
 });
 const pr = (repo, number, fields) => ({
-  owner: 'acme', repo, number, key: `acme/${repo}#${number}`, account: 'koenvdb',
+  owner: 'acme', repo, number, key: `acme/${repo}#${number}`, account: 'devuser',
   url: `https://github.com/acme/${repo}/pull/${number}`, isMine: false, isDraft: false, state: 'open', baseRef: 'main',
   headSha: `${number}0c3d0e8b7a6c5d4e3f2a1b0c9d8e7f6a5b4c3d2`.slice(0, 40), createdAt: at(72), mergedAt: null,
   labels: [], reviewDecision: 'review_required', approvedBy: [], mergeable: 'mergeable', workItemIds: [], snoozedUntil: null,
@@ -97,8 +97,8 @@ function detail(summary) {
     ...summary,
     body: `${summary.title}.\n\nSmall, focused change. See the commits for the details.`,
     commits: 3,
-    reviews: summary.approvedBy.map((login) => ({ author: person(login, login === 'koenvdb' ? 'Koen van der Borght' : null), state: 'approved', at: at(0.02), body: '' })),
-    requestedReviewers: [person('koenvdb', 'Koen van der Borght')],
+    reviews: summary.approvedBy.map((login) => ({ author: person(login, login === 'devuser' ? 'Koen van der Borght' : null), state: 'approved', at: at(0.02), body: '' })),
+    requestedReviewers: [person('devuser', 'Koen van der Borght')],
     requestedFromYou: summary.reviewDecision !== 'approved',
     checkRuns: [],
     proofImages: [],
@@ -155,7 +155,7 @@ export function handle({ path, method, body, writes }) {
   if (method === 'POST') {
     writes.push({ path, body });
     if (rest === 'reviews') {
-      if (body.event === 'APPROVE') Object.assign(summary, { reviewDecision: 'approved', approvedBy: [...new Set([...summary.approvedBy, 'koenvdb'])] });
+      if (body.event === 'APPROVE') Object.assign(summary, { reviewDecision: 'approved', approvedBy: [...new Set([...summary.approvedBy, 'devuser'])] });
       if (body.event === 'REQUEST_CHANGES') summary.reviewDecision = 'changes_requested';
       return { ok: true, reviewId: `R_${summary.number}` };
     }

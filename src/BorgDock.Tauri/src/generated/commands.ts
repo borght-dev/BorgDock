@@ -2532,6 +2532,7 @@ export type PhoneLinkPoll = { status: "pending" } | { status: "approved"; server
 export type PhoneLinkSettings = PhoneLinkSettings_Serialize | PhoneLinkSettings_Deserialize;
 
 export type PhoneLinkSettings_Deserialize = {
+	/**  Empty until the user enters the address of their own BorgDock server. */
 	serverUrl?: string,
 	/**  Tell the server how long I have been idle, so the phone stays quiet while I'm at my desk. */
 	shareDesk?: boolean,
@@ -2540,6 +2541,7 @@ export type PhoneLinkSettings_Deserialize = {
 };
 
 export type PhoneLinkSettings_Serialize = {
+	/**  Empty until the user enters the address of their own BorgDock server. */
 	serverUrl: string,
 	/**  Tell the server how long I have been idle, so the phone stays quiet while I'm at my desk. */
 	shareDesk: boolean,

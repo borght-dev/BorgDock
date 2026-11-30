@@ -38,7 +38,7 @@ The exact set of commands to mock is ~45 today. Document them upfront so the hel
 - [ ] **Step 1: Generate the canonical command list**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/.worktrees/playwright-e2e-rework/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/.worktrees/playwright-e2e-rework/src/BorgDock.Tauri
 grep -rE "invoke[<(]['\"\`][a-z_]+['\"\`]|invoke<[^>]*>\(['\"\`][a-z_]+['\"\`]" src/ --include="*.ts" --include="*.tsx" \
   | grep -oE "['\"\`][a-z_][a-z0-9_]*['\"\`]" | tr -d "'\"\`" | sort -u > /tmp/invoke-cmds.txt
 wc -l /tmp/invoke-cmds.txt
@@ -139,7 +139,7 @@ Hard cutover. The new infrastructure replaces all of this.
 - [ ] **Step 1: Confirm what's there**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/.worktrees/playwright-e2e-rework/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/.worktrees/playwright-e2e-rework/src/BorgDock.Tauri
 ls tests/e2e/
 ls tests/e2e/helpers/
 ls tests/e2e/fixtures/
@@ -296,7 +296,7 @@ Leave `"test:e2e": "playwright test"` intact.
 - [ ] **Step 3: Sanity-check the config compiles**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/.worktrees/playwright-e2e-rework/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/.worktrees/playwright-e2e-rework/src/BorgDock.Tauri
 bun run lint 2>&1 | tail -10
 ```
 
@@ -318,7 +318,7 @@ Before building helpers, prove the slimmed scaffolding is healthy.
 - [ ] **Step 1: Vitest still passes**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/.worktrees/playwright-e2e-rework/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/.worktrees/playwright-e2e-rework/src/BorgDock.Tauri
 bun run test 2>&1 | tail -15
 ```
 
@@ -395,7 +395,7 @@ describe('serializeHandlers', () => {
 Run the test (it must fail because the module doesn't exist):
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/.worktrees/playwright-e2e-rework/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/.worktrees/playwright-e2e-rework/src/BorgDock.Tauri
 bun run test src/test/helpers/mock-tauri.test.ts 2>&1 | tail -15
 ```
 
@@ -696,7 +696,7 @@ export async function renderSmoke(
 - [ ] **Step 2: Lint clean**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/.worktrees/playwright-e2e-rework/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/.worktrees/playwright-e2e-rework/src/BorgDock.Tauri
 bun run lint 2>&1 | tail -10
 ```
 
@@ -1062,7 +1062,7 @@ The render-smoke helper waits for this attribute. Each window sets it after its 
 - [ ] **Step 1: Find the canonical "first IPC done" hook in each App**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/.worktrees/playwright-e2e-rework/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/.worktrees/playwright-e2e-rework/src/BorgDock.Tauri
 for f in src/App.tsx src/components/*/[A-Z]*App.tsx; do
   echo "=== $f ==="
   grep -nE "useEffect|invoke<|loadSettings|window_ready" "$f" | head -10
@@ -1226,7 +1226,7 @@ for (const { name, path } of ENTRIES) {
 - [ ] **Step 2: Run the spec**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/.worktrees/playwright-e2e-rework/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/.worktrees/playwright-e2e-rework/src/BorgDock.Tauri
 bun run test:e2e tests/e2e/smoke.spec.ts 2>&1 | tail -30
 ```
 
@@ -1258,7 +1258,7 @@ PR list rendering, filter/sort/group, click-to-detail IPC.
 - [ ] **Step 1: Inspect actual PR list selectors**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/.worktrees/playwright-e2e-rework/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/.worktrees/playwright-e2e-rework/src/BorgDock.Tauri
 grep -rnE "data-testid|aria-label" src/components/work-items src/components/pr-list 2>/dev/null | grep -iE "pr|filter|sort|group" | head -20
 ls src/components/ | grep -iE "pr|focus"
 ```
@@ -1722,7 +1722,7 @@ Leave the `vitest:` job untouched — it stays on `[macos-latest, windows-latest
 - [ ] **Step 2: Confirm the YAML is valid**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/.worktrees/playwright-e2e-rework
+cd /Users/dev/projects/BorgDock/.worktrees/playwright-e2e-rework
 python3 -c "import yaml; yaml.safe_load(open('.github/workflows/test.yml'))" && echo "yaml OK"
 ```
 
@@ -1755,7 +1755,7 @@ Before opening the PR, prove stability locally.
 - [ ] **Step 1: Full local e2e run #1**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/.worktrees/playwright-e2e-rework/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/.worktrees/playwright-e2e-rework/src/BorgDock.Tauri
 bun run test:e2e 2>&1 | tail -20
 ```
 
@@ -1809,7 +1809,7 @@ Expected: all clean.
 - [ ] **Step 1: Push the branch**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/.worktrees/playwright-e2e-rework
+cd /Users/dev/projects/BorgDock/.worktrees/playwright-e2e-rework
 git push -u origin playwright-e2e-rework
 ```
 
@@ -1870,7 +1870,7 @@ EOF
 - [ ] **Step 4: Switch back to enterprise account**
 
 ```bash
-gh auth switch --user KvanderBorght_gomocha
+gh auth switch --user your-work-account
 gh auth status
 ```
 

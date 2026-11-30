@@ -57,7 +57,7 @@ test('start options: QA prompt names the branch and PR, and suggests the free wo
   const { s } = service();
   (s as any).overview = {
     items: [{
-      item: item({ id: 50001, title: 'Horizon | Fix the product grid' }),
+      item: item({ id: 50001, title: 'Atlas | Fix the product grid' }),
       threads: [{ worktree: 'M5', branch: 'fix/50001-product-grid', status: 'settled' }],
       pullRequest: { number: 4600, branch: 'fix/50001-product-grid', state: 'open' },
     }],

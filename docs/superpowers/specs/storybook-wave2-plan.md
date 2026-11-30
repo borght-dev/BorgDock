@@ -195,8 +195,8 @@ To verify "production tree byte-identical to master", use `git diff origin/maste
 ### gh account protocol
 
 - `gh auth switch --user borght-dev` before any PR-creating action
-- `gh auth switch --user KvanderBorght_gomocha` immediately after
-- The work account (`KvanderBorght_gomocha`) is EMU and **cannot** create PRs on the personal `borght-dev/BorgDock` repo
+- `gh auth switch --user your-work-account` immediately after
+- The work account (`your-work-account`) is EMU and **cannot** create PRs on the personal `borght-dev/BorgDock` repo
 
 ### Master pollution
 

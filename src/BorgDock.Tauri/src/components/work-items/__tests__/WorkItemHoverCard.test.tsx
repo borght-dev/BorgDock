@@ -15,13 +15,13 @@ const BUG: WorkItem = {
   rev: 4,
   url: '',
   relations: [],
-  htmlUrl: 'https://dev.azure.com/org/FSP/_workitems/edit/61021',
+  htmlUrl: 'https://dev.azure.com/org/Atlas/_workitems/edit/61021',
   fields: {
     'System.WorkItemType': 'Bug',
     'System.State': 'Code Review',
     'System.Title': 'Planboard drag preview lands one resource lane too low',
     'System.AssignedTo': { displayName: 'Koen van der Borght' },
-    'System.IterationPath': 'FSP\\Sprint 2026-22',
+    'System.IterationPath': 'Atlas\\Sprint 2026-22',
     'Microsoft.VSTS.Common.Priority': 2,
     'Microsoft.VSTS.TCM.ReproSteps': '<p>Scroll down, drag an order onto the last lane.</p>',
   },
@@ -64,7 +64,7 @@ describe('AB# references in markdown', () => {
   it('turns AB#123 text and ADO links into work item references, not code', () => {
     const { container } = render(
       <Markdown>
-        {'Fixes AB#61021, see [the bug](https://dev.azure.com/org/FSP/_workitems/edit/5). `AB#9`'}
+        {'Fixes AB#61021, see [the bug](https://dev.azure.com/org/Atlas/_workitems/edit/5). `AB#9`'}
       </Markdown>,
     );
     const refs = [...container.querySelectorAll('[data-work-item-ref]')].map((el) =>

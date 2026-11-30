@@ -5,7 +5,7 @@ import { deflateSync } from 'node:zlib';
 const at = (hours) => new Date(Date.now() - hours * 3600000).toISOString();
 const person = (login, name) => ({ login, name, avatarUrl: null });
 const people = {
-  koen: person('koenvdb', 'Koen van der Borght'),
+  koen: person('devuser', 'Koen van der Borght'),
   sanne: person('sanne', 'Sanne de Vries'),
   tom: person('tompeeters', 'Tom Peeters'),
   ines: person('ines-m', 'Ines Moreau'),
@@ -574,7 +574,7 @@ const pr = (owner, repo, number, fields) => {
     repo,
     number,
     key,
-    account: 'koenvdb',
+    account: 'devuser',
     url: `https://github.com/${owner}/${repo}/pull/${number}`,
     isMine: false,
     isDraft: false,
@@ -712,7 +712,7 @@ const pullRequests = [
     additions: 210,
     deletions: 40,
     checks: checks(18),
-    approvedBy: ['koenvdb'],
+    approvedBy: ['devuser'],
     bucket: 'wait',
     reason: reason('You approved · waiting for a second review', 'ok', 'approved'),
   }),
@@ -826,7 +826,7 @@ pullRequests.push(
   pr('acme', 'payments', 91, {
     title: 'Bump the payment SDK to 7.2', author: focusPeople.dependabot, headRef: 'dependabot/npm_and_yarn/payment-sdk-7.2.0',
     createdAt: at(days(1)), updatedAt: at(6), additions: 12, deletions: 12, checks: checks(14),
-    reviewDecision: 'approved', approvedBy: ['koenvdb'], bucket: 'ready', reason: reason('Approved, all 14 checks passed.', 'ok', 'approved'),
+    reviewDecision: 'approved', approvedBy: ['devuser'], bucket: 'ready', reason: reason('Approved, all 14 checks passed.', 'ok', 'approved'),
   }),
   pr('acme', 'storefront', 366, {
     title: 'Size guide opens in a sheet', author: people.sanne, headRef: 'size-guide-sheet',
@@ -1157,8 +1157,8 @@ function focus() {
   for (const p of visible) counts[p.bucket] += 1;
   return {
     generatedAt: at(0), counts, pullRequests: visible, agentsWaiting,
-    accounts: [{ login: 'koenvdb', via: 'account', machine: null, ok: true, error: null, polledAt: at(0) }],
-    teams: { koenvdb: ['shop-team'] }, staleAfterDays: 7,
+    accounts: [{ login: 'devuser', via: 'account', machine: null, ok: true, error: null, polledAt: at(0) }],
+    teams: { devuser: ['shop-team'] }, staleAfterDays: 7,
   };
 }
 

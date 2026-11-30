@@ -116,7 +116,7 @@ describe('shareReads', () => {
 });
 
 describe('takeReads', () => {
-  const scope = { ado: { organization: 'Gomocha', project: 'FSP' }, hostIds: ['local'] };
+  const scope = { ado: { organization: 'Initech', project: 'Atlas' }, hostIds: ['local'] };
 
   it('starts at now the first time', async () => {
     const store = cursors();
@@ -141,7 +141,7 @@ describe('takeReads', () => {
     expect(await takeReads(link, store, scope, NOW)).toBe(4);
     expect(link.readsSince).toHaveBeenCalledWith('2026-10-27T15:00:00.000Z');
     expect(link.markRead).toHaveBeenCalledWith(
-      ['gh:borght-dev/borgdock#12', 'ado:gomocha/fsp:5', 't3:local:thread:th', 'ci:g'],
+      ['gh:borght-dev/borgdock#12', 'ado:initech/atlas:5', 't3:local:thread:th', 'ci:g'],
       '2026-10-27T15:29:00.000Z',
     );
     expect(store.values.get(RECEIVED_CURSOR)).toBe('2026-10-27T15:29:00.000Z');

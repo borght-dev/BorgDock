@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useQuickReviewStore } from '@/stores/quick-review-store';
 
 /**
- * Keys Quick Review listens for (plans/ui-overhaul-workbench.md, section 7
+ * Keys Quick Review listens for (docs/plans/ui-overhaul-workbench.md, section 7
  * and phase 4). Letters are matched case-insensitively.
  *
  * - On the card: `ArrowRight` approve (when enabled), `ArrowLeft` review

@@ -225,7 +225,7 @@ export function makeSettings(repos: RepoSettings[], ui?: Partial<AppSettings['ui
 
 // Curated repo fixtures
 export const repoBorgDock:   RepoSettings;       // borght-dev/BorgDock,  posix path
-export const repoFspHorizon: RepoSettings;       // gomocha/fsp-horizon,  windows path (C:\\Dev\\…)
+export const repoAtlasApi: RepoSettings;       // initech/atlas-api,  windows path (C:\\Dev\\…)
 export const repoLongName:   RepoSettings;       // very/long-organization-name-that-overflows
 export const repoNoBasePath: RepoSettings;       // worktreeBasePath = ''  (filtered out)
 export const repoDisabled:   RepoSettings;       // enabled = false

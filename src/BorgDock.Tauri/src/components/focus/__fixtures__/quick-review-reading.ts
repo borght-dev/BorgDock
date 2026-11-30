@@ -3,9 +3,9 @@ import { PLANBOARD_FILES } from './quick-review-v2';
 
 const code = (lines: string[]) => lines.join('\n');
 
-const TYPES = 'FSP/FSP.Portal/src/types/planboardFilters.ts';
-const HOOK = 'FSP/FSP.Portal/src/hooks/planboard/usePlanboardFilterLayout.ts';
-const WORKSPACE = 'FSP/FSP.Portal/src/components/planboard/AdvancedFiltersWorkspace.tsx';
+const TYPES = 'Atlas/Atlas.Portal/src/types/planboardFilters.ts';
+const HOOK = 'Atlas/Atlas.Portal/src/hooks/planboard/usePlanboardFilterLayout.ts';
+const WORKSPACE = 'Atlas/Atlas.Portal/src/components/planboard/AdvancedFiltersWorkspace.tsx';
 const TRANSLATIONS = 'Database/Translations/pending/ab60640-hidden-filter-fields.json';
 
 /** What the summary agent answers for the planboard PR (#4812). */
@@ -125,7 +125,7 @@ const ROUND_PER_SHIFT = [
  */
 export const NOISE_FILES: PullRequestFileChange[] = [
   {
-    filename: 'FSP/FSP.Api/Timesheets/BreakRounding.cs',
+    filename: 'Atlas/Atlas.Api/Timesheets/BreakRounding.cs',
     status: 'modified',
     sha: 'break-rounding',
     additions: 2,
@@ -134,9 +134,9 @@ export const NOISE_FILES: PullRequestFileChange[] = [
       '@@ -1,4 +1,5 @@',
       ' using System;',
       ' using System.Linq;',
-      '+using FSP.Api.Timesheets.Rounding;',
+      '+using Atlas.Api.Timesheets.Rounding;',
       ' ',
-      ' namespace FSP.Api.Timesheets;',
+      ' namespace Atlas.Api.Timesheets;',
       '@@ -18,5 +19,5 @@ public static class BreakRounding',
       '     public static int RoundBreakMinutes(IEnumerable<Shift> shifts, RoundingRule rule)',
       '     {',
@@ -152,14 +152,14 @@ export const NOISE_FILES: PullRequestFileChange[] = [
     ]),
   },
   {
-    filename: 'FSP/FSP.Api/Timesheets/Rounding/ShiftRounding.cs',
+    filename: 'Atlas/Atlas.Api/Timesheets/Rounding/ShiftRounding.cs',
     status: 'added',
     sha: 'shift-rounding',
     additions: 9,
     deletions: 0,
     patch: code([
       '@@ -0,0 +1,9 @@',
-      '+namespace FSP.Api.Timesheets.Rounding;',
+      '+namespace Atlas.Api.Timesheets.Rounding;',
       '+',
       '+public static class ShiftRounding',
       '+{',
@@ -168,7 +168,7 @@ export const NOISE_FILES: PullRequestFileChange[] = [
     ]),
   },
   {
-    filename: 'FSP/FSP.Api/Timesheets/TimesheetService.cs',
+    filename: 'Atlas/Atlas.Api/Timesheets/TimesheetService.cs',
     status: 'modified',
     sha: 'timesheet-service',
     additions: 8,
@@ -194,16 +194,16 @@ export const NOISE_FILES: PullRequestFileChange[] = [
     ]),
   },
   {
-    filename: 'FSP/FSP.Api/Program.cs',
+    filename: 'Atlas/Atlas.Api/Program.cs',
     status: 'modified',
     sha: 'program',
     additions: 1,
     deletions: 0,
     patch: code([
       '@@ -3,3 +3,4 @@',
-      ' using FSP.Api.Planboard;',
-      ' using FSP.Api.Timesheets;',
-      '+using FSP.Api.Timesheets.Rounding;',
+      ' using Atlas.Api.Planboard;',
+      ' using Atlas.Api.Timesheets;',
+      '+using Atlas.Api.Timesheets.Rounding;',
       ' ',
     ]),
   },

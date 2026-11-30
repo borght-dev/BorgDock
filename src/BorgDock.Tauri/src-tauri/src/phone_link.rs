@@ -734,7 +734,7 @@ mod tests {
 
     #[test]
     fn starting_a_link_posts_the_device_name_with_the_intent_header() {
-        let request = start_request("https://mini.example/borgdock", "KVDBORGHT")
+        let request = start_request("https://mini.example/borgdock", "WORK-LAPTOP")
             .build()
             .unwrap();
         assert_eq!(request.method(), Method::POST);
@@ -744,7 +744,7 @@ mod tests {
         );
         assert_eq!(request.headers()["x-dispatch-intent"], "1");
         assert!(request.headers().get("authorization").is_none());
-        assert_eq!(body_of(&request), json!({ "deviceName": "KVDBORGHT" }));
+        assert_eq!(body_of(&request), json!({ "deviceName": "WORK-LAPTOP" }));
     }
 
     #[test]

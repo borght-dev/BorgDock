@@ -74,7 +74,7 @@ function rows(focus: PullRequestWithChecks): PullRequestWithChecks[] {
     {
       number: 4790,
       title: 'Work orders: bulk reassign from the list view',
-      repo: 'Gomocha-FLOW/FSP',
+      repo: 'initech-labs/Atlas',
       checks: { total: 18 },
       reviewStatus: 'approved',
     },
@@ -84,7 +84,7 @@ function rows(focus: PullRequestWithChecks): PullRequestWithChecks[] {
     {
       number: 4774,
       title: 'Mobile: offline queue retries with backoff',
-      repo: 'Gomocha-FLOW/FSP',
+      repo: 'initech-labs/Atlas',
       author: 'tsmit',
       isDraft: true,
       checks: { total: 12 },

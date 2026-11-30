@@ -482,7 +482,7 @@ describe('Focus board keys', () => {
       expect(selected()).toBe(target);
       press('m');
       expect(queueMerge).toHaveBeenCalledTimes(1);
-      expect(queueMerge).toHaveBeenCalledWith('Gomocha-FSP', 'fsp-horizon', target);
+      expect(queueMerge).toHaveBeenCalledWith('initech', 'atlas-api', target);
     } finally {
       delete (window as unknown as Record<string, unknown>).__borgdockQueueMerge;
     }
@@ -505,7 +505,7 @@ describe('Focus board keys', () => {
       expect(row.dataset.prNumber).toBe('3655');
       press('m');
       expect(queueMerge).toHaveBeenCalledTimes(1);
-      expect(queueMerge).toHaveBeenCalledWith('Gomocha-FSP', 'fsp-horizon', 3655);
+      expect(queueMerge).toHaveBeenCalledWith('initech', 'atlas-api', 3655);
     } finally {
       delete (window as unknown as Record<string, unknown>).__borgdockQueueMerge;
     }

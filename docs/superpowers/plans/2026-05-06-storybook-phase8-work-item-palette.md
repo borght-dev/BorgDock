@@ -28,7 +28,7 @@
 - [ ] **Step 1: Check branch + tree**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette
+cd /Users/dev/projects/borgdock-storybook-work-item-palette
 git status && git rev-parse --abbrev-ref HEAD
 ```
 Expected: `storybook-phase8-work-item-palette`, clean tree.
@@ -36,7 +36,7 @@ Expected: `storybook-phase8-work-item-palette`, clean tree.
 - [ ] **Step 2: Verify branch HEAD = origin/master**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette
+cd /Users/dev/projects/borgdock-storybook-work-item-palette
 git rev-parse HEAD && git rev-parse origin/master
 ```
 Expected: identical SHAs.
@@ -44,7 +44,7 @@ Expected: identical SHAs.
 - [ ] **Step 3: Verify npm install ran**
 
 ```bash
-ls /Users/koenvdb/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri/node_modules/.bin/storybook
+ls /Users/dev/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri/node_modules/.bin/storybook
 ```
 Expected: file exists.
 
@@ -122,14 +122,14 @@ Inside `reset()`, after the existing Phase-6 resets, add:
 - [ ] **Step 2: Verify tsc clean**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && npx tsc --noEmit
+cd /Users/dev/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && npx tsc --noEmit
 ```
 Expected: no errors.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette && git add src/BorgDock.Tauri/.storybook/mocks/control.ts
+cd /Users/dev/projects/borgdock-storybook-work-item-palette && git add src/BorgDock.Tauri/.storybook/mocks/control.ts
 git commit -m "$(cat <<'EOF'
 storybook: extend control surface for phase 8 (work-item palette)
 
@@ -182,14 +182,14 @@ with:
 - [ ] **Step 2: Verify tsc clean**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && npx tsc --noEmit
+cd /Users/dev/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && npx tsc --noEmit
 ```
 Expected: no errors.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette && git add src/BorgDock.Tauri/.storybook/mocks/tauri-api-window.ts
+cd /Users/dev/projects/borgdock-storybook-work-item-palette && git add src/BorgDock.Tauri/.storybook/mocks/tauri-api-window.ts
 git commit -m "$(cat <<'EOF'
 storybook: add startDragging to window mock (phase 8 prep)
 
@@ -302,14 +302,14 @@ export class WebviewWindow {
 - [ ] **Step 2: Verify tsc clean**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && npx tsc --noEmit
+cd /Users/dev/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && npx tsc --noEmit
 ```
 Expected: no errors.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette && git add src/BorgDock.Tauri/.storybook/mocks/tauri-api-webviewWindow.ts
+cd /Users/dev/projects/borgdock-storybook-work-item-palette && git add src/BorgDock.Tauri/.storybook/mocks/tauri-api-webviewWindow.ts
 git commit -m "$(cat <<'EOF'
 storybook: add WebviewWindow class to webviewWindow mock (phase 8 prep)
 
@@ -445,14 +445,14 @@ export async function getCurrentUserDisplayName(): Promise<string | null> {
 - [ ] **Step 2: Verify tsc clean**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && npx tsc --noEmit
+cd /Users/dev/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && npx tsc --noEmit
 ```
 Expected: no errors.
 
 - [ ] **Step 3: Verify Phase 6 detail stories don't depend on the changed functions**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && \
+cd /Users/dev/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && \
   grep -n "getWorkItems\|getAssignedToMe\|searchWorkItemsByIdPrefix\|searchWorkItemsByText" \
   src/components/work-items/__fixtures__/work-item-data.ts \
   src/components/work-items/WorkItemDetailApp.stories.tsx 2>/dev/null
@@ -462,7 +462,7 @@ Expected: no matches (confirming no Phase 6 regression).
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette && git add src/BorgDock.Tauri/.storybook/mocks/services-ado-workitems.ts
+cd /Users/dev/projects/borgdock-storybook-work-item-palette && git add src/BorgDock.Tauri/.storybook/mocks/services-ado-workitems.ts
 git commit -m "$(cat <<'EOF'
 storybook: replace workitems palette stubs with scenario-driven impls
 
@@ -773,14 +773,14 @@ export function searchRejectScenario(): WorkItemPaletteScenario {
 - [ ] **Step 2: Verify tsc clean**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && npx tsc --noEmit
+cd /Users/dev/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && npx tsc --noEmit
 ```
 Expected: no errors. If `AppSettings` shape rejects any field, adjust the cast — the harness only relies on `azureDevOps.*` and `ui.theme`.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette && git add src/BorgDock.Tauri/src/components/work-item-palette/__fixtures__/work-item-palette-data.ts
+cd /Users/dev/projects/borgdock-storybook-work-item-palette && git add src/BorgDock.Tauri/src/components/work-item-palette/__fixtures__/work-item-palette-data.ts
 git commit -m "$(cat <<'EOF'
 storybook: add work-item-palette fixtures + scenario presets
 
@@ -916,18 +916,18 @@ export const BrowsePartialSections: Story = story({
 - [ ] **Step 2: Verify Storybook compiles + 4 stories visible**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && npx tsc --noEmit
+cd /Users/dev/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && npx tsc --noEmit
 ```
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && grep -c "^export const " src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && grep -c "^export const " src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
 ```
 Expected: `4`.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette && git add src/BorgDock.Tauri/src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-work-item-palette && git add src/BorgDock.Tauri/src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: workitem-palette scaffold + browse-state axis stories (4)
 
@@ -984,14 +984,14 @@ export const DedupAcrossSections: Story = story({
 - [ ] **Step 2: Verify story count**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && grep -c "^export const " src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && grep -c "^export const " src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
 ```
 Expected: `8`.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette && git add src/BorgDock.Tauri/src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-work-item-palette && git add src/BorgDock.Tauri/src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: workitem-palette section-shape axis stories (4)
 
@@ -1125,14 +1125,14 @@ export const SearchOneResult: Story = story(
 - [ ] **Step 2: Verify story count**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && grep -c "^export const " src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && grep -c "^export const " src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
 ```
 Expected: `13`.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette && git add src/BorgDock.Tauri/src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-work-item-palette && git add src/BorgDock.Tauri/src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: workitem-palette search-state axis stories (5)
 
@@ -1225,14 +1225,14 @@ export const SearchByTextAssignee: Story = story(
 - [ ] **Step 2: Verify story count**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && grep -c "^export const " src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && grep -c "^export const " src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
 ```
 Expected: `16`.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette && git add src/BorgDock.Tauri/src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-work-item-palette && git add src/BorgDock.Tauri/src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: workitem-palette search-content axis stories (3)
 
@@ -1307,14 +1307,14 @@ export const AdoNotConfigured: Story = story(
 - [ ] **Step 2: Verify story count**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && grep -c "^export const " src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && grep -c "^export const " src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
 ```
 Expected: `18`.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette && git add src/BorgDock.Tauri/src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-work-item-palette && git add src/BorgDock.Tauri/src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: workitem-palette search-failure axis stories (2)
 
@@ -1441,14 +1441,14 @@ export const DragHandleStartsDrag: Story = story(
 - [ ] **Step 2: Verify story count**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && grep -c "^export const " src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && grep -c "^export const " src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
 ```
 Expected: `22`.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette && git add src/BorgDock.Tauri/src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-work-item-palette && git add src/BorgDock.Tauri/src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: workitem-palette interaction axis stories (4)
 
@@ -1517,14 +1517,14 @@ export const PaletteShownEventResetsState: Story = story(
 - [ ] **Step 2: Verify final story count**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && grep -c "^export const " src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && grep -c "^export const " src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
 ```
 Expected: `24`.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette && git add src/BorgDock.Tauri/src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-work-item-palette && git add src/BorgDock.Tauri/src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: workitem-palette lifecycle axis stories (2)
 
@@ -1548,28 +1548,28 @@ EOF
 - [ ] **Step 1: Run the full lint + tsc + build-storybook + vitest sweep**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri
 npx tsc --noEmit
 ```
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && npm run lint
+cd /Users/dev/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && npm run lint
 ```
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && npm run test
+cd /Users/dev/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && npm run test
 ```
 Each command must exit 0. Use `timeout: 600000` on the npm calls.
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && npm run build-storybook
+cd /Users/dev/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri && npm run build-storybook
 ```
 Must exit 0. Use `timeout: 600000`.
 
 - [ ] **Step 2: Production-code byte-identical assertion**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette
+cd /Users/dev/projects/borgdock-storybook-work-item-palette
 git diff origin/master...HEAD -- \
   src/BorgDock.Tauri/src/components/work-item-palette \
   src/BorgDock.Tauri/src/hooks/useWorkItemPaletteSearch.ts \
@@ -1583,7 +1583,7 @@ Output MUST be empty.
 - [ ] **Step 3: Final story-count assertion**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri/src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/borgdock-storybook-work-item-palette/src/BorgDock.Tauri/src/components/work-item-palette/WorkItemPaletteApp.stories.tsx
 ```
 Expected: `24`.
 
@@ -1600,7 +1600,7 @@ Delete the "Work Item Palette" row from the Pending table.
 - [ ] **Step 5: Commit the roadmap update**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette && git add docs/superpowers/specs/storybook-roadmap.md
+cd /Users/dev/projects/borgdock-storybook-work-item-palette && git add docs/superpowers/specs/storybook-roadmap.md
 git commit -m "$(cat <<'EOF'
 roadmap: mark work-item-palette done (phase 8)
 
@@ -1631,7 +1631,7 @@ Verify `Active account: true` next to `borght-dev`.
 - [ ] **Step 2: Push the branch**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-work-item-palette && git push -u origin storybook-phase8-work-item-palette
+cd /Users/dev/projects/borgdock-storybook-work-item-palette && git push -u origin storybook-phase8-work-item-palette
 ```
 
 - [ ] **Step 3: Open the PR**
@@ -1665,10 +1665,10 @@ EOF
 - [ ] **Step 4: Switch gh back to enterprise account**
 
 ```bash
-gh auth switch --user KvanderBorght_gomocha
+gh auth switch --user your-work-account
 gh auth status
 ```
-Verify `KvanderBorght_gomocha` is active again.
+Verify `your-work-account` is active again.
 
 - [ ] **Step 5: Watch CI**
 

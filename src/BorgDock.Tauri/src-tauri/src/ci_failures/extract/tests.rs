@@ -367,11 +367,11 @@ mod merging_and_caps {
     fn clips_lines_excerpts_and_frames() {
         let long = "x".repeat(MAX_LINE_CHARS * 2);
         let mut lines = vec![
-            format!("  Failed Fsp.Tests.Long{long}"),
+            format!("  Failed Atlas.Tests.Long{long}"),
             format!("Assert.Equal() Failure: {long}"),
         ];
         lines.extend(
-            (0..8).map(|frame| format!("at Fsp.Frames.F{frame}() in /src/F.cs:line {frame}")),
+            (0..8).map(|frame| format!("at Atlas.Frames.F{frame}() in /src/F.cs:line {frame}")),
         );
         let signals = signals(&lines.join("\n"));
         let signal = &signals[0];

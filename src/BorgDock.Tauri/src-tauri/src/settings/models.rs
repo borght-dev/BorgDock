@@ -371,7 +371,8 @@ pub struct ActivityNotificationSettings {
 #[cfg_attr(test, derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct PhoneLinkSettings {
-    #[serde(default = "default_phone_server")]
+    /// Empty until the user enters the address of their own BorgDock server.
+    #[serde(default)]
     pub server_url: String,
     /// Tell the server how long I have been idle, so the phone stays quiet while I'm at my desk.
     #[serde(default = "default_true")]
@@ -381,16 +382,10 @@ pub struct PhoneLinkSettings {
     pub share_reads: bool,
 }
 
-pub const DEFAULT_PHONE_SERVER: &str = "https://gomocha-mac-mini-nl.tail5e171a.ts.net/borgdock";
-
-fn default_phone_server() -> String {
-    DEFAULT_PHONE_SERVER.to_string()
-}
-
 impl Default for PhoneLinkSettings {
     fn default() -> Self {
         Self {
-            server_url: default_phone_server(),
+            server_url: String::new(),
             share_desk: true,
             share_reads: true,
         }
@@ -909,16 +904,16 @@ mod redesign_field_tests {
         s.ui.stale_after_days = Some(10);
         s.notifications.channels.sound = false;
         s.remote_worktree_repos.push(RemoteWorktreeRepoSettings {
-            id: "mac-fsp".to_string(),
+            id: "mac-atlas".to_string(),
             label: "Mac mini".to_string(),
-            owner: "Gomocha-FSP".to_string(),
-            name: "fsp-horizon".to_string(),
+            owner: "initech".to_string(),
+            name: "atlas-api".to_string(),
             ssh_target: "koen@example.test".to_string(),
-            identity_file: "C:/Users/koen/.ssh/id_ed25519".to_string(),
-            base_path: "/Users/koen/Dev/fsp-horizon".to_string(),
+            identity_file: "C:/Users/dev/.ssh/id_ed25519".to_string(),
+            base_path: "/Users/dev/Dev/atlas-api".to_string(),
             enabled: true,
             favorite_worktree_paths: vec![
-                "/Users/koen/Dev/fsp-horizon/.worktrees/feature-a".to_string()
+                "/Users/dev/Dev/atlas-api/.worktrees/feature-a".to_string()
             ],
         });
         let json = serde_json::to_string(&s).unwrap();
@@ -962,7 +957,7 @@ mod redesign_field_tests {
     #[test]
     fn remote_repo_without_favorites_defaults_to_empty() {
         let remote: RemoteWorktreeRepoSettings = serde_json::from_str(
-            r#"{"id":"mac-fsp","sshTarget":"koen@example.test","basePath":"/repo"}"#,
+            r#"{"id":"mac-atlas","sshTarget":"koen@example.test","basePath":"/repo"}"#,
         )
         .unwrap();
 

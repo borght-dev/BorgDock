@@ -41,7 +41,7 @@ function SectionBody({ section }: { section: ActiveSection }) {
 
 /**
  * SectionView — the list view of the main window: renders the active
- * section and crossfades when it changes (plans/ui-overhaul-workbench.md,
+ * section and crossfades when it changes (docs/plans/ui-overhaul-workbench.md,
  * section 4). The outgoing section fades out over `--motion-exit`; the
  * incoming one fades and rises 6 px over `--motion-base`, starting halfway
  * through that fade so the two never blur into each other. Each section

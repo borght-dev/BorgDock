@@ -3,7 +3,7 @@ import { getInvokeLog } from './helpers/mock-tauri';
 import { bootApp, seedMainWindow } from './helpers/test-utils';
 
 /**
- * Full-screen PR detail inside the main window (plans/ui-overhaul-workbench.md,
+ * Full-screen PR detail inside the main window (docs/plans/ui-overhaul-workbench.md,
  * phase 3): a row click pushes the detail view (header
  * with the PR's title, readiness sentence, action bar, tabs), Back and Esc
  * return to the list at the same scroll position with the row still

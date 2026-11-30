@@ -42,7 +42,7 @@ Run from `~/projects/borgdock-streamline-03`:
 
 ```bash
 pwd
-# Expected: /Users/koenvdb/projects/borgdock-streamline-03
+# Expected: /Users/dev/projects/borgdock-streamline-03
 
 git branch --show-current
 # Expected: feat/streamline-03-pr-surfaces
@@ -230,8 +230,8 @@ import { PRCard, type PRCardData } from '../PRCard';
 const basePr: PRCardData = {
   number: 715,
   title: 'AB#54258 Portal. Quote: resolve list price on add',
-  repoOwner: 'Gomocha-FSP',
-  repoName: 'FSP',
+  repoOwner: 'initech',
+  repoName: 'Atlas',
   authorLogin: 'sschmidt',
   isMine: false,
   status: 'yellow',
@@ -247,7 +247,7 @@ describe('PRCard', () => {
   it('renders title, repo, and #number in compact density', () => {
     render(<PRCard pr={basePr} density="compact" />);
     expect(screen.getByText(basePr.title)).toBeInTheDocument();
-    expect(screen.getByText(/Gomocha-FSP\/FSP/)).toBeInTheDocument();
+    expect(screen.getByText(/initech\/Atlas/)).toBeInTheDocument();
     expect(screen.getByText('#715')).toBeInTheDocument();
   });
 
@@ -1110,8 +1110,8 @@ import type { FlyoutPr } from '../FlyoutGlance';
 const sample: FlyoutPr = {
   number: 715,
   title: 'AB#54258 list price on add',
-  repoOwner: 'Gomocha-FSP',
-  repoName: 'FSP',
+  repoOwner: 'initech',
+  repoName: 'Atlas',
   authorLogin: 'sschmidt',
   authorAvatarUrl: '',
   overallStatus: 'yellow',
@@ -1246,8 +1246,8 @@ const data: FlyoutData = {
     {
       number: 715,
       title: 'AB#54258 list price on add',
-      repoOwner: 'Gomocha-FSP',
-      repoName: 'FSP',
+      repoOwner: 'initech',
+      repoName: 'Atlas',
       authorLogin: 'sschmidt',
       authorAvatarUrl: '',
       overallStatus: 'yellow',
@@ -1263,8 +1263,8 @@ const data: FlyoutData = {
     {
       number: 714,
       title: 'AB#54252 quote grid refresh',
-      repoOwner: 'Gomocha-FSP',
-      repoName: 'FSP',
+      repoOwner: 'initech',
+      repoName: 'Atlas',
       authorLogin: 'sschmidt',
       authorAvatarUrl: '',
       overallStatus: 'red',
@@ -1917,12 +1917,12 @@ git commit -m "docs(spec): mark PR #3 as in review"
 
 ## Task 11 — Open the PR
 
-The user's `gh` is on the enterprise account by default (`KvanderBorght_gomocha`). Switch to `borght-dev` for the personal repo, open the PR, then switch back. CLAUDE.md `# GITHUB CLI ACCOUNTS` documents the rule.
+The user's `gh` is on the enterprise account by default (`your-work-account`). Switch to `borght-dev` for the personal repo, open the PR, then switch back. CLAUDE.md `# GITHUB CLI ACCOUNTS` documents the rule.
 
 - [ ] **Step 11.1: Push the branch**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-streamline-03
+cd /Users/dev/projects/borgdock-streamline-03
 git push -u origin feat/streamline-03-pr-surfaces
 ```
 
@@ -1965,7 +1965,7 @@ Stacks on PR #2 (`feat/streamline-02-chrome`).
 EOF
 )"
 
-gh auth switch --user KvanderBorght_gomocha
+gh auth switch --user your-work-account
 ```
 
 Expected: PR URL printed by `gh pr create`. Capture it for the user.
@@ -1974,7 +1974,7 @@ Expected: PR URL printed by `gh pr create`. Capture it for the user.
 
 ```bash
 gh auth status
-# Expected: Active account: KvanderBorght_gomocha (the enterprise default)
+# Expected: Active account: your-work-account (the enterprise default)
 ```
 
 Confirm the active account is back on the enterprise default. If it's still `borght-dev`, switch back manually.

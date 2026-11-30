@@ -38,7 +38,7 @@ A new default view, **States**, next to List and Board.
   repository's skills describe.
 - **Sync with agent** on every section that has items, **Fix out of sync (N)** and **Sync all
   (N)** in the header. Each starts **one T3 thread** that works through the chosen items one by
-  one, following the repository's own ADO skills (for FSP-Horizon: `ado-update-for-qa`,
+  one, following the repository's own ADO skills (for Atlas-API: `ado-update-for-qa`,
   `ado-dev-in-progress`, the post-merge rules of `/ado-fix`). BorgDock does not write Developer
   Notes itself: in most cases they need a rewrite that only an agent can do.
 - **Schedule**: Sync all (every item) can repeat on chosen weekdays at a time of day. It runs while
@@ -139,7 +139,7 @@ to a state the item is already past. It holds while the item's agent runs too.
 
 ## Out of scope
 
-- Items in another ADO project (BorgDock reads one project; 59685 lives in Gomocha Operations).
+- Items in another ADO project (BorgDock reads one project; 59685 lives in Initech Operations).
 - Reading contradictions out of Developer Notes (for example "fleet NO-GO" while in Code Review).
   The latest-message line shows the text; judging it is the agent's job.
 - Merging from Dispatch.

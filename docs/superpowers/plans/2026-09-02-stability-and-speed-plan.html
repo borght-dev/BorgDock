@@ -108,7 +108,7 @@ Fixing these is roughly eight PR-sized changes, ordered below so the crash/hang 
     <td>Rework scorer + explain the badge; author name + "by author" grouping + compact density toggle; wire sort.</td>
     <td><span class="tag p1">PR8</span></td></tr>
 <tr><td>Personal repo fails under enterprise token</td>
-    <td>One token for all repos (<code>gh auth token</code>, active account only). Your enterprise login is an EMU-style account and cannot be added to <code>borght-dev/BorgDock</code>; the personal account cannot see <code>Gomocha-FSP</code>. <code>gh</code> already holds both logins and <code>gh auth token --user &lt;login&gt;</code> returns each one (verified).</td>
+    <td>One token for all repos (<code>gh auth token</code>, active account only). Your enterprise login is an EMU-style account and cannot be added to <code>borght-dev/BorgDock</code>; the personal account cannot see <code>initech</code>. <code>gh</code> already holds both logins and <code>gh auth token --user &lt;login&gt;</code> returns each one (verified).</td>
     <td>Per-repo GitHub account; one client per account; rate limit per account. Today: fix the owner string, and it will still 404 until PR9.</td>
     <td><span class="tag p1">PR9</span></td></tr>
 <tr><td>Claude API section outdated</td>
@@ -142,7 +142,7 @@ Fixing these is roughly eight PR-sized changes, ordered below so the crash/hang 
     <td>A previous BorgDock process was still alive during the new launch. The single-instance plugin's callback is empty, so the second instance ran anyway. This is what a "hang then relaunch" looks like from the outside.</td></tr>
 <tr><td><code>persist_window_geometry[main]: clamping saved size 535x649 up to min 1200x720</code> (three separate days)</td>
     <td>The main window is genuinely at wizard size (520×640 + frame) in normal sessions, and that size gets persisted. Confirms section D.</td></tr>
-<tr><td><code>agent_overview: synced OTel env into D:\FSP-Horizon\.worktrees\worktree3\.claude\settings.json</code> on every start; <code>window_ready[agent-overview]</code> at boot</td>
+<tr><td><code>agent_overview: synced OTel env into D:\Atlas-API\.worktrees\worktree3\.claude\settings.json</code> on every start; <code>window_ready[agent-overview]</code> at boot</td>
     <td>Agent Overview writes into a work repo and opens its window at each launch, for a feature you do not use.</td></tr>
 <tr><td>Panic log (2026-05-05): <code>null pointer dereference</code> in <code>wry-0.54.4 webview2/mod.rs:1251 parent_subclass_proc</code>, thread=main, inside <code>WM_SIZE</code> handling</td>
     <td>A WebView2 controller pointer was used after the webview was destroyed while the parent HWND still received messages. Lock is now wry 0.55.1; the code path still exists. Related to creating and destroying pop-out windows.</td></tr>
@@ -256,7 +256,7 @@ useEffect(() =&gt; { if (needsSetup) invoke('show_setup_wizard'); }, [needsSetup
 <h2 id="f">F. Worktree overview: slow, unsorted, cold</h2>
 <h4>Why it is slow</h4>
 <ul>
-<li><code>useWorktreeMap</code> (main window) runs heavy <code>list_worktrees</code> every 30 s: 1 + 3N sequential git processes (<code>status</code>, <code>rev-list</code>, <code>rev-parse</code> per worktree) — measured 24.1 s for the 14 FSP-Horizon worktrees. It uses only path + branch, which the bare command returns in ~0.2 s. <code>git status</code> without <code>--no-optional-locks</code> also writes the index in every worktree each cycle.</li>
+<li><code>useWorktreeMap</code> (main window) runs heavy <code>list_worktrees</code> every 30 s: 1 + 3N sequential git processes (<code>status</code>, <code>rev-list</code>, <code>rev-parse</code> per worktree) — measured 24.1 s for the 14 Atlas-API worktrees. It uses only path + branch, which the bare command returns in ~0.2 s. <code>git status</code> without <code>--no-optional-locks</code> also writes the index in every worktree each cycle.</li>
 <li>The palette stays invisible until <code>load_settings</code> (sync, main thread) → per-repo <code>list_worktrees_bare</code> → 50 ms timer → <code>window_ready</code> round-trip (<code>WorktreePaletteApp.tsx:264–336</code>). Then it auto-resizes after reveal (visible jump).</li>
 <li>First Ctrl+F7 builds a new WebView2 (~350–520 ms in the log) plus ~240 KB JS + 134 KB CSS.</li>
 <li>No cache anywhere; second opens only feel faster because stale rows are not cleared.</li>
@@ -298,8 +298,8 @@ useEffect(() =&gt; { if (needsSetup) invoke('show_setup_wizard'); }, [needsSetup
 </ol>
 
 <h2 id="h">H. Two GitHub accounts on one machine</h2>
-<p><strong>Situation.</strong> <code>gh auth status</code> on this laptop shows two logins on github.com: <code>KvanderBorght_gomocha</code> (active) and <code>borght-dev</code>. BorgDock's <code>gh_cli_token</code> (<code>src-tauri/src/auth/mod.rs:5</code>) runs plain <code>gh auth token</code>, which returns only the active account's token. <code>borght-dev/BorgDock</code> is public, but the enterprise token still cannot resolve it through GraphQL because the enterprise account lives in a managed enterprise (EMU-style login with the <code>_gomocha</code> suffix), which is walled off from repos outside the enterprise. Adding the enterprise login as a collaborator on your personal repo is therefore not possible, and the personal token cannot see <code>Gomocha-FSP</code>.</p>
-<p><strong>Can it be solved on the machine alone?</strong> Only partially. Switching the active gh account fixes one repo and breaks the other. What <em>does</em> work locally, verified today, is <code>gh auth token --user borght-dev</code> and <code>gh auth token --user KvanderBorght_gomocha</code>: both return a 40-character token without switching the active account. BorgDock just needs to ask for the right one per repo.</p>
+<p><strong>Situation.</strong> <code>gh auth status</code> on this laptop shows two logins on github.com: <code>your-work-account</code> (active) and <code>borght-dev</code>. BorgDock's <code>gh_cli_token</code> (<code>src-tauri/src/auth/mod.rs:5</code>) runs plain <code>gh auth token</code>, which returns only the active account's token. <code>borght-dev/BorgDock</code> is public, but the enterprise token still cannot resolve it through GraphQL because the enterprise account lives in a managed enterprise (EMU-style login with the <code>_initech</code> suffix), which is walled off from repos outside the enterprise. Adding the enterprise login as a collaborator on your personal repo is therefore not possible, and the personal token cannot see <code>initech</code>.</p>
+<p><strong>Can it be solved on the machine alone?</strong> Only partially. Switching the active gh account fixes one repo and breaks the other. What <em>does</em> work locally, verified today, is <code>gh auth token --user borght-dev</code> and <code>gh auth token --user your-work-account</code>: both return a 40-character token without switching the active account. BorgDock just needs to ask for the right one per repo.</p>
 <h4>Design</h4>
 <ul>
 <li><code>RepoSettings</code> (<code>src/types/settings.ts:15</code>) gets <code>githubAccount?: string</code> (a login). Empty means "active gh account" for backwards compatibility.</li>
@@ -354,7 +354,7 @@ thread.turn.start   { type, commandId, threadId, message: { messageId, role: "us
                       modelSelection?, titleSeed?, runtimeMode, interactionMode, createdAt }
 RPC only:           git.preparePullRequestThread { cwd, reference, mode: "local"|"worktree", threadId? }
                     → { pullRequest, branch, worktreePath }</code></pre>
-<p>Provider instances configured in your T3 settings: <code>codex</code>, <code>claudeAgent</code> ("Claude Gomocha"), <code>claudeAgent_outlook</code> (personal Claude home). Your T3 projects already include <code>E:\BorgDock\src\BorgDock.Tauri</code> and several <code>D:\FSP-Horizon\.worktrees\worktreeN</code> folders. The local database <code>~/.t3/userdata/state.sqlite</code> has <code>projection_threads</code> with <code>project_id, title, branch, worktree_path, model_selection_json, linked_pull_request_json, pending_approval_count, pending_user_input_count, settled_at, unsettled_at</code>, and <code>projection_projects</code> with <code>workspace_root</code>. Reading it in <code>mode=ro</code> while T3 runs is safe (WAL).</p>
+<p>Provider instances configured in your T3 settings: <code>codex</code>, <code>claudeAgent</code> ("Claude Initech"), <code>claudeAgent_outlook</code> (personal Claude home). Your T3 projects already include <code>E:\BorgDock\src\BorgDock.Tauri</code> and several <code>D:\Atlas-API\.worktrees\worktreeN</code> folders. The local database <code>~/.t3/userdata/state.sqlite</code> has <code>projection_threads</code> with <code>project_id, title, branch, worktree_path, model_selection_json, linked_pull_request_json, pending_approval_count, pending_user_input_count, settled_at, unsettled_at</code>, and <code>projection_projects</code> with <code>workspace_root</code>. Reading it in <code>mode=ro</code> while T3 runs is safe (WAL).</p>
 
 <h4>Integration design, three tiers</h4>
 <ol>
@@ -494,7 +494,7 @@ RPC only:           git.preparePullRequestThread { cwd, reference, mode: "local"
 
 <h2 id="today">4. Things you can change today without code</h2>
 <ol>
-<li><strong>Fix repo #1</strong> in Settings → GitHub: owner must be <code>borght-dev</code>, not <code>git@github-borghtdev:borght-dev</code>. Until PR9 lands it will still fail with 404 under the enterprise token, so the honest short-term choice is to <em>disable</em> that repo: one fewer failed request and two fewer error lines per minute. Do not switch the active gh account; that would break fsp-horizon instead.</li>
+<li><strong>Fix repo #1</strong> in Settings → GitHub: owner must be <code>borght-dev</code>, not <code>git@github-borghtdev:borght-dev</code>. Until PR9 lands it will still fail with 404 under the enterprise token, so the honest short-term choice is to <em>disable</em> that repo: one fewer failed request and two fewer error lines per minute. Do not switch the active gh account; that would break atlas-api instead.</li>
 <li><strong>Settings → Agent Overview:</strong> turn off "Enabled" and "Open on startup". Removes a window, a port bind, repo writes and the transcript loop immediately.</li>
 <li><strong>Re-auth Azure DevOps</strong> (<code>az login</code>) to stop the HTML-instead-of-JSON polling errors.</li>
 <li>If the app appears hung, check Task Manager for a leftover <code>borgdock.exe</code> before relaunching; until PR1 lands, the second instance will not replace it.</li>
@@ -509,7 +509,7 @@ RPC only:           git.preparePullRequestThread { cwd, reference, mode: "local"
 <tr><td>PR overview default view</td><td>Group by Author, Compact density, sorted by Updated, with the author strip on top. Repo grouping stays available; with one active repo it adds nothing.</td></tr>
 <tr><td>Focus semantics</td><td>"Things that need <em>me</em> to act": failing mine, changes requested on mine, waiting on my review (incl. team requests), comments on mine I have not answered, my PRs unreviewed &gt; 8 h. Show the rest of the 22 in PRs, not Focus, but say so in the header.</td></tr>
 <tr><td>Poll cadence when hidden</td><td>Every 4th cycle while main is hidden and the flyout is closed; immediate poll on reveal.</td></tr>
-<tr><td>Which account per repo</td><td><code>borght-dev</code> for BorgDock, <code>KvanderBorght_gomocha</code> for fsp-horizon, chosen per repo in settings. Default for new repos: "Detect".</td></tr>
+<tr><td>Which account per repo</td><td><code>borght-dev</code> for BorgDock, <code>your-work-account</code> for atlas-api, chosen per repo in settings. Default for new repos: "Detect".</td></tr>
 <tr><td>Summary provider and model</td><td>Claude via <code>claude -p</code> with alias <code>sonnet</code> (cheap, fast, always current). Codex selectable. No API key anywhere.</td></tr>
 <tr><td>Default interactive provider</td><td>T3 Code once PR12 lands; Claude Code in Windows Terminal until then. Codex available on the split-button.</td></tr>
 <tr><td>T3 runtime mode for BorgDock-created threads</td><td><code>auto-accept-edits</code> for Fix/Resolve, <code>approval-required</code> for Monitor. Model selection mirrors your T3 favourites (<code>claude-fable-5</code> on <code>claudeAgent</code>); configurable.</td></tr>

@@ -84,12 +84,12 @@ mod tests {
     #[test]
     fn strips_the_project_suffix_and_keeps_the_runner_path() {
         let signals = parse(&[
-            "/home/runner/work/fsp/fsp/src/Api/Orders.cs(42,10): error CS1002: ; expected [/home/runner/work/fsp/fsp/src/Api/Api.csproj::TargetFramework=net8.0]",
+            "/home/runner/work/atlas/atlas/src/Api/Orders.cs(42,10): error CS1002: ; expected [/home/runner/work/atlas/atlas/src/Api/Api.csproj::TargetFramework=net8.0]",
         ]);
         assert_eq!(signals.len(), 1);
         assert_eq!(
             signals[0].path.as_deref(),
-            Some("/home/runner/work/fsp/fsp/src/Api/Orders.cs")
+            Some("/home/runner/work/atlas/atlas/src/Api/Orders.cs")
         );
         assert_eq!(signals[0].message, "; expected");
     }
@@ -105,7 +105,7 @@ mod tests {
     #[test]
     fn reads_restore_errors_without_a_position() {
         let signals = parse(&[
-            "/home/runner/work/fsp/fsp/src/Api/Api.csproj : error NU1101: Unable to find package Acme.Widgets. No packages exist with this id in source(s): nuget.org [/home/runner/work/fsp/fsp/Fsp.sln]",
+            "/home/runner/work/atlas/atlas/src/Api/Api.csproj : error NU1101: Unable to find package Acme.Widgets. No packages exist with this id in source(s): nuget.org [/home/runner/work/atlas/atlas/Atlas.sln]",
         ]);
         assert_eq!(signals.len(), 1);
         assert_eq!(signals[0].code.as_deref(), Some("NU1101"));

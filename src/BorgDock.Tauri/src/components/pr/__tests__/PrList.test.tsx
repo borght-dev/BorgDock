@@ -267,7 +267,7 @@ describe('PrList', () => {
       'Your turn',
       'borght-dev/BorgDock',
       'borght-dev/site',
-      'Gomocha-FSP/fsp-horizon',
+      'initech/atlas-api',
       'Review load',
     ]);
     expect(document.querySelector(`[data-group-key="${YOUR_TURN_GROUP_KEY}"]`)).not.toBeNull();

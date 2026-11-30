@@ -1,5 +1,5 @@
 /**
- * Tool-window entrance (plans/ui-overhaul-workbench.md, phase 6): a tool
+ * Tool-window entrance (docs/plans/ui-overhaul-workbench.md, phase 6): a tool
  * window fades and scales in from 0.98 over `--motion-base` when it is
  * revealed. Most tool windows are built invisible and shown by the
  * `window_ready` command, so the entrance runs once that command resolves;

@@ -302,7 +302,7 @@ mod tests {
     #[test]
     fn kind_of_dynamic_labels_collapse() {
         assert_eq!(
-            kind_of("pr-detail-Gomocha-FSP-fsp-horizon-1571"),
+            kind_of("pr-detail-initech-atlas-api-1571"),
             "pr-detail"
         );
         assert_eq!(kind_of("workitem-detail-7777"), "workitem-detail");

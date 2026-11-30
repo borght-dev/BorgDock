@@ -16,7 +16,7 @@ export interface ProgressAction {
 
 /**
  * useProgressAction — the state behind a button that fills while its request
- * is in flight and then flips to a result label (plans/ui-overhaul-workbench.md,
+ * is in flight and then flips to a result label (docs/plans/ui-overhaul-workbench.md,
  * section 4: "Merge, Rerun, Fix"). `run` resolves `false` when it failed and
  * already told the user (the `services/pr-actions` functions toast through
  * their default error sink); a `run` that throws is toasted here under

@@ -3,7 +3,7 @@ import { SAMPLE_WORK_ITEMS } from './helpers/seed';
 import { bootApp, seedMainWindow } from './helpers/test-utils';
 
 /**
- * Work items (plans/ui-overhaul-workbench.md, phase 5): the rows render grouped by state, a row
+ * Work items (docs/plans/ui-overhaul-workbench.md, phase 5): the rows render grouped by state, a row
  * click pushes the full-screen work item view (header with Back, AB#id,
  * type, state line and title, then the tabs), Back returns to the list with
  * the row still selected, and J / K / Enter move and open.

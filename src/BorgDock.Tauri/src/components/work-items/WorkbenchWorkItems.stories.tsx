@@ -1,6 +1,6 @@
 // src/components/work-items/WorkbenchWorkItems.stories.tsx
 //
-// Work items (plans/ui-overhaul-workbench.md, phase 5): the row matrix (types, tracked, working, selected, compact) and
+// Work items (docs/plans/ui-overhaul-workbench.md, phase 5): the row matrix (types, tracked, working, selected, compact) and
 // the section with its head row, query picker and state groups. Rows open the
 // full-screen detail view in the app; here a click only selects.
 

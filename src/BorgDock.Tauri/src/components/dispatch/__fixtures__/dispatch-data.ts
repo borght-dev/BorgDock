@@ -238,7 +238,7 @@ function toItem(spec: ItemSpec, now: number): DispatchItem {
     assignedToMe: true,
     url: `https://dev.azure.com/acme/Shop/_workitems/edit/${spec.id}`,
     linkedPullRequests: (spec.linkedPullRequests ?? []).map((number) => ({
-      repositoryId: 'fsp-horizon',
+      repositoryId: 'atlas-api',
       number,
     })),
     parentId: null,
@@ -599,9 +599,9 @@ export const WIDE_CATALOGUE: T3Catalogue = {
       ],
     },
     {
-      instanceId: 'claudeGomocha',
+      instanceId: 'claudeInitech',
       driver: 'claudeAgent',
-      displayName: 'Gomocha',
+      displayName: 'Initech',
       models: [
         catalogueModel('opus', 'Opus', true),
         catalogueModel('sonnet', 'Sonnet'),

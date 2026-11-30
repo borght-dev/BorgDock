@@ -35,13 +35,13 @@ afterEach(() => {
 it('shows a meter per disk, coloured only when low, and offers cleanup for that host', () => {
   const clean = vi.spyOn(useDiskSpaceStore.getState(), 'clean').mockResolvedValue(undefined);
   renderHeader(LOCAL);
-  expect(screen.getByRole('heading', { name: 'kvdborght' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'work-laptop' })).toBeInTheDocument();
   expect(screen.getByText('this machine')).toBeInTheDocument();
   const disk = (drive: string) => screen.getByText(drive).closest('[data-severity]');
   expect(disk('C:')).toHaveAttribute('data-severity', '0');
   expect(disk('D:')).toHaveAttribute('data-severity', '1');
   expect(disk('D:')).toHaveTextContent('14 GiB free');
-  fireEvent.click(screen.getByRole('button', { name: 'Clean up disk on kvdborght' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Clean up disk on work-laptop' }));
   expect(clean).toHaveBeenCalledWith('local');
 });
 
@@ -92,6 +92,6 @@ it('keeps an open cleanup thread reachable after the disk recovers', () => {
     { cleanup: { threadId: 't1' } },
   );
   expect(
-    screen.getByRole('button', { name: 'Open cleanup thread on kvdborght' }),
+    screen.getByRole('button', { name: 'Open cleanup thread on work-laptop' }),
   ).toHaveTextContent('Open T3');
 });

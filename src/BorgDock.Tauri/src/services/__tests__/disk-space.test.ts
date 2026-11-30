@@ -99,7 +99,7 @@ describe('diskForPath', () => {
 
   it('matches a Windows drive letter whatever the case and slash style', () => {
     expect(diskForPath('e:\\dev\\borgdock', disks('C:', 'E:'))?.drive).toBe('E:');
-    expect(diskForPath('C:/Users/koen', disks('C:', 'E:'))?.drive).toBe('C:');
+    expect(diskForPath('C:/Users/dev', disks('C:', 'E:'))?.drive).toBe('C:');
     expect(diskForPath('D:/x', disks('C:', 'E:'))).toBeUndefined();
   });
 

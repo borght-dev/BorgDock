@@ -21,7 +21,7 @@
 - **Phase E — Dialog stories (Tasks 15–17):** 3 stories files.
 - **Phase F — Verification & PR (Tasks 18–21):** vitest, build-storybook, byte-identical assertion, roadmap + PR.
 
-Branch is `storybook-phase10-settings`. Worktree at `/Users/koenvdb/projects/borgdock-storybook-settings`. Spec + roadmap doc-fix already committed (HEAD has `7c2a8a18 storybook phase 10: spec for settings catalog` and `3c2538c1 docs: backfill phase 8/9 mock notes + done count in roadmap`).
+Branch is `storybook-phase10-settings`. Worktree at `/Users/dev/projects/borgdock-storybook-settings`. Spec + roadmap doc-fix already committed (HEAD has `7c2a8a18 storybook phase 10: spec for settings catalog` and `3c2538c1 docs: backfill phase 8/9 mock notes + done count in roadmap`).
 
 ---
 
@@ -32,7 +32,7 @@ Branch is `storybook-phase10-settings`. Worktree at `/Users/koenvdb/projects/bor
 - [ ] **Step 1: Confirm branch and base**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings
+cd /Users/dev/projects/borgdock-storybook-settings
 git rev-parse --abbrev-ref HEAD       # storybook-phase10-settings
 git fetch origin master
 ```
@@ -42,7 +42,7 @@ If the branch differs, abort and re-create the worktree per the spec's Constrain
 - [ ] **Step 2: Confirm `node_modules/` is populated (skip `npm install`)**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-storybook-settings/src/BorgDock.Tauri
 ls node_modules/storybook >/dev/null && ls node_modules/@storybook/react-vite >/dev/null && echo "ok"
 ```
 
@@ -51,7 +51,7 @@ Expected: `ok`. If missing, run `npm install` ONCE — set `timeout: 600000` on 
 - [ ] **Step 3: Smoke-test the existing test suite**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-storybook-settings/src/BorgDock.Tauri
 npm run test -- --run --reporter=basic 2>&1 | tail -5
 ```
 
@@ -117,7 +117,7 @@ Edit `src/BorgDock.Tauri/.storybook/main.ts`, locate the `config.resolve.alias` 
 - [ ] **Step 3: Type-check**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-storybook-settings/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -10
 ```
 
@@ -126,7 +126,7 @@ Expected: clean (no errors). `timeout: 600000`.
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings
+cd /Users/dev/projects/borgdock-storybook-settings
 git add src/BorgDock.Tauri/.storybook/mocks/tauri-plugin-autostart.ts src/BorgDock.Tauri/.storybook/main.ts
 git commit -m "storybook: add tauri-plugin-autostart mock + alias (phase 10 prep)"
 ```
@@ -255,20 +255,20 @@ export const configuredSettings: AppSettings = makeSettings({
       owner: 'borght-dev',
       name: 'BorgDock',
       enabled: true,
-      worktreeBasePath: '/Users/koenvdb/projects',
+      worktreeBasePath: '/Users/dev/projects',
       worktreeSubfolder: 'borgdock',
     },
     {
       owner: 'borght-dev',
-      name: 'fsp-horizon',
+      name: 'atlas-api',
       enabled: true,
-      worktreeBasePath: '/Users/koenvdb/projects',
-      worktreeSubfolder: 'fsp-horizon',
+      worktreeBasePath: '/Users/dev/projects',
+      worktreeSubfolder: 'atlas-api',
     },
   ],
   azureDevOps: {
-    organization: 'gomocha',
-    project: 'fsp',
+    organization: 'initech',
+    project: 'atlas',
     authMethod: 'azCli',
     authAutoDetected: true,
     pollIntervalSeconds: 120,
@@ -284,17 +284,17 @@ export const configuredSettings: AppSettings = makeSettings({
   sql: {
     connections: [
       {
-        name: 'fsp-prod (read-only)',
-        server: 'fsp-prod.database.windows.net',
+        name: 'atlas-prod (read-only)',
+        server: 'atlas-prod.database.windows.net',
         port: 1433,
-        database: 'fsp',
+        database: 'atlas',
         authentication: 'sql',
         username: 'reader',
         trustServerCertificate: false,
       },
     ],
-    lastUsedConnection: 'fsp-prod (read-only)',
-    defaultConnectionName: 'fsp-prod (read-only)',
+    lastUsedConnection: 'atlas-prod (read-only)',
+    defaultConnectionName: 'atlas-prod (read-only)',
     readOnlyByDefault: true,
     confirmDestructiveWithoutWhere: true,
   },
@@ -337,23 +337,23 @@ export function SectionFrame({ children }: { children: ReactNode }) {
 // ─── Synthetic data for dialog stories ───────────────────────────────────
 
 export const repoCandidates = [
-  { path: '/Users/koenvdb/projects/borgdock', owner: 'borght-dev', name: 'BorgDock', alreadyTracked: false },
-  { path: '/Users/koenvdb/projects/fsp-horizon', owner: 'borght-dev', name: 'fsp-horizon', alreadyTracked: true },
-  { path: '/Users/koenvdb/projects/pluim', owner: null, name: 'pluim', alreadyTracked: false },
-  { path: '/Users/koenvdb/projects/devcenter', owner: 'borght-dev', name: 'devcenter', alreadyTracked: false },
+  { path: '/Users/dev/projects/borgdock', owner: 'borght-dev', name: 'BorgDock', alreadyTracked: false },
+  { path: '/Users/dev/projects/atlas-api', owner: 'borght-dev', name: 'atlas-api', alreadyTracked: true },
+  { path: '/Users/dev/projects/pluim', owner: null, name: 'pluim', alreadyTracked: false },
+  { path: '/Users/dev/projects/devcenter', owner: 'borght-dev', name: 'devcenter', alreadyTracked: false },
 ];
 
 export const selfTestResults: SelfTestResult[] = [
   { service: 'GitHub API', ok: true, message: 'Reachable; 4823/5000 rate-limit remaining' },
   { service: 'Azure DevOps', ok: true, message: 'az CLI v2.55.0; token valid' },
-  { service: 'SQL Server', ok: true, message: 'fsp-prod responding (12 ms)' },
+  { service: 'SQL Server', ok: true, message: 'atlas-prod responding (12 ms)' },
   { service: 'Claude Code', ok: true, message: 'claude --version → 2.0.5' },
 ];
 
 export const selfTestMixed: SelfTestResult[] = [
   { service: 'GitHub API', ok: true, message: 'Reachable; 4823/5000 rate-limit remaining' },
   { service: 'Azure DevOps', ok: false, message: 'az CLI not logged in (run `az login`)' },
-  { service: 'SQL Server', ok: true, message: 'fsp-prod responding (12 ms)' },
+  { service: 'SQL Server', ok: true, message: 'atlas-prod responding (12 ms)' },
   { service: 'Claude Code', ok: false, message: 'claude binary not on PATH' },
 ];
 
@@ -373,7 +373,7 @@ export const otelStatusError = {
 - [ ] **Step 2: Type-check**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-storybook-settings/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -10
 ```
 
@@ -382,7 +382,7 @@ Expected: clean. If `Cannot find module '@/types/settings'` etc. — the relativ
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings
+cd /Users/dev/projects/borgdock-storybook-settings
 git add src/BorgDock.Tauri/src/components/settings/__fixtures__/settings-data.ts
 git commit -m "storybook: settings fixtures + withSettings decorator (phase 10 prep)"
 ```
@@ -527,7 +527,7 @@ export const DeepLinkArrival: Story = {
 - [ ] **Step 2: Type-check + count stories**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-storybook-settings/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -5
 grep -c "^export const " src/components/settings/SettingsApp.stories.tsx
 ```
@@ -537,7 +537,7 @@ Expected: clean tsc, count = 6.
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings
+cd /Users/dev/projects/borgdock-storybook-settings
 git add src/BorgDock.Tauri/src/components/settings/SettingsApp.stories.tsx
 git commit -m "storybook: SettingsApp window-level catalog (6 stories)"
 ```
@@ -611,7 +611,7 @@ export const AuthCheckPending: Story = {
 - [ ] **Step 2: Type-check + count**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-storybook-settings/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -5
 grep -c "^export const " src/components/settings/GitHubSection.stories.tsx
 ```
@@ -621,7 +621,7 @@ Expected: clean, count = 3.
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings
+cd /Users/dev/projects/borgdock-storybook-settings
 git add src/BorgDock.Tauri/src/components/settings/GitHubSection.stories.tsx
 git commit -m "storybook: GitHubSection axis stories (3)"
 ```
@@ -663,7 +663,7 @@ const manyRepos: RepoSettings[] = Array.from({ length: 6 }, (_, i) => ({
   owner: 'borght-dev',
   name: `repo-${i + 1}`,
   enabled: i % 2 === 0,
-  worktreeBasePath: '/Users/koenvdb/projects',
+  worktreeBasePath: '/Users/dev/projects',
   worktreeSubfolder: `repo-${i + 1}`,
 }));
 
@@ -730,7 +730,7 @@ export const ScanResultsWithCandidates: Story = {
 - [ ] **Step 2: Type-check + count**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-storybook-settings/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -5
 grep -c "^export const " src/components/settings/RepoSection.stories.tsx
 ```
@@ -740,7 +740,7 @@ Expected: clean, count = 5.
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings
+cd /Users/dev/projects/borgdock-storybook-settings
 git add src/BorgDock.Tauri/src/components/settings/RepoSection.stories.tsx
 git commit -m "storybook: RepoSection axis stories (5)"
 ```
@@ -827,7 +827,7 @@ export const AzCliNotAvailable: Story = {
 - [ ] **Step 2: Type-check + count**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-storybook-settings/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -5
 grep -c "^export const " src/components/settings/AdoSection.stories.tsx
 ```
@@ -837,7 +837,7 @@ Expected: clean, count = 4.
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings
+cd /Users/dev/projects/borgdock-storybook-settings
 git add src/BorgDock.Tauri/src/components/settings/AdoSection.stories.tsx
 git commit -m "storybook: AdoSection axis stories (4)"
 ```
@@ -878,10 +878,10 @@ const typicalSql: SqlSettings = {
   connections: [
     ...configuredSettings.sql.connections,
     {
-      name: 'fsp-staging',
-      server: 'fsp-staging.database.windows.net',
+      name: 'atlas-staging',
+      server: 'atlas-staging.database.windows.net',
       port: 1433,
-      database: 'fsp',
+      database: 'atlas',
       authentication: 'sql',
       username: 'app',
       trustServerCertificate: false,
@@ -940,7 +940,7 @@ export const TestFailed: Story = {
 - [ ] **Step 2: Type-check + count**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-storybook-settings/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -5
 grep -c "^export const " src/components/settings/SqlSection.stories.tsx
 ```
@@ -950,7 +950,7 @@ Expected: clean, count = 4.
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings
+cd /Users/dev/projects/borgdock-storybook-settings
 git add src/BorgDock.Tauri/src/components/settings/SqlSection.stories.tsx
 git commit -m "storybook: SqlSection axis stories (4)"
 ```
@@ -1020,7 +1020,7 @@ export const AutostartFailure: Story = {
 - [ ] **Step 2: Type-check + count**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-storybook-settings/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -5
 grep -c "^export const " src/components/settings/AppearanceSection.stories.tsx
 ```
@@ -1030,7 +1030,7 @@ Expected: clean, count = 3.
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings
+cd /Users/dev/projects/borgdock-storybook-settings
 git add src/BorgDock.Tauri/src/components/settings/AppearanceSection.stories.tsx
 git commit -m "storybook: AppearanceSection axis stories (3)"
 ```
@@ -1119,7 +1119,7 @@ export const Mixed: Story = {
 - [ ] **Step 2: Type-check + count**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-storybook-settings/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -5
 grep -c "^export const " src/components/settings/NotificationSection.stories.tsx
 ```
@@ -1129,7 +1129,7 @@ Expected: clean, count = 3.
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings
+cd /Users/dev/projects/borgdock-storybook-settings
 git add src/BorgDock.Tauri/src/components/settings/NotificationSection.stories.tsx
 git commit -m "storybook: NotificationSection axis stories (3)"
 ```
@@ -1202,7 +1202,7 @@ export const HotkeyRecordingActive: Story = {
 - [ ] **Step 2: Type-check + count**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-storybook-settings/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -5
 grep -c "^export const " src/components/settings/ClaudeSection.stories.tsx
 ```
@@ -1220,7 +1220,7 @@ If `NO RECORDER`: drop the `HotkeyRecordingActive` story and reduce the count to
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings
+cd /Users/dev/projects/borgdock-storybook-settings
 git add src/BorgDock.Tauri/src/components/settings/ClaudeSection.stories.tsx
 git commit -m "storybook: ClaudeSection axis stories"
 ```
@@ -1275,7 +1275,7 @@ export const ApiKeySet: Story = {
 - [ ] **Step 2: Type-check + count**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-storybook-settings/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -5
 grep -c "^export const " src/components/settings/ClaudeApiSection.stories.tsx
 ```
@@ -1285,7 +1285,7 @@ Expected: clean, count = 2.
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings
+cd /Users/dev/projects/borgdock-storybook-settings
 git add src/BorgDock.Tauri/src/components/settings/ClaudeApiSection.stories.tsx
 git commit -m "storybook: ClaudeApiSection axis stories (2)"
 ```
@@ -1361,7 +1361,7 @@ export const EnabledError: Story = {
 - [ ] **Step 2: Type-check + count**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-storybook-settings/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -5
 grep -c "^export const " src/components/settings/AgentOverviewSection.stories.tsx
 ```
@@ -1371,7 +1371,7 @@ Expected: clean, count = 3.
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings
+cd /Users/dev/projects/borgdock-storybook-settings
 git add src/BorgDock.Tauri/src/components/settings/AgentOverviewSection.stories.tsx
 git commit -m "storybook: AgentOverviewSection axis stories (3)"
 ```
@@ -1475,7 +1475,7 @@ export const Checking: Story = {
 - [ ] **Step 2: Verify the update-store path exists**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings
+cd /Users/dev/projects/borgdock-storybook-settings
 ls src/BorgDock.Tauri/src/stores/update-store.ts >/dev/null && echo "ok" || echo "MISSING"
 ```
 
@@ -1488,7 +1488,7 @@ Update the import path in the stories file accordingly.
 - [ ] **Step 3: Type-check + count**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-storybook-settings/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -5
 grep -c "^export const " src/components/settings/UpdateSection.stories.tsx
 ```
@@ -1498,7 +1498,7 @@ Expected: clean, count = 3.
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings
+cd /Users/dev/projects/borgdock-storybook-settings
 git add src/BorgDock.Tauri/src/components/settings/UpdateSection.stories.tsx
 git commit -m "storybook: UpdateSection axis stories (3)"
 ```
@@ -1607,7 +1607,7 @@ export const ResetConfirmation: Story = {
 - [ ] **Step 2: Type-check + count**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-storybook-settings/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -5
 grep -c "^export const " src/components/settings/MaintenanceSection.stories.tsx
 ```
@@ -1617,7 +1617,7 @@ Expected: clean, count = 4.
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings
+cd /Users/dev/projects/borgdock-storybook-settings
 git add src/BorgDock.Tauri/src/components/settings/MaintenanceSection.stories.tsx
 git commit -m "storybook: MaintenanceSection axis stories (4)"
 ```
@@ -1652,7 +1652,7 @@ type Story = StoryObj<typeof RepoScanDialog>;
 
 const baseArgs = {
   isOpen: true,
-  parentPath: '/Users/koenvdb/projects',
+  parentPath: '/Users/dev/projects',
   onClose: () => {},
   onAdd: () => {},
 };
@@ -1690,7 +1690,7 @@ export const ResultsWithCandidates: Story = {
 - [ ] **Step 2: Type-check + count**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-storybook-settings/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -5
 grep -c "^export const " src/components/settings/RepoScanDialog.stories.tsx
 ```
@@ -1700,7 +1700,7 @@ Expected: clean, count = 3.
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings
+cd /Users/dev/projects/borgdock-storybook-settings
 git add src/BorgDock.Tauri/src/components/settings/RepoScanDialog.stories.tsx
 git commit -m "storybook: RepoScanDialog axis stories (3)"
 ```
@@ -1756,7 +1756,7 @@ export const EditExisting: Story = {
 - [ ] **Step 2: Type-check + count**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-storybook-settings/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -5
 grep -c "^export const " src/components/settings/ConnectionEditorDialog.stories.tsx
 ```
@@ -1766,7 +1766,7 @@ Expected: clean, count = 2.
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings
+cd /Users/dev/projects/borgdock-storybook-settings
 git add src/BorgDock.Tauri/src/components/settings/ConnectionEditorDialog.stories.tsx
 git commit -m "storybook: ConnectionEditorDialog axis stories (2)"
 ```
@@ -1822,7 +1822,7 @@ export const MixedResults: Story = {
 - [ ] **Step 2: Type-check + count**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-storybook-settings/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -5
 grep -c "^export const " src/components/settings/SelfTestResultsDialog.stories.tsx
 ```
@@ -1832,7 +1832,7 @@ Expected: clean, count = 2.
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings
+cd /Users/dev/projects/borgdock-storybook-settings
 git add src/BorgDock.Tauri/src/components/settings/SelfTestResultsDialog.stories.tsx
 git commit -m "storybook: SelfTestResultsDialog axis stories (2)"
 ```
@@ -1846,7 +1846,7 @@ git commit -m "storybook: SelfTestResultsDialog axis stories (2)"
 - [ ] **Step 1: Run the full test suite**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-storybook-settings/src/BorgDock.Tauri
 npm run test -- --run --reporter=basic 2>&1 | tail -10
 ```
 
@@ -1863,7 +1863,7 @@ If any test fails: investigate. The most likely culprit is the Zustand store see
 - [ ] **Step 1: Build Storybook**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-storybook-settings/src/BorgDock.Tauri
 npm run build-storybook 2>&1 | tail -15
 ```
 
@@ -1874,7 +1874,7 @@ If any story file fails to load (e.g. a missing decorator argument), fix the off
 - [ ] **Step 2: Count total stories added by this phase**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-storybook-settings/src/BorgDock.Tauri
 grep -c "^export const " \
   src/components/settings/SettingsApp.stories.tsx \
   src/components/settings/{GitHub,Repo,Ado,Sql,Appearance,Notification,Claude,ClaudeApi,AgentOverview,Update,Maintenance}Section.stories.tsx \
@@ -1893,7 +1893,7 @@ Expected: 49 (or 50 if `ClaudeSection.HotkeyRecordingActive` survived Task 10's 
 - [ ] **Step 1: Diff against `origin/master` excluding stories + fixtures + Storybook config**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings
+cd /Users/dev/projects/borgdock-storybook-settings
 git fetch origin master
 git diff origin/master...HEAD -- \
   src/BorgDock.Tauri/src/components/settings \
@@ -1941,7 +1941,7 @@ Add `'@tauri-apps/plugin-autostart' → 'mocks/tauri-plugin-autostart.ts'` to th
 - [ ] **Step 2: Type-check (no-op for markdown but ensures workspace is clean)**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-storybook-settings/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -3
 ```
 
@@ -1950,7 +1950,7 @@ Expected: clean.
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings
+cd /Users/dev/projects/borgdock-storybook-settings
 git add docs/superpowers/specs/storybook-roadmap.md
 git commit -m "roadmap: mark Settings done (phase 10 = row 10)"
 ```
@@ -1958,7 +1958,7 @@ git commit -m "roadmap: mark Settings done (phase 10 = row 10)"
 - [ ] **Step 4: Push the branch**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-settings
+cd /Users/dev/projects/borgdock-storybook-settings
 git push -u origin storybook-phase10-settings 2>&1 | tail -5
 ```
 
@@ -1987,12 +1987,12 @@ Per the spec (`docs/superpowers/specs/2026-05-06-storybook-phase10-settings-desi
 - [x] `npm run test` passes (2772 tests).
 - [x] `npm run build-storybook` passes.
 - [x] Production tree byte-identical to `origin/master` (verified via `git diff origin/master...HEAD --` against the production paths globs).
-- [x] `gh auth` switched back to `KvanderBorght_gomocha` after PR creation.
+- [x] `gh auth` switched back to `your-work-account` after PR creation.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 EOF
 )"
-gh auth switch --user KvanderBorght_gomocha
+gh auth switch --user your-work-account
 ```
 
 - [ ] **Step 6: Verify the PR URL is reachable**

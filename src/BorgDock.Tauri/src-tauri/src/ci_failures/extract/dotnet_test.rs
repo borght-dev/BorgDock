@@ -188,7 +188,7 @@ mod tests {
         assert_eq!(equal.parser, "dotnet-test");
         assert_eq!(
             equal.test_id.as_deref(),
-            Some("Fsp.Orders.Tests.PricingTests.Applies_volume_discount")
+            Some("Atlas.Orders.Tests.PricingTests.Applies_volume_discount")
         );
         assert_eq!(equal.params, None);
         assert_eq!(equal.message, "Assert.Equal() Failure: Values differ");
@@ -197,18 +197,18 @@ mod tests {
         assert_eq!(equal.actual.as_deref(), Some("100.00"));
         assert_eq!(
             equal.frames,
-            vec!["Fsp.Orders.Tests.PricingTests.Applies_volume_discount()"]
+            vec!["Atlas.Orders.Tests.PricingTests.Applies_volume_discount()"]
         );
         assert_eq!(
             equal.path.as_deref(),
-            Some("/home/runner/work/fsp/fsp/tests/Fsp.Orders.Tests/PricingTests.cs")
+            Some("/home/runner/work/atlas/atlas/tests/Atlas.Orders.Tests/PricingTests.cs")
         );
         assert_eq!(equal.line, Some(48));
 
         let theory = &signals[1];
         assert_eq!(
             theory.test_id.as_deref(),
-            Some("Fsp.Orders.Tests.PaymentTests.Pays_with_card")
+            Some("Atlas.Orders.Tests.PaymentTests.Pays_with_card")
         );
         assert_eq!(
             theory.params.as_deref(),
@@ -221,8 +221,8 @@ mod tests {
         assert_eq!(
             theory.frames,
             vec![
-                "Fsp.Orders.Payments.CardGateway.Charge(Card card, Decimal amount)",
-                "Fsp.Orders.Tests.PaymentTests.Pays_with_card(String card, Decimal amount)",
+                "Atlas.Orders.Payments.CardGateway.Charge(Card card, Decimal amount)",
+                "Atlas.Orders.Tests.PaymentTests.Pays_with_card(String card, Decimal amount)",
             ]
         );
     }
@@ -230,13 +230,13 @@ mod tests {
     #[test]
     fn reads_nunit_expected_but_was() {
         let signals = parse(&[
-            "  Failed Fsp.Tests.MathTests.Divides [12 ms]",
+            "  Failed Atlas.Tests.MathTests.Divides [12 ms]",
             "  Error Message:",
             "     Expected: 2",
             "  But was:  3",
             "",
             "  Stack Trace:",
-            "     at Fsp.Tests.MathTests.Divides() in D:\\a\\fsp\\fsp\\tests\\MathTests.cs:line 20",
+            "     at Atlas.Tests.MathTests.Divides() in D:\\a\\atlas\\atlas\\tests\\MathTests.cs:line 20",
             "",
         ]);
         assert_eq!(signals.len(), 1);
@@ -245,7 +245,7 @@ mod tests {
         assert_eq!(signal.error_class.as_deref(), Some(NUNIT_ASSERTION));
         assert_eq!(signal.expected.as_deref(), Some("2"));
         assert_eq!(signal.actual.as_deref(), Some("3"));
-        assert_eq!(signal.frames, vec!["Fsp.Tests.MathTests.Divides()"]);
+        assert_eq!(signal.frames, vec!["Atlas.Tests.MathTests.Divides()"]);
         assert_eq!(signal.line, Some(20));
     }
 
@@ -264,7 +264,7 @@ mod tests {
     #[test]
     fn reads_an_exception_type_before_the_assertion() {
         let signals = parse(&[
-            "  Failed Fsp.Tests.A",
+            "  Failed Atlas.Tests.A",
             "Xunit.Sdk.EqualException : Assert.Equal() Failure",
             "Expected: \"a\"",
             " Actual: \"b\"",
@@ -280,7 +280,7 @@ mod tests {
     #[test]
     fn ignores_lines_that_only_start_with_failed() {
         assert!(parse(&[
-            "Failed to restore /home/runner/work/fsp/fsp/src/Api/Api.csproj",
+            "Failed to restore /home/runner/work/atlas/atlas/src/Api/Api.csproj",
             "Failed!  - Failed:     1, Passed:    41, Skipped:     0, Total:    42",
         ])
         .is_empty());
@@ -288,8 +288,8 @@ mod tests {
 
     #[test]
     fn names_a_test_without_context() {
-        let signals = parse(&["  Failed Fsp.Tests.A [1 ms]"]);
-        assert_eq!(signals[0].message, "Test failed: Fsp.Tests.A");
+        let signals = parse(&["  Failed Atlas.Tests.A [1 ms]"]);
+        assert_eq!(signals[0].message, "Test failed: Atlas.Tests.A");
         assert!(signals[0].excerpt.is_empty());
     }
 }

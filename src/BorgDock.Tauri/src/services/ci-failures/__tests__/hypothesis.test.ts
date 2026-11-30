@@ -65,17 +65,17 @@ describe('relatednessOf', () => {
 
 describe('identity', () => {
   it('builds and reads scopes', () => {
-    const scope = scopeOf({ host: 'github.com', account: 'Koen', owner: 'Gomocha', repo: 'FSP' });
-    expect(scope).toBe('github.com|koen|gomocha/fsp');
+    const scope = scopeOf({ host: 'github.com', account: 'Koen', owner: 'Initech', repo: 'Atlas' });
+    expect(scope).toBe('github.com|koen|initech/atlas');
     expect(parseScope(scope)).toEqual({
       host: 'github.com',
       account: 'koen',
-      owner: 'gomocha',
-      repo: 'fsp',
+      owner: 'initech',
+      repo: 'atlas',
     });
-    expect(sameAccount(scope, 'github.com|koen|gomocha/other')).toBe(true);
-    expect(sameAccount(scope, 'github.com|work|gomocha/other')).toBe(false);
-    expect(jobOccurrenceId(scope, 42)).toBe('github.com|koen|gomocha/fsp#job:42');
+    expect(sameAccount(scope, 'github.com|koen|initech/other')).toBe(true);
+    expect(sameAccount(scope, 'github.com|work|initech/other')).toBe(false);
+    expect(jobOccurrenceId(scope, 42)).toBe('github.com|koen|initech/atlas#job:42');
   });
 
   it('reads matrix values from default job names only', () => {

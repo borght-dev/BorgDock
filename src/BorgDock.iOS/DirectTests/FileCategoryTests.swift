@@ -7,7 +7,7 @@ final class FileCategoryTests: XCTestCase {
 
     func testTestFoldersTestFilesE2eFixturesMocksStoriesAndLoadTestsAreTests() {
         for path in [
-            "src/__tests__/cart.ts", "test/cart.ts", "tests/cart.cs", "Domain.Tests/Orders/File.cs", "FSP/FSP.Core.Api.Tests/A.cs", "src/cart.test.tsx", "cart.spec.ts",
+            "src/__tests__/cart.ts", "test/cart.ts", "tests/cart.cs", "Domain.Tests/Orders/File.cs", "Atlas/Atlas.Core.Api.Tests/A.cs", "src/cart.test.tsx", "cart.spec.ts",
             "BorgDockTests/Foo.swift", "src/BorgDock.iOS/BorgDockUITests/X.swift", "Common.UI.Testing/x.cs",
             "e2e/pages/login.ts", "e2e/checkout.spec.ts", "test-fixtures/a.json", "server/test/fixtures/shop.json", "src/__fixtures__/pr.ts", "src/__mocks__/fs.ts",
             ".storybook/mocks/x.ts", "src/components/Button.stories.tsx", "loadtests/run.js",

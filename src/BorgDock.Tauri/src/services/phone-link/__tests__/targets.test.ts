@@ -13,7 +13,7 @@ const about = (
 });
 
 const scope: LocalScope = {
-  ado: { organization: 'Gomocha', project: 'FSP' },
+  ado: { organization: 'Initech', project: 'Atlas' },
   hostIds: ['local', 'mini'],
 };
 
@@ -35,7 +35,7 @@ describe('targetOf', () => {
   });
 
   it('maps a work item to its id', () => {
-    expect(targetOf(about({ kind: 'workitem', key: 'ado:gomocha/fsp:41250' }))).toEqual({
+    expect(targetOf(about({ kind: 'workitem', key: 'ado:initech/atlas:41250' }))).toEqual({
       kind: 'item',
       id: 41250,
     });
@@ -74,7 +74,7 @@ describe('targetsOf', () => {
         about({ kind: 'pr', key: 'gh:o/r#1', url: 'https://github.com/O/R/pull/1' }),
         about({ kind: 'pr', key: 'gh:o/r#1' }),
         about({ kind: 'deployment', key: 'deploy:o/r:1' }),
-        about({ kind: 'workitem', key: 'ado:gomocha/fsp:5' }),
+        about({ kind: 'workitem', key: 'ado:initech/atlas:5' }),
       ]),
     ).toEqual([
       { kind: 'pr', key: 'O/R#1' },
@@ -91,7 +91,7 @@ describe('entityKeysOf', () => {
   });
 
   it('finds an item in the configured ADO project', () => {
-    expect(entityKeysOf({ kind: 'item', id: 5 }, scope)).toEqual(['ado:gomocha/fsp:5']);
+    expect(entityKeysOf({ kind: 'item', id: 5 }, scope)).toEqual(['ado:initech/atlas:5']);
     expect(entityKeysOf({ kind: 'item', id: 5 }, { ...scope, ado: null })).toEqual([]);
   });
 

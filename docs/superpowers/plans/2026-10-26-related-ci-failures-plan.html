@@ -246,7 +246,7 @@ default-branch runs ─►        │                                         �
 <h3>6.1 Normalization</h3>
 <table>
 <tr><th>Rule</th><th>Example</th></tr>
-<tr><td>Runner workspace roots become repo-relative</td><td><code>/home/runner/work/fsp/fsp/src/a.ts</code>, <code>D:\a\fsp\fsp\src\a.ts</code> → <code>src/a.ts</code></td></tr>
+<tr><td>Runner workspace roots become repo-relative</td><td><code>/home/runner/work/atlas/atlas/src/a.ts</code>, <code>D:\a\atlas\atlas\src\a.ts</code> → <code>src/a.ts</code></td></tr>
 <tr><td>Temp and home paths</td><td><code>/tmp/vitest-3fa9/</code>, <code>C:\Users\RUNNER~1\AppData\Local\Temp\x</code> → <code>&lt;tmp&gt;</code></td></tr>
 <tr><td>Durations, timestamps, dates</td><td><code>after 30012ms</code> → <code>after &lt;dur&gt;</code></td></tr>
 <tr><td>GUIDs, long hex ids, PIDs, ephemeral ports (≥ 32768)</td><td><code>127.0.0.1:54123</code> → <code>127.0.0.1:&lt;port&gt;</code>; <code>:5432</code> stays</td></tr>
@@ -554,7 +554,7 @@ CREATE TABLE branch_watch (scope TEXT NOT NULL, workflow_path TEXT NOT NULL, las
 <h3>PR 4 · Fingerprints, tiers, assignment <span class="tag">L</span></h3>
 <ul class="checks">
   <li><code>normalize.ts</code>, <code>catalog.ts</code>, <code>fingerprint.ts</code>, <code>assign.ts</code>, <code>hypothesis.ts</code>. All pure.</li>
-  <li>A fixture corpus of sanitized real failures from FSP and BorgDock CI as pairs labeled <em>same</em> or <em>different</em> (section 14).</li>
+  <li>A fixture corpus of sanitized real failures from Atlas and BorgDock CI as pairs labeled <em>same</em> or <em>different</em> (section 14).</li>
   <li>Version upgrade path (<code>ci_refingerprint</code>) tested with a fake v2 rule.</li>
   <li>Done when every labeled pair lands in the right tier and no generic pair groups.</li>
 </ul>
@@ -639,7 +639,7 @@ CREATE TABLE branch_watch (scope TEXT NOT NULL, workflow_path TEXT NOT NULL, las
 </ul>
 
 <h3>Fixture corpus</h3>
-<p>Collect 40 or more real failed job logs from FSP and BorgDock CI and sanitize them by hand. Label the pairs <em>same cause</em> or <em>different cause</em>. The corpus lives in <code>src-tauri/src/ci_failures/fixtures/</code> and feeds the Rust extraction tests and the TS tier tests through a JSON export. A rule change that flips any labeled pair fails the build.</p>
+<p>Collect 40 or more real failed job logs from Atlas and BorgDock CI and sanitize them by hand. Label the pairs <em>same cause</em> or <em>different cause</em>. The corpus lives in <code>src-tauri/src/ci_failures/fixtures/</code> and feeds the Rust extraction tests and the TS tier tests through a JSON export. A rule change that flips any labeled pair fails the build.</p>
 
 <h3>UI proof</h3>
 <ul>

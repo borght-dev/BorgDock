@@ -92,20 +92,20 @@ export const configuredSettings: AppSettings = makeSettings({
       owner: 'borght-dev',
       name: 'BorgDock',
       enabled: true,
-      worktreeBasePath: '/Users/koenvdb/projects',
+      worktreeBasePath: '/Users/dev/projects',
       worktreeSubfolder: 'borgdock',
     },
     {
       owner: 'borght-dev',
-      name: 'fsp-horizon',
+      name: 'atlas-api',
       enabled: true,
-      worktreeBasePath: '/Users/koenvdb/projects',
-      worktreeSubfolder: 'fsp-horizon',
+      worktreeBasePath: '/Users/dev/projects',
+      worktreeSubfolder: 'atlas-api',
     },
   ],
   azureDevOps: {
-    organization: 'gomocha',
-    project: 'fsp',
+    organization: 'initech',
+    project: 'atlas',
     authMethod: 'azCli',
     authAutoDetected: true,
     pollIntervalSeconds: 120,
@@ -121,17 +121,17 @@ export const configuredSettings: AppSettings = makeSettings({
   sql: {
     connections: [
       {
-        name: 'fsp-prod (read-only)',
-        server: 'fsp-prod.database.windows.net',
+        name: 'atlas-prod (read-only)',
+        server: 'atlas-prod.database.windows.net',
         port: 1433,
-        database: 'fsp',
+        database: 'atlas',
         authentication: 'sql',
         username: 'reader',
         trustServerCertificate: false,
       },
     ],
-    lastUsedConnection: 'fsp-prod (read-only)',
-    defaultConnectionName: 'fsp-prod (read-only)',
+    lastUsedConnection: 'atlas-prod (read-only)',
+    defaultConnectionName: 'atlas-prod (read-only)',
     readOnlyByDefault: true,
     confirmDestructiveWithoutWhere: true,
   },
@@ -172,20 +172,20 @@ export function SectionFrame({ children }: { children: ReactNode }) {
 
 export const repoCandidates = [
   {
-    path: '/Users/koenvdb/projects/borgdock',
+    path: '/Users/dev/projects/borgdock',
     owner: 'borght-dev',
     name: 'BorgDock',
     alreadyTracked: false,
   },
   {
-    path: '/Users/koenvdb/projects/fsp-horizon',
+    path: '/Users/dev/projects/atlas-api',
     owner: 'borght-dev',
-    name: 'fsp-horizon',
+    name: 'atlas-api',
     alreadyTracked: true,
   },
-  { path: '/Users/koenvdb/projects/pluim', owner: null, name: 'pluim', alreadyTracked: false },
+  { path: '/Users/dev/projects/pluim', owner: null, name: 'pluim', alreadyTracked: false },
   {
-    path: '/Users/koenvdb/projects/devcenter',
+    path: '/Users/dev/projects/devcenter',
     owner: 'borght-dev',
     name: 'devcenter',
     alreadyTracked: false,
@@ -195,14 +195,14 @@ export const repoCandidates = [
 export const selfTestResults: SelfTestResult[] = [
   { service: 'GitHub API', ok: true, message: 'Reachable; 4823/5000 rate-limit remaining' },
   { service: 'Azure DevOps', ok: true, message: 'az CLI v2.55.0; token valid' },
-  { service: 'SQL Server', ok: true, message: 'fsp-prod responding (12 ms)' },
+  { service: 'SQL Server', ok: true, message: 'atlas-prod responding (12 ms)' },
   { service: 'Claude Code', ok: true, message: 'claude --version → 2.0.5' },
 ];
 
 export const selfTestMixed: SelfTestResult[] = [
   { service: 'GitHub API', ok: true, message: 'Reachable; 4823/5000 rate-limit remaining' },
   { service: 'Azure DevOps', ok: false, message: 'az CLI not logged in (run `az login`)' },
-  { service: 'SQL Server', ok: true, message: 'fsp-prod responding (12 ms)' },
+  { service: 'SQL Server', ok: true, message: 'atlas-prod responding (12 ms)' },
   { service: 'Claude Code', ok: false, message: 'claude binary not on PATH' },
 ];
 

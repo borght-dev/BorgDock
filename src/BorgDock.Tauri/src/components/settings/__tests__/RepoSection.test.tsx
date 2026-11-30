@@ -50,13 +50,13 @@ describe('RepoSection', () => {
   it('edits and removes a remote worktree repository', () => {
     const onRemoteChange = vi.fn();
     const remote = {
-      id: 'mac-fsp',
+      id: 'mac-atlas',
       label: 'Mac mini',
-      owner: 'Gomocha-FSP',
-      name: 'fsp-horizon',
-      sshTarget: 'koenvdb@100.88.82.41',
-      identityFile: 'C:/Users/koen/.ssh/id_ed25519',
-      basePath: '/Users/koenvdb/Dev/fsp-horizon',
+      owner: 'initech',
+      name: 'atlas-api',
+      sshTarget: 'dev@100.64.0.20',
+      identityFile: 'C:/Users/dev/.ssh/id_ed25519',
+      basePath: '/Users/dev/Dev/atlas-api',
       enabled: true,
     };
 

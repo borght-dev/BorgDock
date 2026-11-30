@@ -69,7 +69,7 @@ describe('groupByHost', () => {
 
   it('adds measured hosts that list no repository, in host order', () => {
     const hosts = hostsOf(SNAPSHOT.slice(0, 1), [
-      { id: 'local', label: 'kvdborght' },
+      { id: 'local', label: 'work-laptop' },
       { id: 'mini', label: 'Mac mini' },
       { id: 'vera', label: 'Vera VM' },
     ]);

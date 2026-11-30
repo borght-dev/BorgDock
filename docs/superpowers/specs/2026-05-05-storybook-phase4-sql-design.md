@@ -212,7 +212,7 @@ export function makeQueryResult(resultSets: ResultSet[], opts?: { executionTimeM
 
 // Curated connections
 export const connBorgDockDev:   SqlServerConnection;     // 'BorgDock dev', sql auth
-export const connHorizonProd:   SqlServerConnection;     // 'Horizon prod',  windows auth
+export const connAtlasProd:   SqlServerConnection;     // 'Atlas prod',  windows auth
 export const connLongName:      SqlServerConnection;     // very long display name
 export const connNoAuth:        SqlServerConnection;     // missing username — exotic edge case for the toolbar layout
 

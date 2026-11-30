@@ -77,7 +77,7 @@ test('the sanitizer removes tokens, cookies, credentials in URLs and home folder
   assert.equal(scrub('Cookie: session=abc; other=def'), 'Cookie: [REDACTED]');
   assert.equal(scrub('git clone https://user:s3cret@github.com/a/b'), 'git clone https://[REDACTED]@github.com/a/b');
   assert.equal(scrub('https://x.blob.core.windows.net/a?sv=2021&sig=AbC%2Fdef&se=2026'), 'https://x.blob.core.windows.net/a?sv=2021&sig=[REDACTED]&se=2026');
-  assert.equal(scrub('/Users/koen/dev/a.ts and /home/koen/a.ts'), '/Users/<user>/dev/a.ts and /home/<user>/a.ts');
+  assert.equal(scrub('/Users/dev/dev/a.ts and /home/dev/a.ts'), '/Users/<user>/dev/a.ts and /home/<user>/a.ts');
   assert.equal(scrub('/home/runner/work/app/app/src/a.ts'), '/home/runner/work/app/app/src/a.ts');
   const ordinary = 'src/app.ts(12,5): error TS2322: Type string is not assignable to type number.\nExpected: 200 Received: 503';
   assert.equal(scrub(ordinary), ordinary);

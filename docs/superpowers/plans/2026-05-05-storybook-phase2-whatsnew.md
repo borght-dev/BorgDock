@@ -22,7 +22,7 @@
 - [ ] **Step 1: Verify clean tree on master**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock && git status && git rev-parse --abbrev-ref HEAD
+cd /Users/dev/projects/BorgDock && git status && git rev-parse --abbrev-ref HEAD
 ```
 Expected: `master`, clean tree.
 
@@ -128,14 +128,14 @@ export function getControl(): StorybookTauriControl {
 - [ ] **Step 2: Verify tsc still clean**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri && npx tsc --noEmit
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri && npx tsc --noEmit
 ```
 Expected: no errors. The `Release` type import resolves via the relative path.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock && git add src/BorgDock.Tauri/.storybook/mocks/control.ts
+cd /Users/dev/projects/BorgDock && git add src/BorgDock.Tauri/.storybook/mocks/control.ts
 git commit -m "$(cat <<'EOF'
 storybook: extend control surface for phase 2 (window/store/app/releases)
 
@@ -425,7 +425,7 @@ The order matters: the `@`-prefixed deep aliases (`@/services/windows`, `@/gener
 - [ ] **Step 2: Boot Storybook to confirm aliases resolve**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri && timeout 30 npm run storybook 2>&1 | head -30 || true
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri && timeout 30 npm run storybook 2>&1 | head -30 || true
 ```
 Expected: "Storybook started" / "for preview" lines, no resolver errors. Storybook will exit when the `timeout` fires; that's fine.
 
@@ -453,7 +453,7 @@ EOF
 - [ ] **Step 1: Run build-storybook**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri && npm run build-storybook
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri && npm run build-storybook
 ```
 Expected: completes without errors. The build still bundles only the existing FlyoutApp stories — the new aliases are wired but not yet referenced by any new story.
 
@@ -690,14 +690,14 @@ export function shapeStoryHistory(latest: Release): Release[] {
 - [ ] **Step 2: Verify tsc clean**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri && npx tsc --noEmit
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri && npx tsc --noEmit
 ```
 Expected: no errors. The Release / Highlight types resolve via the existing `@` alias.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock && git add src/BorgDock.Tauri/src/components/whats-new/__fixtures__/whats-new-data.ts
+cd /Users/dev/projects/BorgDock && git add src/BorgDock.Tauri/src/components/whats-new/__fixtures__/whats-new-data.ts
 git commit -m "$(cat <<'EOF'
 storybook: whats-new fixture factories + curated edge-case releases
 
@@ -820,7 +820,7 @@ export const Hydrating = story({
 - [ ] **Step 2: Verify the story renders**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri && timeout 30 npm run storybook 2>&1 | head -20 || true
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri && timeout 30 npm run storybook 2>&1 | head -20 || true
 ```
 Open `http://localhost:6006` in a browser if you have one, navigate to "Whats New / WhatsNewApp / Hydrating", confirm the story renders without console errors. Storybook exits when the timeout fires.
 
@@ -829,7 +829,7 @@ If the story fails to render due to alias issues, double-check the relative path
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock && git add src/BorgDock.Tauri/src/components/whats-new/WhatsNewApp.stories.tsx
+cd /Users/dev/projects/BorgDock && git add src/BorgDock.Tauri/src/components/whats-new/WhatsNewApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: whatsnewapp.stories.tsx scaffold + Hydrating story
 
@@ -914,19 +914,19 @@ export const TargetedAtMissingVersion = story({
 - [ ] **Step 2: Boot Storybook and verify each story renders**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri && timeout 30 npm run storybook 2>&1 | head -20 || true
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri && timeout 30 npm run storybook 2>&1 | head -20 || true
 ```
 
 Story count check:
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri/src/components/whats-new/WhatsNewApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/BorgDock/src/BorgDock.Tauri/src/components/whats-new/WhatsNewApp.stories.tsx
 ```
 Expected: `8` (Hydrating + 7 store-state stories).
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock && git add src/BorgDock.Tauri/src/components/whats-new/WhatsNewApp.stories.tsx
+cd /Users/dev/projects/BorgDock && git add src/BorgDock.Tauri/src/components/whats-new/WhatsNewApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: whats-new store-state axis stories (7)
 
@@ -1045,14 +1045,14 @@ export const ReleaseLongMixed = story({
 - [ ] **Step 3: Verify story count = 18**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri/src/components/whats-new/WhatsNewApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/BorgDock/src/BorgDock.Tauri/src/components/whats-new/WhatsNewApp.stories.tsx
 ```
 Expected: `18` (8 + 10).
 
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock && git add src/BorgDock.Tauri/src/components/whats-new/WhatsNewApp.stories.tsx
+cd /Users/dev/projects/BorgDock && git add src/BorgDock.Tauri/src/components/whats-new/WhatsNewApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: whats-new release-shape axis stories (10)
 
@@ -1145,14 +1145,14 @@ export const AccordionWithDates = story({
 - [ ] **Step 3: Story count check**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri/src/components/whats-new/WhatsNewApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/BorgDock/src/BorgDock.Tauri/src/components/whats-new/WhatsNewApp.stories.tsx
 ```
 Expected: `22` (18 + 4).
 
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock && git add src/BorgDock.Tauri/src/components/whats-new/WhatsNewApp.stories.tsx
+cd /Users/dev/projects/BorgDock && git add src/BorgDock.Tauri/src/components/whats-new/WhatsNewApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: whats-new accordion axis stories (4)
 
@@ -1243,20 +1243,20 @@ export const GotItButtonClickable: Story = {
 - [ ] **Step 2: Story count check**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri/src/components/whats-new/WhatsNewApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/BorgDock/src/BorgDock.Tauri/src/components/whats-new/WhatsNewApp.stories.tsx
 ```
 Expected: `26` (22 + 4).
 
 - [ ] **Step 3: Verify play functions don't kill the iframe**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri && timeout 45 npm run storybook 2>&1 | head -25 || true
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri && timeout 45 npm run storybook 2>&1 | head -25 || true
 ```
 
 Open the two interaction stories in a browser if available. Confirm the iframe survives the click on "Got it" (the mock's `window.close()` is a no-op). If `@storybook/test` is missing, install it:
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri && npm install --save-dev @storybook/test@^9
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri && npm install --save-dev @storybook/test@^9
 ```
 
 If the install was needed, append a follow-up commit `storybook: add @storybook/test for interaction-story play functions` after the main commit below.
@@ -1264,7 +1264,7 @@ If the install was needed, append a follow-up commit `storybook: add @storybook/
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock && git add src/BorgDock.Tauri/src/components/whats-new/WhatsNewApp.stories.tsx
+cd /Users/dev/projects/BorgDock && git add src/BorgDock.Tauri/src/components/whats-new/WhatsNewApp.stories.tsx
 # If package.json/package-lock.json changed in step 3, also add them:
 # git add src/BorgDock.Tauri/package.json src/BorgDock.Tauri/package-lock.json
 git commit -m "$(cat <<'EOF'
@@ -1361,14 +1361,14 @@ export const StoreHydrationFailed = story({
 - [ ] **Step 3: Story count check (must equal 31)**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri/src/components/whats-new/WhatsNewApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/BorgDock/src/BorgDock.Tauri/src/components/whats-new/WhatsNewApp.stories.tsx
 ```
 Expected: `31`.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock && git add src/BorgDock.Tauri/src/components/whats-new/WhatsNewApp.stories.tsx
+cd /Users/dev/projects/BorgDock && git add src/BorgDock.Tauri/src/components/whats-new/WhatsNewApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: whats-new edge-case stories (5)
 
@@ -1392,7 +1392,7 @@ EOF
 - [ ] **Step 1: Run all verification gates**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri
 npx tsc --noEmit
 npm run lint
 npm run build-storybook
@@ -1404,7 +1404,7 @@ Each command must exit 0. If `lint` flags warnings only (no errors) and the warn
 - [ ] **Step 2: Production-code byte-identical assertion**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git diff master...storybook-phase2-whatsnew -- \
   src/BorgDock.Tauri/src/components/whats-new \
   src/BorgDock.Tauri/src/stores/whats-new-store.ts \
@@ -1417,7 +1417,7 @@ Output MUST be empty save for new files (`__fixtures__/whats-new-data.ts` and `W
 - [ ] **Step 3: Final story-count assertion**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri/src/components/whats-new/WhatsNewApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/BorgDock/src/BorgDock.Tauri/src/components/whats-new/WhatsNewApp.stories.tsx
 ```
 Expected: `31`.
 
@@ -1499,10 +1499,10 @@ EOF
 - [ ] **Step 9: Switch gh back to enterprise account**
 
 ```bash
-gh auth switch --user KvanderBorght_gomocha
+gh auth switch --user your-work-account
 gh auth status
 ```
-Verify `KvanderBorght_gomocha` is active again.
+Verify `your-work-account` is active again.
 
 - [ ] **Step 10: Capture PR URL for the monitoring step**
 

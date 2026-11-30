@@ -88,7 +88,7 @@ Verify:
 
 ```bash
 git worktree list | grep borgdock-streamline-06
-# Expected: /Users/koenvdb/projects/borgdock-streamline-06 <SHA> [feat/streamline-06-ancillary]
+# Expected: /Users/dev/projects/borgdock-streamline-06 <SHA> [feat/streamline-06-ancillary]
 ```
 
 If the line is missing, re-run the `git worktree add` command above.
@@ -2303,7 +2303,7 @@ Capture the PR URL output.
 - [ ] **Step 26.4: Switch back to enterprise gh account**
 
 ```bash
-gh auth switch --user KvanderBorght_gomocha
+gh auth switch --user your-work-account
 gh auth status
 # Expected: enterprise account as active
 ```
@@ -2326,7 +2326,7 @@ git push origin feat/streamline-06-ancillary
 ```bash
 gh auth switch --user borght-dev
 gh pr view <PR_NUMBER> --json url,state,baseRefName,headRefName
-gh auth switch --user KvanderBorght_gomocha
+gh auth switch --user your-work-account
 ```
 
 Expected: state=OPEN, baseRefName=`feat/streamline-05-palettes`, headRefName=`feat/streamline-06-ancillary`.
@@ -2342,6 +2342,6 @@ Expected: state=OPEN, baseRefName=`feat/streamline-05-palettes`, headRefName=`fe
 - [ ] Vitest count strictly increases through every commit. No commit reduces the count.
 - [ ] Every `style={{` in the final tree is either a Tailwind utility (no inline) or has a `// style: …` justification immediately above it.
 - [ ] No `--color-filter-chip-bg` or `--color-filter-chip-fg` references survive anywhere in `src/`.
-- [ ] gh account is back on `KvanderBorght_gomocha` after the PR open step.
+- [ ] gh account is back on `your-work-account` after the PR open step.
 
 If any check fails: fix it in a follow-up commit on the same branch and force-push. Don't merge until clean.

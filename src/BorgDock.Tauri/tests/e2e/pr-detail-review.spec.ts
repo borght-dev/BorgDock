@@ -4,14 +4,14 @@ import { SAMPLE_PRS } from './helpers/seed';
 import { bootApp } from './helpers/test-utils';
 
 const filenames = [
-  'FSP/FSP.Portal/src/components/planboard/PlanboardScheduler.test.tsx',
-  'FSP/FSP.Portal/src/components/planboard/PlanboardScheduler.tsx',
-  'FSP/FSP.Portal/src/components/planboard/bryntum-fsp-theme.scss',
-  'FSP/FSP.Portal/e2e/tests/planboard/planboard-order-tooltip-drag-suppression.spec.ts',
-  'FSP/FSP.Portal/e2e/test-mapping.json',
+  'Atlas/Atlas.Portal/src/components/planboard/PlanboardScheduler.test.tsx',
+  'Atlas/Atlas.Portal/src/components/planboard/PlanboardScheduler.tsx',
+  'Atlas/Atlas.Portal/src/components/planboard/bryntum-atlas-theme.scss',
+  'Atlas/Atlas.Portal/e2e/tests/planboard/planboard-order-tooltip-drag-suppression.spec.ts',
+  'Atlas/Atlas.Portal/e2e/test-mapping.json',
   'docs/customer/operations/planboard.md',
   'docs/internal/features/planboard.md',
-  'FSP.Tests/PlanboardTests.cs',
+  'Atlas.Tests/PlanboardTests.cs',
 ];
 const pendingPr = {
   ...(SAMPLE_PRS[0] as PullRequestWithChecks),

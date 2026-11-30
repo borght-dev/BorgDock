@@ -293,10 +293,10 @@ mod tests {
             .push(crate::settings::models::T3HostSettings {
                 id: "mini".into(),
                 label: "Mac mini".into(),
-                base_url: "http://100.88.82.41:3773".into(),
+                base_url: "http://100.64.0.20:3773".into(),
             });
         assert_eq!(
-            remote_t3_host(&settings, "koen@100.88.82.41").unwrap().id,
+            remote_t3_host(&settings, "koen@100.64.0.20").unwrap().id,
             "mini"
         );
         assert!(remote_t3_host(&settings, "vera").is_none());
@@ -304,7 +304,7 @@ mod tests {
             .agents
             .t3_hosts
             .push(settings.agents.t3_hosts[0].clone());
-        assert!(remote_t3_host(&settings, "koen@100.88.82.41").is_none());
+        assert!(remote_t3_host(&settings, "koen@100.64.0.20").is_none());
     }
 
     #[test]

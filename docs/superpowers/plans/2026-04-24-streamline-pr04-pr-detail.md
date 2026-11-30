@@ -81,7 +81,7 @@ cd ~/projects/borgdock-streamline-04
 
 # Verify
 pwd
-# Expected: /Users/koenvdb/projects/borgdock-streamline-04
+# Expected: /Users/dev/projects/borgdock-streamline-04
 git branch --show-current
 # Expected: feat/streamline-04-pr-detail
 git log --oneline -1
@@ -2725,7 +2725,7 @@ git commit -m "docs(spec): mark PR #4 as in review"
 
 ## Task 18 — Open the PR
 
-The user's `gh` is on the enterprise account by default (`KvanderBorght_gomocha`). Switch to `borght-dev` for the personal repo, open the PR, then switch back. CLAUDE.md `# GITHUB CLI ACCOUNTS` documents the rule.
+The user's `gh` is on the enterprise account by default (`your-work-account`). Switch to `borght-dev` for the personal repo, open the PR, then switch back. CLAUDE.md `# GITHUB CLI ACCOUNTS` documents the rule.
 
 - [ ] **Step 18.1: Push the branch**
 
@@ -2782,9 +2782,9 @@ Capture the printed PR URL.
 - [ ] **Step 18.3: Switch back to enterprise account**
 
 ```bash
-gh auth switch --user KvanderBorght_gomocha
+gh auth switch --user your-work-account
 gh auth status
-# Expected: Active account: KvanderBorght_gomocha
+# Expected: Active account: your-work-account
 ```
 
 - [ ] **Step 18.4: Append the PR URL to the spec ledger**

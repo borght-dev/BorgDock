@@ -65,12 +65,12 @@
 - [ ] **Step 1: Create the migration worktree**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git worktree add ../borgdock-bun feat/bun-migration
 cd ../borgdock-bun
 ```
 
-Expected: A new worktree at `/Users/koenvdb/projects/borgdock-bun` on branch `feat/bun-migration` based on `master`.
+Expected: A new worktree at `/Users/dev/projects/borgdock-bun` on branch `feat/bun-migration` based on `master`.
 
 - [ ] **Step 2: Verify the baseline build is currently green with npm**
 
@@ -105,7 +105,7 @@ Expected: `1.3.10` or higher. Record the exact version — it goes into `package
 - [ ] **Step 5: Clean both `node_modules` directories before the migration**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-bun
+cd /Users/dev/projects/borgdock-bun
 rm -rf src/BorgDock.Tauri/node_modules site/node_modules
 ```
 
@@ -125,7 +125,7 @@ Expected: Both directories gone. We'll let `bun install` at root recreate them a
 
 - [ ] **Step 1: Create the root `package.json`**
 
-Write this file at `/Users/koenvdb/projects/borgdock-bun/package.json`:
+Write this file at `/Users/dev/projects/borgdock-bun/package.json`:
 
 ```json
 {
@@ -250,7 +250,7 @@ Delete the whole `"optionalDependencies": { ... }` object (lines 87–150 in the
 - [ ] **Step 3: Re-run `bun install` to update the lockfile**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-bun
+cd /Users/dev/projects/borgdock-bun
 bun install
 ```
 
@@ -366,7 +366,7 @@ Expected: Playwright spawns Vite and the http-server using bun, runs the spec. T
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-bun
+cd /Users/dev/projects/borgdock-bun
 git add src/BorgDock.Tauri/playwright.config.ts
 git commit -m "$(cat <<'EOF'
 chore(playwright): spawn bun run dev and bunx http-server
@@ -469,7 +469,7 @@ After:
 - [ ] **Step 4: Verify a single grammar still builds**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-bun/src/BorgDock.Tauri
+cd /Users/dev/projects/borgdock-bun/src/BorgDock.Tauri
 bash scripts/build-grammars.sh tsx
 ls -lh public/grammars/tree-sitter-tsx.wasm
 ```
@@ -488,7 +488,7 @@ Expected: Wasm rebuilt successfully.
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-bun
+cd /Users/dev/projects/borgdock-bun
 git add src/BorgDock.Tauri/scripts/build-grammars.sh src/BorgDock.Tauri/scripts/build-sql-grammar.sh
 git commit -m "$(cat <<'EOF'
 chore(grammars): use bun pm pack to fetch grammar source
@@ -523,7 +523,7 @@ dependency on the npm CLI being available alongside bun.
 - [ ] **Step 1: Add `babel-plugin-react-compiler` as a devDep on the borgdock workspace**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-bun
+cd /Users/dev/projects/borgdock-bun
 bun add --filter borgdock --dev babel-plugin-react-compiler
 ```
 
@@ -603,7 +603,7 @@ EOF
 
 - [ ] **Step 1: Create `/lefthook.yml`**
 
-Write at `/Users/koenvdb/projects/borgdock-bun/lefthook.yml`:
+Write at `/Users/dev/projects/borgdock-bun/lefthook.yml`:
 
 ```yaml
 # Lefthook pre-commit checks. Run with `bunx lefthook run pre-commit` to test
@@ -624,7 +624,7 @@ pre-commit:
 - [ ] **Step 2: Re-run `bun install` so the `postinstall` hook wires lefthook into `.git/hooks/`**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-bun
+cd /Users/dev/projects/borgdock-bun
 bun install
 ```
 
@@ -1247,7 +1247,7 @@ EOF
 - [ ] **Step 1: Clean clone simulation**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-bun
+cd /Users/dev/projects/borgdock-bun
 rm -rf node_modules src/BorgDock.Tauri/node_modules site/node_modules
 bun install --frozen-lockfile
 ```

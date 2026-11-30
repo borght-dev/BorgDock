@@ -160,7 +160,7 @@ Ported from the design's `data.jsx` into `tests/e2e/fixtures/design-fixtures.ts`
 
 ### 7.4 Accessibility (axe-playwright)
 
-Every surface spec — behavioral and visual — runs `axe.analyze()` with the WCAG 2.1 AA rule set. Violations fail the test. Common findings to pre-verify: color-contrast on text-tertiary/text-muted against `surface-hover` and `accent-subtle` backgrounds (the DESIGN-SYSTEM.md §12 flags this as unverified).
+Every surface spec — behavioral and visual — runs `axe.analyze()` with the WCAG 2.1 AA rule set. Violations fail the test. Common findings to pre-verify: color-contrast on text-tertiary/text-muted against `surface-hover` and `accent-subtle` backgrounds (the docs/design-system.md §12 flags this as unverified).
 
 ### 7.5 Performance
 
@@ -305,8 +305,8 @@ At the close of each PR's work, the final commit in that PR updates the Delivery
 ## 10. References
 
 - `borgdock/README.md` — handoff bundle instructions.
-- `borgdock/project/uploads/DESIGN-SYSTEM.md` — 327-token catalog, component inventory, current gaps.
-- `borgdock/project/uploads/BorgDock-Styling-Guide.md` — palette and typography reference.
+- `borgdock/project/uploads/docs/design-system.md` — 327-token catalog, component inventory, current gaps.
+- `borgdock/project/uploads/docs/history/BorgDock-Styling-Guide.md` — palette and typography reference.
 - `borgdock/project/BorgDock - Streamlined.html` — the standalone design canvas; source of every visual baseline.
 - `borgdock/project/styles/tokens.css` — the prototype's CSS (informative — the real app ports these tokens into `@theme` in `styles/index.css`).
 - `borgdock/project/components/primitives.jsx` — prototype primitive shapes; informative, not a direct import target.

@@ -1,5 +1,5 @@
 /*
- * Tool windows on the Workbench style (plans/ui-overhaul-workbench.md,
+ * Tool windows on the Workbench style (docs/plans/ui-overhaul-workbench.md,
  * phase 6): the pieces the settings, setup wizard, What's new, work item
  * palette and flyout share with the main window's grammar. Tokens only; every
  * duration is a --motion-* token, so reduced motion collapses all of it.

@@ -40,11 +40,11 @@ describe('scanLine', () => {
 
   it('reads pull request and work item addresses', () => {
     const tokens = scanLine(
-      'https://github.com/acme/planner/pull/1412 and https://dev.azure.com/acme/FSP/_workitems/edit/48213',
+      'https://github.com/acme/planner/pull/1412 and https://dev.azure.com/acme/Atlas/_workitems/edit/48213',
     );
     expect(tokens).toMatchObject([
       { kind: 'pr', owner: 'acme', repo: 'planner', number: 1412, url: true },
-      { kind: 'ado', id: 48213, organization: 'acme', project: 'FSP', url: true },
+      { kind: 'ado', id: 48213, organization: 'acme', project: 'Atlas', url: true },
     ]);
   });
 

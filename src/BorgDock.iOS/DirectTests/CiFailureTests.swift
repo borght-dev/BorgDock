@@ -81,7 +81,7 @@ final class CiFailureTests: XCTestCase {
         XCTAssertEqual(scrub("Cookie: session=abc; other=def"), "Cookie: [REDACTED]")
         XCTAssertEqual(scrub("git clone https://user:s3cret@github.com/a/b"), "git clone https://[REDACTED]@github.com/a/b")
         XCTAssertEqual(scrub("https://x.blob.core.windows.net/a?sv=2021&sig=AbC%2Fdef&se=2026"), "https://x.blob.core.windows.net/a?sv=2021&sig=[REDACTED]&se=2026")
-        XCTAssertEqual(scrub("/Users/koen/dev/a.ts and /home/koen/a.ts"), "/Users/<user>/dev/a.ts and /home/<user>/a.ts")
+        XCTAssertEqual(scrub("/Users/dev/dev/a.ts and /home/dev/a.ts"), "/Users/<user>/dev/a.ts and /home/<user>/a.ts")
         XCTAssertEqual(scrub("/home/runner/work/app/app/src/a.ts"), "/home/runner/work/app/app/src/a.ts")
         let ordinary = "src/app.ts(12,5): error TS2322: Type string is not assignable to type number.\nExpected: 200 Received: 503"
         XCTAssertEqual(scrub(ordinary), ordinary)

@@ -31,7 +31,7 @@
 - [ ] **Step 1: Confirm branch and recent commits**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git rev-parse --abbrev-ref HEAD       # storybook-phase11-pr-detail
 git log --oneline -3
 ```
@@ -41,7 +41,7 @@ Expected: branch is `storybook-phase11-pr-detail`. Recent commits include `spec 
 - [ ] **Step 2: Confirm `node_modules/` is populated**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri
 ls node_modules/storybook >/dev/null && ls node_modules/@storybook/react-vite >/dev/null && echo "ok"
 ```
 
@@ -50,7 +50,7 @@ Expected: `ok`. If missing, run `npm install` ONCE — set `timeout: 600000` on 
 - [ ] **Step 3: Baseline test suite**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri
 npm run test -- --run --reporter=basic 2>&1 | tail -5
 ```
 
@@ -66,7 +66,7 @@ Expected: all suites pass (baseline = 2772+). `timeout: 600000`. Record the exac
 - [ ] **Step 1: Read control.ts to confirm current shape**
 
 ```bash
-sed -n '79,210p' /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri/.storybook/mocks/control.ts
+sed -n '79,210p' /Users/dev/projects/BorgDock/src/BorgDock.Tauri/.storybook/mocks/control.ts
 ```
 
 Expected output: `interface StorybookTauriControl { … }` ending around line 109; `createControl()` initializer through line 207.
@@ -139,7 +139,7 @@ Both fields use simple reassignment to match the `pluginDialog` precedent. Mocks
 - [ ] **Step 6: TypeScript check**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -20
 ```
 
@@ -148,7 +148,7 @@ Expected: zero errors. If errors mention the new types, recheck the import paths
 - [ ] **Step 7: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git add src/BorgDock.Tauri/.storybook/mocks/control.ts
 git commit -m "$(cat <<'EOF'
 storybook phase 11: control surface — githubResponses + prActionResponses
@@ -179,7 +179,7 @@ EOF
 
 ```bash
 grep -n "^export async function getOpenPRs\|^export async function getCheckRunsForRef\|^export async function getGitHubToken" \
-  /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri/src/services/github/{pulls,checks,auth}.ts
+  /Users/dev/projects/BorgDock/src/BorgDock.Tauri/src/services/github/{pulls,checks,auth}.ts
 ```
 
 Expected: three matches confirming the exact function names. If any signature differs from this plan, update the mock signatures to match.
@@ -284,7 +284,7 @@ Edit `src/BorgDock.Tauri/.storybook/main.ts`. After the existing `'@/services/ad
 - [ ] **Step 6: TypeScript check**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -10
 ```
 
@@ -293,7 +293,7 @@ Expected: zero errors.
 - [ ] **Step 7: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git add src/BorgDock.Tauri/.storybook/mocks/services-github-pulls.ts \
         src/BorgDock.Tauri/.storybook/mocks/services-github-checks.ts \
         src/BorgDock.Tauri/.storybook/mocks/services-github-auth.ts \
@@ -323,7 +323,7 @@ EOF
 
 ```bash
 grep -nE "^export (async function|interface|type) " \
-  /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri/src/services/pr-actions.ts
+  /Users/dev/projects/BorgDock/src/BorgDock.Tauri/src/services/pr-actions.ts
 ```
 
 Expected: seven `export async function` lines (`mergePr`, `bypassMergePr`, `closePr`, `toggleDraftPr`, `rerunChecks`, `checkoutPrBranch`, `openPrInBrowser`) plus exported interfaces (`PrRef`, `ActionOpts`, `MergePrOpts`, `CheckoutOpts`, `ClosePrInput`, `ToggleDraftInput`, `RerunChecksInput`, `CheckoutInput`). If the count differs, the mock below must add or remove functions to match.
@@ -332,7 +332,7 @@ Expected: seven `export async function` lines (`mergePr`, `bypassMergePr`, `clos
 
 ```bash
 grep -nE "(interface|type) CheckoutResult" \
-  /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri/src/services/pr-actions.ts
+  /Users/dev/projects/BorgDock/src/BorgDock.Tauri/src/services/pr-actions.ts
 ```
 
 Expected: one match. The mock's `checkoutPrBranch` return type is `CheckoutResult | null`. If the type is named differently (e.g., `CheckoutPrResult`), update the import in step 3.
@@ -440,7 +440,7 @@ Edit `src/BorgDock.Tauri/.storybook/main.ts`. After the three `services/github/*
 - [ ] **Step 5: TypeScript check**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -10
 ```
 
@@ -449,7 +449,7 @@ Expected: zero errors.
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git add src/BorgDock.Tauri/.storybook/mocks/services-pr-actions.ts \
         src/BorgDock.Tauri/.storybook/main.ts
 git commit -m "$(cat <<'EOF'
@@ -479,8 +479,8 @@ EOF
 
 ```bash
 grep -n "interface AppSettings\|defaultSettings\|DEFAULT_SETTINGS" \
-  /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri/src/types/settings.ts \
-  /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri/src/stores/settings-store.ts | head -10
+  /Users/dev/projects/BorgDock/src/BorgDock.Tauri/src/types/settings.ts \
+  /Users/dev/projects/BorgDock/src/BorgDock.Tauri/src/stores/settings-store.ts | head -10
 ```
 
 Note the location of the production default-settings object. The fixture's `withPrDetail` decorator copies that pattern; if the production exports a `defaultSettings` const, import it. Otherwise the fixture builds a minimal `AppSettings` inline.
@@ -488,7 +488,7 @@ Note the location of the production default-settings object. The fixture's `with
 - [ ] **Step 2: Read the Phase 10 fixtures file as a reference**
 
 ```bash
-sed -n '1,80p' /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri/src/components/settings/__fixtures__/settings-data.ts
+sed -n '1,80p' /Users/dev/projects/BorgDock/src/BorgDock.Tauri/src/components/settings/__fixtures__/settings-data.ts
 ```
 
 Use this as the structural reference for the fixture file, decorator pattern, and re-export shape.
@@ -779,7 +779,7 @@ export function PanelFrame({ children }: { children: React.ReactNode }) {
 - [ ] **Step 6: TypeScript check**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -20
 ```
 
@@ -788,7 +788,7 @@ Expected: zero errors. If errors mention store shapes, read `src/stores/ui-store
 - [ ] **Step 7: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git add src/BorgDock.Tauri/src/components/pr-detail/__fixtures__/
 git commit -m "$(cat <<'EOF'
 storybook phase 11: pr-detail fixtures
@@ -905,7 +905,7 @@ export const LoadSettingsRejects: Story = {
 For fast iteration, verify just the type:
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -10
 ```
 
@@ -914,7 +914,7 @@ Expected: zero errors.
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git add src/BorgDock.Tauri/src/components/pr-detail/PRDetailApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook phase 11: PRDetailApp window-shell stories (5)
@@ -939,7 +939,7 @@ EOF
 
 ```bash
 grep -n "export function PrDetailPanel\|interface PrDetailPanelProps\|type PrDetailPanelProps" \
-  /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri/src/components/pr-detail/PRDetailPanel.tsx | head
+  /Users/dev/projects/BorgDock/src/BorgDock.Tauri/src/components/pr-detail/PRDetailPanel.tsx | head
 ```
 
 Note the prop name (`pr`) and any optional flags (`popOutWindow?`).
@@ -991,7 +991,7 @@ export const Closed: Story = {
 - [ ] **Step 3: TypeScript check**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -10
 ```
 
@@ -1000,7 +1000,7 @@ If `popOutWindow` is named differently (e.g., `popOut`), match the production pr
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git add src/BorgDock.Tauri/src/components/pr-detail/PRDetailPanel.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook phase 11: PRDetailPanel stories (4)
@@ -1025,7 +1025,7 @@ EOF
 
 ```bash
 grep -n "export function OverviewTab\|export const OverviewTab\|interface OverviewTabProps" \
-  /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri/src/components/pr-detail/OverviewTab.tsx | head
+  /Users/dev/projects/BorgDock/src/BorgDock.Tauri/src/components/pr-detail/OverviewTab.tsx | head
 ```
 
 Note the exact prop names.
@@ -1186,7 +1186,7 @@ export const OpenWithChecksRunning: Story = {
 - [ ] **Step 4: TypeScript check**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -10
 ```
 
@@ -1195,7 +1195,7 @@ Expected: zero errors. If `storybook/test` doesn't resolve, replace `expect` wit
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git add src/BorgDock.Tauri/src/components/pr-detail/OverviewTab.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook phase 11: OverviewTab stories (6)
@@ -1223,7 +1223,7 @@ EOF
 
 ```bash
 grep -n "export function FilesTab\|export const FilesTab\|interface FilesTabProps\|invoke\|fetch\|getPRFiles\|listFiles" \
-  /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri/src/components/pr-detail/FilesTab.tsx | head -20
+  /Users/dev/projects/BorgDock/src/BorgDock.Tauri/src/components/pr-detail/FilesTab.tsx | head -20
 ```
 
 If `FilesTab` calls `getPRFiles` from `@/services/github/pulls`, extend `services-github-pulls.ts` (Task 2) to also export `getPRFiles` reading from `getControl().githubResponses.getPRFiles` — defer that change to this task only if needed. Document the decision inline in this file's commit message.
@@ -1354,7 +1354,7 @@ If the file-fetch surface in step 1 is not yet covered, extend `mocks/services-g
 - [ ] **Step 4: TypeScript check**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -10
 ```
 
@@ -1363,7 +1363,7 @@ Expected: zero errors.
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git add src/BorgDock.Tauri/src/components/pr-detail/FilesTab.stories.tsx \
         src/BorgDock.Tauri/.storybook/mocks/services-github-pulls.ts \
         src/BorgDock.Tauri/.storybook/mocks/control.ts
@@ -1475,9 +1475,9 @@ export const NoChecks: Story = {
 - [ ] **Step 2: TypeScript check + commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -10
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git add src/BorgDock.Tauri/src/components/pr-detail/ChecksTab.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook phase 11: ChecksTab stories (5)
@@ -1500,7 +1500,7 @@ EOF
 
 ```bash
 grep -n "getPRCommits\|invoke\|fetch\|services/github" \
-  /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri/src/components/pr-detail/CommitsTab.tsx | head
+  /Users/dev/projects/BorgDock/src/BorgDock.Tauri/src/components/pr-detail/CommitsTab.tsx | head
 ```
 
 If `CommitsTab` calls `getPRCommits` from `services/github/pulls`, extend the mock (see Task 8 step 3 pattern).
@@ -1585,9 +1585,9 @@ If CommitsTab does not have a per-commit `verified` axis, replace `MixedSignedUn
 - [ ] **Step 3: TypeScript check + commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -10
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git add src/BorgDock.Tauri/src/components/pr-detail/CommitsTab.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook phase 11: CommitsTab stories (3)
@@ -1609,9 +1609,9 @@ EOF
 - [ ] **Step 1: Confirm DiscussionTab's data shape**
 
 ```bash
-sed -n '1,40p' /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri/src/components/pr-detail/DiscussionTab.tsx
+sed -n '1,40p' /Users/dev/projects/BorgDock/src/BorgDock.Tauri/src/components/pr-detail/DiscussionTab.tsx
 grep -n "buildDiscussionItems\|DiscussionItem" \
-  /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri/src/components/pr-detail/discussion/buildDiscussionItems.ts | head
+  /Users/dev/projects/BorgDock/src/BorgDock.Tauri/src/components/pr-detail/discussion/buildDiscussionItems.ts | head
 ```
 
 The tab probably consumes `DiscussionItem[]` built from comments + reviews. If the production tab takes the items as a prop, the stories pass synthetic items directly. If it builds them inside, the stories seed the source comments via the appropriate mock surface (probably `services-github-pulls.ts` or a discussion-specific mock).
@@ -1739,9 +1739,9 @@ The synthetic comment shapes above use plausible field names (`id`, `body`, `use
 - [ ] **Step 3: TypeScript check + commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -10
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git add src/BorgDock.Tauri/src/components/pr-detail/DiscussionTab.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook phase 11: DiscussionTab stories (5)
@@ -1765,7 +1765,7 @@ EOF
 
 ```bash
 grep -nE "interface CheckoutPanelProps|^export function CheckoutPanel|invoke<" \
-  /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri/src/components/pr-detail/CheckoutPanel.tsx | head
+  /Users/dev/projects/BorgDock/src/BorgDock.Tauri/src/components/pr-detail/CheckoutPanel.tsx | head
 ```
 
 Note the props (likely `pr`, `repoBasePath`, `onClose`, etc.) and the exact invoke command names.
@@ -1882,9 +1882,9 @@ If `CheckoutPanel`'s props differ (e.g., requires `repoBasePath` directly), upda
 - [ ] **Step 3: TypeScript check + commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -10
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git add src/BorgDock.Tauri/src/components/pr-detail/CheckoutPanel.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook phase 11: CheckoutPanel stories (7)
@@ -1909,7 +1909,7 @@ EOF
 
 ```bash
 grep -n "export function MergeReadinessChecklist\|interface MergeReadinessChecklistProps" \
-  /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri/src/components/pr-detail/MergeReadinessChecklist.tsx | head
+  /Users/dev/projects/BorgDock/src/BorgDock.Tauri/src/components/pr-detail/MergeReadinessChecklist.tsx | head
 ```
 
 - [ ] **Step 2: Write the stories file**
@@ -1972,9 +1972,9 @@ export const BlockedByMergeConflict: Story = {
 - [ ] **Step 3: TypeScript check + commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -10
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git add src/BorgDock.Tauri/src/components/pr-detail/MergeReadinessChecklist.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook phase 11: MergeReadinessChecklist stories (3)
@@ -1996,7 +1996,7 @@ EOF
 - [ ] **Step 1: Confirm ReviewComposer's prop signature**
 
 ```bash
-sed -n '1,80p' /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri/src/components/pr-detail/ReviewComposer.tsx | grep -n "interface\|export\|onSubmit"
+sed -n '1,80p' /Users/dev/projects/BorgDock/src/BorgDock.Tauri/src/components/pr-detail/ReviewComposer.tsx | grep -n "interface\|export\|onSubmit"
 ```
 
 Note the prop names (`onSubmit`, `defaultDecision`, `mode`, `body`, etc.).
@@ -2098,9 +2098,9 @@ If `ReviewComposer` doesn't take `onChangeBody` (production may use uncontrolled
 - [ ] **Step 3: TypeScript check + commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri
 npx tsc --noEmit 2>&1 | tail -10
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git add src/BorgDock.Tauri/src/components/pr-detail/ReviewComposer.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook phase 11: ReviewComposer stories (4 + 2 click-through)
@@ -2178,7 +2178,7 @@ After the existing `> **Phase 10 mock-layer extensions:** …` block, append:
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git add docs/superpowers/specs/storybook-roadmap.md
 git commit -m "$(cat <<'EOF'
 roadmap: mark PR Detail done (phase 11 = row 11)
@@ -2197,7 +2197,7 @@ EOF
 - [ ] **Step 1: Build storybook**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri
 npm run build-storybook 2>&1 | tail -50
 ```
 
@@ -2214,7 +2214,7 @@ Common failure modes:
 Make the fix in the same task, run the build again, and commit the fix:
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git add <fixed-file>
 git commit -m "storybook phase 11: fix build (<short reason>)"
 ```
@@ -2222,7 +2222,7 @@ git commit -m "storybook phase 11: fix build (<short reason>)"
 - [ ] **Step 3: Confirm build succeeds**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri
 ls storybook-static/index.html >/dev/null && echo "ok"
 ```
 
@@ -2237,7 +2237,7 @@ Expected: `ok`.
 - [ ] **Step 1: Run vitest**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri
 npm run test -- --run --reporter=basic 2>&1 | tail -10
 ```
 
@@ -2246,7 +2246,7 @@ npm run test -- --run --reporter=basic 2>&1 | tail -10
 - [ ] **Step 2: Byte-identical production diff**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git diff origin/master...storybook-phase11-pr-detail -- \
   src/BorgDock.Tauri/src/components/pr-detail \
   src/BorgDock.Tauri/src/pr-detail-main.tsx \
@@ -2263,9 +2263,9 @@ Expected: empty output. If anything appears, revert that change — the only all
 
 ```bash
 grep -E "^export (async function)" \
-  /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri/src/services/pr-actions.ts | sort
+  /Users/dev/projects/BorgDock/src/BorgDock.Tauri/src/services/pr-actions.ts | sort
 grep -E "^export (async function)" \
-  /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri/.storybook/mocks/services-pr-actions.ts | sort
+  /Users/dev/projects/BorgDock/src/BorgDock.Tauri/.storybook/mocks/services-pr-actions.ts | sort
 ```
 
 Expected: the two outputs list the same set of function names. If production has more, add them to the mock and commit.
@@ -2273,7 +2273,7 @@ Expected: the two outputs list the same set of function names. If production has
 - [ ] **Step 4: Verify story count via Storybook stories index**
 
 ```bash
-ls /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri/src/components/pr-detail/*.stories.tsx | wc -l
+ls /Users/dev/projects/BorgDock/src/BorgDock.Tauri/src/components/pr-detail/*.stories.tsx | wc -l
 ```
 
 Expected: 10 (PRDetailApp, PRDetailPanel, OverviewTab, FilesTab, ChecksTab, CommitsTab, DiscussionTab, CheckoutPanel, MergeReadinessChecklist, ReviewComposer).
@@ -2283,7 +2283,7 @@ Expected: 10 (PRDetailApp, PRDetailPanel, OverviewTab, FilesTab, ChecksTab, Comm
 If steps 1–4 produced fixes, commit them. Otherwise, skip.
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git status
 ```
 
@@ -2292,7 +2292,7 @@ Expected: clean working tree.
 - [ ] **Step 6: Push the branch (do NOT open a PR yet — user controls PR creation)**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git log --oneline origin/master..HEAD
 ```
 

@@ -11,7 +11,7 @@
 **Spec:** `docs/superpowers/specs/2026-05-06-storybook-phase7-file-palette-design.md`
 **Roadmap:** `docs/superpowers/specs/storybook-roadmap.md`
 
-**All paths in this plan are relative to repo root unless explicitly absolute. Working directory is `/Users/koenvdb/projects/BorgDock` (HEAD = `storybook-phase7-file-palette` from `origin/master`).**
+**All paths in this plan are relative to repo root unless explicitly absolute. Working directory is `/Users/dev/projects/BorgDock` (HEAD = `storybook-phase7-file-palette` from `origin/master`).**
 
 **Phase organization:**
 - **Phase A — Mock layer (Task 1):** extend `tauri-api-window.ts` with `onFocusChanged`. Reviewed end-of-phase. **MUST commit before story commits per the wave-2 ordering rule.**
@@ -28,7 +28,7 @@
 - [ ] **Step 1: Check branch + tree**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git status && git rev-parse --abbrev-ref HEAD && git rev-parse HEAD
 git fetch origin master
 git diff origin/master...HEAD -- .  # should be empty before any commits
@@ -38,7 +38,7 @@ Expected: `storybook-phase7-file-palette` branch, clean tree, HEAD == origin/mas
 - [ ] **Step 2: Verify npm install ran**
 
 ```bash
-ls /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri/node_modules/.bin/storybook
+ls /Users/dev/projects/BorgDock/src/BorgDock.Tauri/node_modules/.bin/storybook
 ```
 Expected: file exists. (If missing, run `cd src/BorgDock.Tauri && npm install` with `timeout: 600000`.)
 
@@ -227,14 +227,14 @@ export async function currentMonitor() {
 - [ ] **Step 2: Verify tsc clean**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri && npx tsc --noEmit
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri && npx tsc --noEmit
 ```
 Expected: no errors.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock && git add src/BorgDock.Tauri/.storybook/mocks/tauri-api-window.ts
+cd /Users/dev/projects/BorgDock && git add src/BorgDock.Tauri/.storybook/mocks/tauri-api-window.ts
 git commit -m "$(cat <<'EOF'
 storybook: add onFocusChanged to window mock for phase 7
 
@@ -382,10 +382,10 @@ export function makeWorktree(overrides: Partial<WorktreeEntry> = {}): WorktreeEn
 
 export const repoBorgDock: RepoSettings = makeRepo();
 
-export const repoFspHorizon: RepoSettings = makeRepo({
-  owner: 'gomocha',
-  name: 'fsp-horizon',
-  worktreeBasePath: '/Users/storybook/worktrees/fsp-horizon',
+export const repoAtlasApi: RepoSettings = makeRepo({
+  owner: 'initech',
+  name: 'atlas-api',
+  worktreeBasePath: '/Users/storybook/worktrees/atlas-api',
 });
 
 export const repoCustomFavs: RepoSettings = makeRepo({
@@ -403,8 +403,8 @@ export const wtFeatureBorgDock: WorktreeEntry = makeWorktree({
   branchName: 'feature/a',
   isMainWorktree: false,
 });
-export const wtMainFsp: WorktreeEntry = makeWorktree({
-  path: '/Users/storybook/worktrees/fsp-horizon/main',
+export const wtMainAtlas: WorktreeEntry = makeWorktree({
+  path: '/Users/storybook/worktrees/atlas-api/main',
   branchName: 'main',
   isMainWorktree: true,
 });
@@ -576,14 +576,14 @@ export const sampleDiffOutput = {
 - [ ] **Step 2: Verify tsc clean**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri && npx tsc --noEmit
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri && npx tsc --noEmit
 ```
 Expected: no errors.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock && git add src/BorgDock.Tauri/src/components/file-palette/__fixtures__/file-palette-data.ts
+cd /Users/dev/projects/BorgDock && git add src/BorgDock.Tauri/src/components/file-palette/__fixtures__/file-palette-data.ts
 git commit -m "$(cat <<'EOF'
 storybook: file-palette fixture factories + curated scenarios
 
@@ -724,7 +724,7 @@ export const SettingsLoadFailed: Story = story({
 - [ ] **Step 2: Verify build-storybook**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri && timeout 600 npm run build-storybook 2>&1 | tail -10
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri && timeout 600 npm run build-storybook 2>&1 | tail -10
 ```
 Expected: completes without errors.
 
@@ -738,7 +738,7 @@ Expected: `2`.
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock && git add src/BorgDock.Tauri/src/components/file-palette/FilePaletteApp.stories.tsx
+cd /Users/dev/projects/BorgDock && git add src/BorgDock.Tauri/src/components/file-palette/FilePaletteApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: FilePaletteApp scaffold + bootstrap axis stories
 
@@ -770,10 +770,10 @@ import {
   mediumFileIndex,
   repoBorgDock,
   repoCustomFavs,
-  repoFspHorizon,
+  repoAtlasApi,
   wtFeatureBorgDock,
   wtMainBorgDock,
-  wtMainFsp,
+  wtMainAtlas,
 } from './__fixtures__/file-palette-data';
 ```
 
@@ -791,7 +791,7 @@ export const SingleWorktreeRoot: Story = story({
 export const MultipleRootsActive: Story = story({
   invokeResponses: loadedPalette({
     load_settings: canonicalSettings({
-      repos: [{ ...repoBorgDock }, { ...repoFspHorizon }],
+      repos: [{ ...repoBorgDock }, { ...repoAtlasApi }],
       filePaletteRoots: [{ path: '/Users/storybook/extra/notes' }],
     }),
     list_worktrees_bare: (args: unknown) => {
@@ -799,8 +799,8 @@ export const MultipleRootsActive: Story = story({
       if (a.basePath?.endsWith('BorgDock')) {
         return [wtMainBorgDock, wtFeatureBorgDock];
       }
-      if (a.basePath?.endsWith('fsp-horizon')) {
-        return [wtMainFsp];
+      if (a.basePath?.endsWith('atlas-api')) {
+        return [wtMainAtlas];
       }
       return [];
     },
@@ -831,7 +831,7 @@ Expected: `5`.
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock && git add src/BorgDock.Tauri/src/components/file-palette/FilePaletteApp.stories.tsx
+cd /Users/dev/projects/BorgDock && git add src/BorgDock.Tauri/src/components/file-palette/FilePaletteApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: file-palette roots-column axis stories (3)
 
@@ -862,11 +862,11 @@ import {
   mediumFileIndex,
   repoBorgDock,
   repoCustomFavs,
-  repoFspHorizon,
+  repoAtlasApi,
   tinyFileIndex,
   wtFeatureBorgDock,
   wtMainBorgDock,
-  wtMainFsp,
+  wtMainAtlas,
 } from './__fixtures__/file-palette-data';
 ```
 
@@ -938,7 +938,7 @@ Expected: `9`.
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock && git add src/BorgDock.Tauri/src/components/file-palette/FilePaletteApp.stories.tsx
+cd /Users/dev/projects/BorgDock && git add src/BorgDock.Tauri/src/components/file-palette/FilePaletteApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: file-palette search-modes axis stories (4)
 
@@ -971,11 +971,11 @@ import {
   mediumFileIndex,
   repoBorgDock,
   repoCustomFavs,
-  repoFspHorizon,
+  repoAtlasApi,
   tinyFileIndex,
   wtFeatureBorgDock,
   wtMainBorgDock,
-  wtMainFsp,
+  wtMainAtlas,
 } from './__fixtures__/file-palette-data';
 ```
 
@@ -1013,7 +1013,7 @@ Expected: `11`.
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock && git add src/BorgDock.Tauri/src/components/file-palette/FilePaletteApp.stories.tsx
+cd /Users/dev/projects/BorgDock && git add src/BorgDock.Tauri/src/components/file-palette/FilePaletteApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: file-palette results-state axis stories (2)
 
@@ -1048,11 +1048,11 @@ import {
   mediumFileIndex,
   repoBorgDock,
   repoCustomFavs,
-  repoFspHorizon,
+  repoAtlasApi,
   tinyFileIndex,
   wtFeatureBorgDock,
   wtMainBorgDock,
-  wtMainFsp,
+  wtMainAtlas,
 } from './__fixtures__/file-palette-data';
 ```
 
@@ -1105,7 +1105,7 @@ Expected: `15`.
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock && git add src/BorgDock.Tauri/src/components/file-palette/FilePaletteApp.stories.tsx
+cd /Users/dev/projects/BorgDock && git add src/BorgDock.Tauri/src/components/file-palette/FilePaletteApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: file-palette changes-section axis stories (4)
 
@@ -1142,13 +1142,13 @@ import {
   mediumFileIndex,
   repoBorgDock,
   repoCustomFavs,
-  repoFspHorizon,
+  repoAtlasApi,
   sampleDiffOutput,
   tinyFileIndex,
   tsxFileSample,
   wtFeatureBorgDock,
   wtMainBorgDock,
-  wtMainFsp,
+  wtMainAtlas,
 } from './__fixtures__/file-palette-data';
 ```
 
@@ -1260,7 +1260,7 @@ Expected: `20`.
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock && git add src/BorgDock.Tauri/src/components/file-palette/FilePaletteApp.stories.tsx
+cd /Users/dev/projects/BorgDock && git add src/BorgDock.Tauri/src/components/file-palette/FilePaletteApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: file-palette preview-pane axis stories (5)
 
@@ -1383,7 +1383,7 @@ Expected: `25`.
 - [ ] **Step 3: Run lint + tsc + build**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri && npx tsc --noEmit && npm run build-storybook 2>&1 | tail -10
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri && npx tsc --noEmit && npm run build-storybook 2>&1 | tail -10
 ```
 Expected: tsc clean; build-storybook completes.
 
@@ -1392,7 +1392,7 @@ If `npm run lint` flags warnings only (no errors) and the warnings are in pre-ex
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock && git add src/BorgDock.Tauri/src/components/file-palette/FilePaletteApp.stories.tsx
+cd /Users/dev/projects/BorgDock && git add src/BorgDock.Tauri/src/components/file-palette/FilePaletteApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: file-palette interaction axis stories (5)
 
@@ -1422,7 +1422,7 @@ EOF
 - [ ] **Step 1: Run all verification gates**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock/src/BorgDock.Tauri
+cd /Users/dev/projects/BorgDock/src/BorgDock.Tauri
 npx tsc --noEmit
 timeout 600 npm run test 2>&1 | tail -30
 timeout 600 npm run build-storybook 2>&1 | tail -10
@@ -1433,7 +1433,7 @@ Each command must exit 0. Use Bash `timeout: 600000` on the long-running command
 - [ ] **Step 2: Production-code byte-identical assertion**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock
+cd /Users/dev/projects/BorgDock
 git diff origin/master...HEAD -- \
   src/BorgDock.Tauri/src/components/file-palette \
   src/BorgDock.Tauri/src/components/shared/WindowTitleBar.tsx \
@@ -1481,7 +1481,7 @@ Also extend the "Mock layer extensions" notes section. Add a new note block belo
 - [ ] **Step 5: Commit the roadmap update**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock && git add docs/superpowers/specs/storybook-roadmap.md
+cd /Users/dev/projects/BorgDock && git add docs/superpowers/specs/storybook-roadmap.md
 git commit -m "$(cat <<'EOF'
 roadmap: mark file palette done, register onFocusChanged mock note
 
@@ -1511,7 +1511,7 @@ Verify `Active account: true` next to `borght-dev`.
 - [ ] **Step 2: Push the branch**
 
 ```bash
-cd /Users/koenvdb/projects/BorgDock && git push -u origin storybook-phase7-file-palette
+cd /Users/dev/projects/BorgDock && git push -u origin storybook-phase7-file-palette
 ```
 
 - [ ] **Step 3: Open the PR**
@@ -1540,10 +1540,10 @@ EOF
 - [ ] **Step 4: Switch back to enterprise account**
 
 ```bash
-gh auth switch --user KvanderBorght_gomocha
+gh auth switch --user your-work-account
 gh auth status
 ```
-Verify `Active account: true` next to `KvanderBorght_gomocha`.
+Verify `Active account: true` next to `your-work-account`.
 
 - [ ] **Step 5: Report PR URL to team lead**
 
@@ -1563,4 +1563,4 @@ Send a SendMessage to `team-lead` with the PR URL plus confirmation that:
 - [ ] `grep -c "^export const " src/BorgDock.Tauri/src/components/file-palette/FilePaletteApp.stories.tsx` returns 25.
 - [ ] `npm run build-storybook` and `npm run test` exit 0 from a clean checkout.
 - [ ] PR URL reported to team lead via SendMessage.
-- [ ] gh account left as `KvanderBorght_gomocha`.
+- [ ] gh account left as `your-work-account`.

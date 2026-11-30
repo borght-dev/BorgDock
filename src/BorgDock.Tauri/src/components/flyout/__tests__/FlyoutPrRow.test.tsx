@@ -6,8 +6,8 @@ import { FlyoutPrRow } from '../FlyoutPrRow';
 const sample: FlyoutPr = {
   number: 715,
   title: 'AB#54258 list price on add',
-  repoOwner: 'Gomocha-FSP',
-  repoName: 'FSP',
+  repoOwner: 'initech',
+  repoName: 'Atlas',
   authorLogin: 'sschmidt',
   authorAvatarUrl: '',
   overallStatus: 'yellow',
@@ -45,7 +45,7 @@ describe('FlyoutPrRow', () => {
   it('emits data-pr-number and data-pr-key for the keyboard-nav contract', () => {
     const { container } = render(<FlyoutPrRow pr={sample} onClick={vi.fn()} />);
     expect(container.querySelector('[data-pr-number="715"]')).toBeInTheDocument();
-    expect(container.querySelector('[data-pr-key="Gomocha-FSP/FSP#715"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-pr-key="initech/Atlas#715"]')).toBeInTheDocument();
   });
 
   it('draws the check bar from the payload counts', () => {

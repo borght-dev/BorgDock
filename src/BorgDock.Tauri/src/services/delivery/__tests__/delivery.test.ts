@@ -7,7 +7,7 @@ import { matchesEnvironment, suggestEnvironments } from '../environments';
 import { COMPARES_PER_CYCLE, InclusionChecker, type MergedPr } from '../inclusion';
 
 /**
- * Shaped like the Deployments API answers fsp-horizon gets: dev, selecta-a
+ * Shaped like the Deployments API answers atlas-api gets: dev, selecta-a
  * and staging-1..6 deploys, plus monitor-* runs nobody follows.
  */
 const NOW = Date.parse('2026-10-27T10:00:00Z');

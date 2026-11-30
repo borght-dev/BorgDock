@@ -21,7 +21,7 @@ export function noticesFor(overview: Overview): Notice[] {
   for (const o of overview.items) {
     const { item } = o;
     const group = `item-${item.id}`;
-    const shortTitle = clip(item.title.replace(/^Horizon \| /, ''), 80);
+    const shortTitle = clip(item.title.replace(/^[^|]{1,24} \| /, ''), 80);
 
     if (o.bay === 'waiting' && o.waitingFor?.startsWith('ADO says')) {
       notices.push({ key: `human:${item.id}:${item.state}`, preference: 'waiting', group, title: `${item.id} needs you`, body: `${item.state}: ${shortTitle}`, data: { kind: 'waiting', itemId: item.id } });

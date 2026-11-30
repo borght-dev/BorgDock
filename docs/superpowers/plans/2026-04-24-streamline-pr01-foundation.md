@@ -3021,8 +3021,8 @@ Capture the resulting PR URL from stdout.
 
 - [ ] **Step 4: Switch gh back to the enterprise account**
 
-Run: `gh auth switch --user KvanderBorght_gomocha`
-Expected: `Switched active account for github.com to KvanderBorght_gomocha`.
+Run: `gh auth switch --user your-work-account`
+Expected: `Switched active account for github.com to your-work-account`.
 
 - [ ] **Step 5: Report the PR URL**
 

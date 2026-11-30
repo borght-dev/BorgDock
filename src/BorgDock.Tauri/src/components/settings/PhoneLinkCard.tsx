@@ -162,7 +162,7 @@ export function PhoneLinkCard({ phoneLink, onChange }: Props) {
               ariaLabel="Server address"
               value={server}
               onChange={setServer}
-              placeholder="https://example.ts.net/borgdock"
+              placeholder="https://your-mac.your-tailnet.ts.net/borgdock"
               mono
             />
           </Field>

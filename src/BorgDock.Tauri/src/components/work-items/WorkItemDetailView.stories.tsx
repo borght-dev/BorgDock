@@ -1,6 +1,6 @@
 // src/components/work-items/WorkItemDetailView.stories.tsx
 //
-// The full-screen work item view of the main window (plans/ui-overhaul-workbench.md,
+// The full-screen work item view of the main window (docs/plans/ui-overhaul-workbench.md,
 // phase 5): Back, `AB#id` with the type pill and state line, the title, the
 // field pickers and the action bar, then Overview / Activity / Links /
 // Attachments with the sliding underline beside the properties and
@@ -63,7 +63,7 @@ function mentioningPrs(now: number): PullRequestWithChecks[] {
       {
         number: 1204,
         title: 'Quotes use the customer price list (AB#54391)',
-        repo: 'gomocha/fsp-horizon',
+        repo: 'initech/atlas-api',
         author: 'mira',
         reviewStatus: 'approved',
         checks: { total: 24 },
@@ -74,7 +74,7 @@ function mentioningPrs(now: number): PullRequestWithChecks[] {
       {
         number: 1210,
         title: 'Price list sync from the ERP, AB#54391',
-        repo: 'gomocha/fsp-horizon',
+        repo: 'initech/atlas-api',
         checks: { total: 24, run: 3 },
       },
       now,

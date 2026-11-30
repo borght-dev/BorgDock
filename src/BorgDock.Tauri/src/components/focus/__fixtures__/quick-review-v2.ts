@@ -60,7 +60,7 @@ export const PLANBOARD_FILES: PullRequestFileChange[] = [
     ]),
   },
   {
-    filename: 'FSP/FSP.Portal/src/components/planboard/AdvancedFiltersWorkspace.tsx',
+    filename: 'Atlas/Atlas.Portal/src/components/planboard/AdvancedFiltersWorkspace.tsx',
     status: 'modified',
     sha: 'workspace',
     additions: 128,
@@ -94,7 +94,7 @@ export const PLANBOARD_FILES: PullRequestFileChange[] = [
     ]),
   },
   {
-    filename: 'FSP/FSP.Portal/src/hooks/planboard/usePlanboardFilterLayout.ts',
+    filename: 'Atlas/Atlas.Portal/src/hooks/planboard/usePlanboardFilterLayout.ts',
     status: 'modified',
     sha: 'hook',
     additions: 53,
@@ -112,7 +112,7 @@ export const PLANBOARD_FILES: PullRequestFileChange[] = [
     ]),
   },
   {
-    filename: 'FSP/FSP.Portal/src/types/planboardFilters.ts',
+    filename: 'Atlas/Atlas.Portal/src/types/planboardFilters.ts',
     status: 'modified',
     sha: 'types',
     additions: 3,
@@ -221,7 +221,7 @@ export const TIMESHEET_HEAD = '9c1d2e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d';
 
 export const TIMESHEET_BODY = `## Summary
 
-Break minutes were summed per day and rounded once, so split shifts lost up to 14 minutes. Rounding now happens per shift part. Fixes the payroll mismatch reported by Heras (AB#60612).`;
+Break minutes were summed per day and rounded once, so split shifts lost up to 14 minutes. Rounding now happens per shift part. Fixes the payroll mismatch reported by Umbrella (AB#60612).`;
 
 const unchanged = (filename: string, additions: number): PullRequestFileChange => ({
   filename,
@@ -255,7 +255,7 @@ const BREAK_ROUNDING_SINCE = code([
 
 const SINCE_FILES: PullRequestFileChange[] = [
   {
-    filename: 'FSP/FSP.Api/Timesheets/BreakRounding.cs',
+    filename: 'Atlas/Atlas.Api/Timesheets/BreakRounding.cs',
     status: 'modified',
     sha: 'rounding-new',
     additions: 8,
@@ -292,12 +292,12 @@ const SINCE_FILES: PullRequestFileChange[] = [
 
 export const TIMESHEET_FILES: PullRequestFileChange[] = [
   { ...SINCE_FILES[0]!, additions: 46, deletions: 12 },
-  unchanged('FSP/FSP.Api/Timesheets/TimesheetCalculator.cs', 14),
-  unchanged('FSP/FSP.Api/Timesheets/Shift.cs', 6),
-  unchanged('FSP/FSP.Api/Timesheets/RoundingRule.cs', 9),
-  unchanged('FSP/FSP.Api/Payroll/PayrollExport.cs', 4),
-  unchanged('FSP/FSP.Portal/src/timesheets/BreakSummary.tsx', 11),
-  unchanged('FSP/FSP.Portal/src/timesheets/useTimesheet.ts', 3),
+  unchanged('Atlas/Atlas.Api/Timesheets/TimesheetCalculator.cs', 14),
+  unchanged('Atlas/Atlas.Api/Timesheets/Shift.cs', 6),
+  unchanged('Atlas/Atlas.Api/Timesheets/RoundingRule.cs', 9),
+  unchanged('Atlas/Atlas.Api/Payroll/PayrollExport.cs', 4),
+  unchanged('Atlas/Atlas.Portal/src/timesheets/BreakSummary.tsx', 11),
+  unchanged('Atlas/Atlas.Portal/src/timesheets/useTimesheet.ts', 3),
   unchanged('Database/Migrations/20261024_SplitShiftParts.sql', 18),
   unchanged('Documentation/timesheets/payroll.md', 2),
   { ...SINCE_FILES[2]!, additions: 12, deletions: 3 },

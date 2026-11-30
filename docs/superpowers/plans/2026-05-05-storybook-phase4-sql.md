@@ -22,7 +22,7 @@
 - [ ] **Step 1: Verify clean tree on storybook-phase4-sql, rebased on origin/master**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-sql && git status && git rev-parse --abbrev-ref HEAD && git rev-parse HEAD
+cd /Users/dev/projects/borgdock-storybook-sql && git status && git rev-parse --abbrev-ref HEAD && git rev-parse HEAD
 ```
 Expected: branch `storybook-phase4-sql`, clean tree, HEAD that includes the spec commit on top of `origin/master` (`9308f2e3...`).
 
@@ -164,14 +164,14 @@ export function getControl(): StorybookTauriControl {
 - [ ] **Step 2: Verify tsc clean**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-sql/src/BorgDock.Tauri && npx tsc --noEmit
+cd /Users/dev/projects/borgdock-storybook-sql/src/BorgDock.Tauri && npx tsc --noEmit
 ```
 Expected: no errors.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-sql && git add src/BorgDock.Tauri/.storybook/mocks/control.ts
+cd /Users/dev/projects/borgdock-storybook-sql && git add src/BorgDock.Tauri/.storybook/mocks/control.ts
 git commit -m "$(cat <<'EOF'
 storybook: extend control surface for phase 4 (window position + clipboard)
 
@@ -338,14 +338,14 @@ export async function currentMonitor() {
 - [ ] **Step 2: Verify tsc clean**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-sql/src/BorgDock.Tauri && npx tsc --noEmit
+cd /Users/dev/projects/borgdock-storybook-sql/src/BorgDock.Tauri && npx tsc --noEmit
 ```
 Expected: no errors.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-sql && git add src/BorgDock.Tauri/.storybook/mocks/tauri-api-window.ts
+cd /Users/dev/projects/borgdock-storybook-sql && git add src/BorgDock.Tauri/.storybook/mocks/tauri-api-window.ts
 git commit -m "$(cat <<'EOF'
 storybook: add outerPosition/setPosition/onMoved to window mock
 
@@ -435,14 +435,14 @@ The order matters: deep `@/` aliases come before the catch-all `@`.
 - [ ] **Step 2: Smoke-test that Storybook still boots**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-sql/src/BorgDock.Tauri && timeout 30 npm run storybook 2>&1 | head -30 || true
+cd /Users/dev/projects/borgdock-storybook-sql/src/BorgDock.Tauri && timeout 30 npm run storybook 2>&1 | head -30 || true
 ```
 Expected: "Storybook started" / "for preview" lines, no resolver errors.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-sql && git add src/BorgDock.Tauri/.storybook/main.ts
+cd /Users/dev/projects/borgdock-storybook-sql && git add src/BorgDock.Tauri/.storybook/main.ts
 git commit -m "$(cat <<'EOF'
 storybook: register @tauri-apps/plugin-clipboard-manager alias
 
@@ -672,11 +672,11 @@ export const connBorgDockDev: SqlServerConnection = makeConnection({
   username: 'sa',
 });
 
-export const connHorizonProd: SqlServerConnection = makeConnection({
-  name: 'Horizon prod',
-  server: 'horizon-prod.example.com',
+export const connAtlasProd: SqlServerConnection = makeConnection({
+  name: 'Atlas prod',
+  server: 'atlas-prod.example.com',
   port: 1433,
-  database: 'Horizon',
+  database: 'Atlas',
   authentication: 'windows',
   username: undefined,
   password: undefined,
@@ -731,7 +731,7 @@ export const schemaSmall: SqlSchemaPayload = makeSchema({
 });
 
 export const schemaMedium: SqlSchemaPayload = makeSchema({
-  database: 'Horizon',
+  database: 'Atlas',
   tables: Array.from({ length: 30 }, (_, i) =>
     makeTable({
       name: `Table${i + 1}`,
@@ -920,19 +920,19 @@ export const sampleLongQuery = [
 - [ ] **Step 2: Verify tsc + lint clean**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-sql/src/BorgDock.Tauri && npx tsc --noEmit && npm run lint
+cd /Users/dev/projects/borgdock-storybook-sql/src/BorgDock.Tauri && npx tsc --noEmit && npm run lint
 ```
 Expected: zero errors.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-sql && git add src/BorgDock.Tauri/src/components/sql/__fixtures__/sql-data.ts
+cd /Users/dev/projects/borgdock-storybook-sql && git add src/BorgDock.Tauri/src/components/sql/__fixtures__/sql-data.ts
 git commit -m "$(cat <<'EOF'
 storybook: sql fixture factories + curated edge-case data
 
 makeConnection / makeSchema / makeSettings / makeResultSet / makeQueryResult
-factories plus curated connections (BorgDock dev, Horizon prod, long-name,
+factories plus curated connections (BorgDock dev, Atlas prod, long-name,
 no-auth), schemas (small, medium, empty), snippet sets (empty, few, many,
 active), and query results (empty, single row, small select, large select
 with 5k rows, truncated, multi-set, update, NULL-rich).
@@ -963,7 +963,7 @@ import type { SqlSnippet } from './snippet-types';
 import { SqlApp } from './SqlApp';
 import {
   connBorgDockDev,
-  connHorizonProd,
+  connAtlasProd,
   connLongName,
   makeQueryResult,
   makeResultSet,
@@ -1149,19 +1149,19 @@ export const NoConnections = story({
 - [ ] **Step 2: Verify Storybook discovers the file and the two stories render**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-sql/src/BorgDock.Tauri && timeout 30 npm run storybook 2>&1 | head -25 || true
+cd /Users/dev/projects/borgdock-storybook-sql/src/BorgDock.Tauri && timeout 30 npm run storybook 2>&1 | head -25 || true
 ```
 
 Story count check:
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/borgdock-storybook-sql/src/BorgDock.Tauri/src/components/sql/SqlApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/borgdock-storybook-sql/src/BorgDock.Tauri/src/components/sql/SqlApp.stories.tsx
 ```
 Expected: `2`.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-sql && git add src/BorgDock.Tauri/src/components/sql/SqlApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-sql && git add src/BorgDock.Tauri/src/components/sql/SqlApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: SqlApp.stories.tsx scaffold + Loading/NoConnections stories
 
@@ -1194,7 +1194,7 @@ export const OneConnection = story({
 
 export const MultipleConnections = story({
   settings: (() => {
-    const s = makeSettings([connHorizonProd, connBorgDockDev, connLongName]);
+    const s = makeSettings([connAtlasProd, connBorgDockDev, connLongName]);
     s.sql.lastUsedConnection = connBorgDockDev.name;
     return s;
   })(),
@@ -1226,14 +1226,14 @@ export const SchemaError = story({
 - [ ] **Step 2: Story count check**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/borgdock-storybook-sql/src/BorgDock.Tauri/src/components/sql/SqlApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/borgdock-storybook-sql/src/BorgDock.Tauri/src/components/sql/SqlApp.stories.tsx
 ```
 Expected: `7` (2 + 5).
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-sql && git add src/BorgDock.Tauri/src/components/sql/SqlApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-sql && git add src/BorgDock.Tauri/src/components/sql/SqlApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: sql connection + schema stories (5)
 
@@ -1290,14 +1290,14 @@ export const WithActiveSnippetDirty = story({
 - [ ] **Step 2: Story count check**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/borgdock-storybook-sql/src/BorgDock.Tauri/src/components/sql/SqlApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/borgdock-storybook-sql/src/BorgDock.Tauri/src/components/sql/SqlApp.stories.tsx
 ```
 Expected: `11` (7 + 4).
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-sql && git add src/BorgDock.Tauri/src/components/sql/SqlApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-sql && git add src/BorgDock.Tauri/src/components/sql/SqlApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: sql editor / snippets stories (4)
 
@@ -1402,14 +1402,14 @@ export const ResultMultiSet: Story = {
 - [ ] **Step 2: Story count check**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/borgdock-storybook-sql/src/BorgDock.Tauri/src/components/sql/SqlApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/borgdock-storybook-sql/src/BorgDock.Tauri/src/components/sql/SqlApp.stories.tsx
 ```
 Expected: `16` (11 + 5).
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-sql && git add src/BorgDock.Tauri/src/components/sql/SqlApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-sql && git add src/BorgDock.Tauri/src/components/sql/SqlApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: sql run / result stories (5)
 
@@ -1497,14 +1497,14 @@ export const ResultTruncated: Story = {
 - [ ] **Step 2: Story count check**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/borgdock-storybook-sql/src/BorgDock.Tauri/src/components/sql/SqlApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/borgdock-storybook-sql/src/BorgDock.Tauri/src/components/sql/SqlApp.stories.tsx
 ```
 Expected: `19` (16 + 3).
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-sql && git add src/BorgDock.Tauri/src/components/sql/SqlApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-sql && git add src/BorgDock.Tauri/src/components/sql/SqlApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: sql error / panic stories (3)
 
@@ -1595,7 +1595,7 @@ export const PositionPersistedAfterMove: Story = {
 - [ ] **Step 2: Story count check (must equal 22)**
 
 ```bash
-grep -c "^export const " /Users/koenvdb/projects/borgdock-storybook-sql/src/BorgDock.Tauri/src/components/sql/SqlApp.stories.tsx
+grep -c "^export const " /Users/dev/projects/borgdock-storybook-sql/src/BorgDock.Tauri/src/components/sql/SqlApp.stories.tsx
 ```
 Expected: `22` (19 + 3).
 
@@ -1608,7 +1608,7 @@ If lint complains about an unused import in `SqlApp.stories.tsx`, prune the unus
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-sql && git add src/BorgDock.Tauri/src/components/sql/SqlApp.stories.tsx
+cd /Users/dev/projects/borgdock-storybook-sql && git add src/BorgDock.Tauri/src/components/sql/SqlApp.stories.tsx
 git commit -m "$(cat <<'EOF'
 storybook: sql layout / interaction stories (3)
 
@@ -1662,14 +1662,14 @@ Append a one-line note after the Phase 3 note:
 - [ ] **Step 3: Verify the roadmap is consistent**
 
 ```bash
-grep -n "SQL\|sql\|clipboard" /Users/koenvdb/projects/borgdock-storybook-sql/docs/superpowers/specs/storybook-roadmap.md | head -20
+grep -n "SQL\|sql\|clipboard" /Users/dev/projects/borgdock-storybook-sql/docs/superpowers/specs/storybook-roadmap.md | head -20
 ```
 Expected: no row for SQL in the Pending table; SQL appears in the Done table.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-sql && git add docs/superpowers/specs/storybook-roadmap.md
+cd /Users/dev/projects/borgdock-storybook-sql && git add docs/superpowers/specs/storybook-roadmap.md
 git commit -m "$(cat <<'EOF'
 roadmap: mark sql done, register plugin-clipboard-manager + window position mocks
 
@@ -1687,7 +1687,7 @@ EOF
 - [ ] **Step 1: Confirm production tree is byte-identical to master**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-sql && git diff origin/master...HEAD -- \
+cd /Users/dev/projects/borgdock-storybook-sql && git diff origin/master...HEAD -- \
   src/BorgDock.Tauri/src/sql-main.tsx \
   src/BorgDock.Tauri/src/components/sql \
   ':(exclude)src/BorgDock.Tauri/src/components/sql/__fixtures__' \
@@ -1698,21 +1698,21 @@ Expected: empty output. If anything is shown, STOP and revert that file.
 - [ ] **Step 2: Lint clean**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-sql/src/BorgDock.Tauri && npm run lint
+cd /Users/dev/projects/borgdock-storybook-sql/src/BorgDock.Tauri && npm run lint
 ```
 Expected: green (warnings allowed, errors not).
 
 - [ ] **Step 3: Build Storybook (10-min timeout)**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-sql/src/BorgDock.Tauri && npm run build-storybook
+cd /Users/dev/projects/borgdock-storybook-sql/src/BorgDock.Tauri && npm run build-storybook
 ```
 Expected: green.
 
 - [ ] **Step 4: Vitest (10-min timeout)**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-sql/src/BorgDock.Tauri && npm run test
+cd /Users/dev/projects/borgdock-storybook-sql/src/BorgDock.Tauri && npm run test
 ```
 Expected: green.
 
@@ -1734,7 +1734,7 @@ Verify `Active account: true` next to `borght-dev`.
 - [ ] **Step 2: Push the branch**
 
 ```bash
-cd /Users/koenvdb/projects/borgdock-storybook-sql && git push -u origin storybook-phase4-sql
+cd /Users/dev/projects/borgdock-storybook-sql && git push -u origin storybook-phase4-sql
 ```
 
 - [ ] **Step 3: Open the PR**
@@ -1767,9 +1767,9 @@ EOF
 - [ ] **Step 4: Switch gh back to enterprise account**
 
 ```bash
-gh auth switch --user KvanderBorght_gomocha && gh auth status
+gh auth switch --user your-work-account && gh auth status
 ```
-Verify `KvanderBorght_gomocha` is active again.
+Verify `your-work-account` is active again.
 
 - [ ] **Step 5: Capture PR URL and watch CI**
 

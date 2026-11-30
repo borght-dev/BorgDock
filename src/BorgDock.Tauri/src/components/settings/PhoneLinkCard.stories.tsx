@@ -38,7 +38,7 @@ export const WaitingForIPhone: Story = {
           linkId: 'link-1',
           code: 'K7PX-42QM',
           expiresAt: '2026-10-31T10:10:00.000Z',
-          link: 'borgdock://link-desktop?server=https%3A%2F%2Fgomocha-mac-mini-nl.tail5e171a.ts.net%2Fborgdock&code=K7PX-42QM',
+          link: 'borgdock://link-desktop?server=https%3A%2F%2Fyour-mac.your-tailnet.ts.net%2Fborgdock&code=K7PX-42QM',
           qrSvg,
         },
         phone_link_poll: { status: 'pending' },
@@ -65,7 +65,7 @@ export const Linked: Story = {
       invokeResponses: {
         phone_link_state: {
           linked: true,
-          server: 'https://gomocha-mac-mini-nl.tail5e171a.ts.net/borgdock',
+          server: 'https://your-mac.your-tailnet.ts.net/borgdock',
           serverName: 'Mac mini',
         },
       },

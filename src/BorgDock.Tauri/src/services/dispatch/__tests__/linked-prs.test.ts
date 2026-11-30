@@ -17,7 +17,7 @@ const NOW = Date.parse('2026-10-15T10:00:00Z');
 function fetched(
   overrides: Partial<FetchedPullRequest> & { number: number; repo?: string },
 ): FetchedPullRequest {
-  const { repo = 'gomocha-fsp/fsp-horizon', ...rest } = overrides;
+  const { repo = 'initech/atlas-api', ...rest } = overrides;
   return {
     url: `https://github.com/${repo}/pull/${overrides.number}`,
     title: '',
@@ -59,7 +59,7 @@ const horizon = [
     number: 4908,
     state: 'MERGED',
     mergedAt: '2026-10-13T09:00:00Z',
-    title: 'refactor(imaging): replace Magick.NET with FSP.Imaging (AB#60107)',
+    title: 'refactor(imaging): replace Magick.NET with Atlas.Imaging (AB#60107)',
   }),
   fetched({ number: 5002, headRefName: 'feat/58138-ai-summary', reviewDecision: 'APPROVED' }),
 ];
@@ -75,15 +75,15 @@ describe('lookUpLinkedPullRequests', () => {
   });
 
   it('learns the repository whose pull requests name the items that link them', async () => {
-    const { fetch } = gitHub({ 'acme/shop': shop, 'gomocha-fsp/fsp-horizon': horizon });
+    const { fetch } = gitHub({ 'acme/shop': shop, 'initech/atlas-api': horizon });
     const found = await lookUpLinkedPullRequests(
       items,
-      ['acme/shop', 'gomocha-fsp/fsp-horizon'],
+      ['acme/shop', 'initech/atlas-api'],
       {},
       fetch,
       NOW,
     );
-    expect(found.repositories).toEqual({ [HORIZON_ID]: 'gomocha-fsp/fsp-horizon' });
+    expect(found.repositories).toEqual({ [HORIZON_ID]: 'initech/atlas-api' });
     expect(found.pullRequests.map((pr) => [pr.number, pr.state, pr.workItemIds])).toEqual([
       [4908, 'merged', [60107]],
       [5002, 'open', [58138]],
@@ -92,8 +92,8 @@ describe('lookUpLinkedPullRequests', () => {
   });
 
   it('reads a merged pull request once and an open one again after a few minutes', async () => {
-    const { fetch, asked } = gitHub({ 'gomocha-fsp/fsp-horizon': horizon });
-    const known = { [HORIZON_ID]: 'gomocha-fsp/fsp-horizon' };
+    const { fetch, asked } = gitHub({ 'initech/atlas-api': horizon });
+    const known = { [HORIZON_ID]: 'initech/atlas-api' };
     await lookUpLinkedPullRequests(items, [], known, fetch, NOW);
     await lookUpLinkedPullRequests(items, [], known, fetch, NOW + 60_000);
     await lookUpLinkedPullRequests(items, [], known, fetch, NOW + 6 * 60_000);
@@ -112,16 +112,16 @@ describe('lookUpLinkedPullRequests', () => {
 describe('candidateRepositories', () => {
   it('resolves a merged PR outside the polled repositories instead of retaining a stale thread state', async () => {
     resetLinkedPullRequests();
-    const url = 'https://github.com/Gomocha-FSP/FSP/pull/1183';
+    const url = 'https://github.com/initech/Atlas/pull/1183';
     const item = makeItem({
       id: 53748,
       state: 'Code Review',
-      linkedPullRequests: [{ repositoryId: 'fsp-id', number: 1183 }],
+      linkedPullRequests: [{ repositoryId: 'atlas-id', number: 1183 }],
     });
     const threadPr = makeThreadPr({ number: 1183, url, title: 'AB#53748 Display users' });
     const candidates = candidateRepositories([], [url]);
     const { fetch } = gitHub({
-      'Gomocha-FSP/FSP': [
+      'initech/Atlas': [
         fetched({
           number: 1183,
           url,
@@ -150,11 +150,11 @@ describe('candidateRepositories', () => {
     const repo = { worktreeBasePath: '', worktreeSubfolder: '' };
     expect(
       candidateRepositories([
-        { ...repo, owner: 'Gomocha-FSP', name: 'fsp-horizon', enabled: true },
+        { ...repo, owner: 'initech', name: 'atlas-api', enabled: true },
         { ...repo, owner: 'git@github-borghtdev:borght-dev', name: 'BorgDock', enabled: true },
         { ...repo, owner: 'acme', name: 'shop', enabled: false },
       ]),
-    ).toEqual(['Gomocha-FSP/fsp-horizon']);
+    ).toEqual(['initech/atlas-api']);
   });
 });
 

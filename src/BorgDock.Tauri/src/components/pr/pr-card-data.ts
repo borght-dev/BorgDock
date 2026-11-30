@@ -48,7 +48,7 @@ export const REVIEW_PILL: Record<
 };
 
 /**
- * The one chip a Workbench row shows (plans/ui-overhaul-workbench.md, phase 2).
+ * The one chip a Workbench row shows (docs/plans/ui-overhaul-workbench.md, phase 2).
  * Lifecycle and blockers win over the review state: merged, then closed, then
  * conflicts, then draft, then what the reviewers said.
  */

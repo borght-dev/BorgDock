@@ -151,8 +151,8 @@ mod tests {
             scrub(r"C:\Users\koen\src\app.ts"),
             r"C:\Users\<user>\src\app.ts"
         );
-        assert_eq!(scrub("/Users/koen/dev/a.ts"), "/Users/<user>/dev/a.ts");
-        assert_eq!(scrub("/home/koen/a.ts"), "/home/<user>/a.ts");
+        assert_eq!(scrub("/Users/dev/dev/a.ts"), "/Users/<user>/dev/a.ts");
+        assert_eq!(scrub("/home/dev/a.ts"), "/home/<user>/a.ts");
         assert_eq!(
             scrub("/home/runner/work/app/app/src/a.ts"),
             "/home/runner/work/app/app/src/a.ts"

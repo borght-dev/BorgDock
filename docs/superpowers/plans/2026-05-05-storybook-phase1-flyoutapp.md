@@ -1651,7 +1651,7 @@ EOF
 - [ ] **Step 4: Switch gh back to enterprise account**
 
 ```bash
-gh auth switch --user KvanderBorght_gomocha
+gh auth switch --user your-work-account
 ```
 
 - [ ] **Step 5: Capture the PR URL**
