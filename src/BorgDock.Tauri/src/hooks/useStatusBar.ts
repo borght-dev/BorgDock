@@ -32,7 +32,6 @@ export function useStatusBar(section: ActiveSection): StatusBarCopy {
   const adoOrg = useSettingsStore((s) => s.settings.azureDevOps.organization);
   const adoProject = useSettingsStore((s) => s.settings.azureDevOps.project);
   const top = useUiStore(selectTopView);
-  const focusBoard = useSettingsStore((s) => s.settings.ui.focusLayout === 'board');
   // The list keys (plan section 7): `/` focuses the section's search and
   // plain R refreshes everywhere but Focus, where R starts Quick Review.
   const keys = (hint: string) => ['/ search', 'R refresh', hint].join(' · ');
@@ -48,9 +47,7 @@ export function useStatusBar(section: ActiveSection): StatusBarCopy {
     case 'focus':
       return {
         left: 'focus computed just now · weights from settings',
-        right: focusBoard
-          ? 'J K move · H L columns · R Quick Review · Ctrl+R refresh'
-          : 'R Quick Review · Ctrl+R refresh',
+        right: 'R Quick Review · Ctrl+R refresh',
       };
     case 'dispatch':
       return {

@@ -3468,8 +3468,6 @@ export type UiSettings_Deserialize = {
 	prDensity?: string | null,
 	/**  Collapse every UI transition to instant (adds `.reduce-motion` to <html>). */
 	reduceMotion?: boolean | null,
-	/**  Focus section layout in the Workbench layout ("list" | "board"). */
-	focusLayout?: string | null,
 	/**  Days without an update after which an open PR counts as stale. */
 	staleAfterDays?: number | null,
 };
@@ -3494,8 +3492,6 @@ export type UiSettings_Serialize = {
 	prDensity?: string,
 	/**  Collapse every UI transition to instant (adds `.reduce-motion` to <html>). */
 	reduceMotion?: boolean,
-	/**  Focus section layout in the Workbench layout ("list" | "board"). */
-	focusLayout?: string,
 	/**  Days without an update after which an open PR counts as stale. */
 	staleAfterDays?: number,
 };

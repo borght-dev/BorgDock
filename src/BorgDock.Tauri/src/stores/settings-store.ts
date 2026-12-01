@@ -39,7 +39,6 @@ const defaultSettings: AppSettings = {
     startMinimizedToTray: false,
     restoreLastSelection: true,
     reduceMotion: false,
-    focusLayout: 'list',
     staleAfterDays: 7,
   },
   notifications: {

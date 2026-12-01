@@ -98,17 +98,18 @@
     justify-content: space-between;
   }
 
-  /* ── A host low on disk, at the top of Focus ─────────── */
-  .bd-machines-fcard {
+  /* ── A host low on disk, in Focus's disk pill (`DiskSignal`) ── */
+  .bd-machines-signal {
     display: flex;
-    flex-shrink: 0;
     flex-direction: column;
     gap: 6px;
-    padding: 8px 16px 10px;
-    border-bottom: 1px solid var(--color-subtle-border);
     font-size: 12px;
   }
-  .bd-machines-fcard__title {
+  .bd-machines-signal + .bd-machines-signal {
+    padding-top: 10px;
+    border-top: 1px solid var(--color-subtle-border);
+  }
+  .bd-machines-signal__title {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -117,7 +118,7 @@
     font-weight: 600;
     color: var(--color-text-primary);
   }
-  .bd-machines-fcard__detail {
+  .bd-machines-signal__detail {
     margin: 0;
     color: var(--color-text-secondary);
   }

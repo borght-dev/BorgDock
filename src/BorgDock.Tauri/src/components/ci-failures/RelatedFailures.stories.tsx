@@ -18,7 +18,7 @@ import { useDispatchStore } from '@/stores/dispatch-store';
 import { usePrStore } from '@/stores/pr-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import type { CheckRun } from '@/types';
-import { CiFailuresFocusCard } from './CiFailuresFocusCard';
+import { CiFailuresSignal } from './CiFailuresSignal';
 import { LaunchGuardDialog } from './LaunchGuardDialog';
 import { RelatedFailuresCard } from './RelatedFailuresCard';
 
@@ -430,9 +430,17 @@ export const GuardShared: StoryObj = {
   },
 };
 
-/** Focus: shared failures that need you. */
-export const FocusCard: StoryObj = {
+/** Focus: the pill for shared failures on your PRs, opened. */
+export const FocusSignal: StoryObj = {
   render: () => {
+    // Each group holds one failed job of PR 1184's head, so all three count.
+    const failedJob = (id: number, name: string) => ({
+      id,
+      kind: 'actions' as const,
+      name,
+      runId: 70,
+      conclusion: 'failure',
+    });
     usePrStore.setState({
       username: 'koen',
       pullRequests: [
@@ -443,33 +451,41 @@ export const FocusCard: StoryObj = {
             repoName: 'BorgDock',
             authorLogin: 'koen',
           },
+          failedCheckNames: ['e2e', 'docker', 'typecheck'],
+          ciJobs: [failedJob(9001, 'e2e'), failedJob(9002, 'docker'), failedJob(9003, 'typecheck')],
         }),
       ],
     });
     useCiFailuresStore.setState({
       loaded: true,
       groups: [
-        sharedGroup,
+        { ...sharedGroup, prJobIds: [9001] },
         {
           ...ownedGroup,
           id: 'g-quiet',
           title: 'Docker build: ERROR failed to solve',
+          prJobIds: [9002],
           claim: makeClaim({ groupId: 'g-quiet', ownerKind: 'me', leaseUntil: ago(1) }),
         },
         {
           ...sharedGroup,
           id: 'g-fixed',
           title: 'TS2322 in src/api/client.ts',
+          prJobIds: [9003],
           fixPr: 'https://github.com/borght-dev/BorgDock/pull/1210',
           fixMergedAt: ago(3),
         },
       ],
     });
     return (
-      <div style={{ width: 420, background: 'var(--color-background)' }}>
-        <CiFailuresFocusCard />
+      <div style={{ padding: 16, background: 'var(--color-background)' }}>
+        <CiFailuresSignal />
       </div>
     );
+  },
+  play: async ({ canvasElement }) => {
+    const pill = canvasElement.querySelector<HTMLButtonElement>('.bd-signal');
+    pill?.click();
   },
 };
 

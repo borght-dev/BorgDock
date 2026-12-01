@@ -22,7 +22,7 @@ import { useAiUsageStore } from '@/stores/ai-usage-store';
 import { useDispatchStore } from '@/stores/dispatch-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import type { AiUsageSettings } from '@/types/settings';
-import { AiUsageFocusCard } from '../AiUsageFocusCard';
+import { AiUsageSignal } from '../AiUsageSignal';
 
 function seed(readings = opsRunOutAt(Date.now()), aiUsage: AiUsageSettings = INTRODUCED) {
   useAiUsageStore.setState({ accounts: ACCOUNTS, looked: true, readings });
@@ -43,7 +43,14 @@ const stopped = (id: string) =>
     },
   }) as unknown as AgentThread;
 
-describe('AiUsageFocusCard', () => {
+/** Renders the pill and opens its card. */
+function openCard() {
+  const view = render(<AiUsageSignal />);
+  fireEvent.click(view.container.querySelector<HTMLButtonElement>('.bd-signal')!);
+  return view;
+}
+
+describe('AiUsageSignal', () => {
   beforeEach(() => {
     mocks.openUrl.mockClear();
     mocks.showSection.mockClear();
@@ -53,11 +60,15 @@ describe('AiUsageFocusCard', () => {
 
   it('renders nothing while every account has some left', () => {
     seed(readingsAt(Date.now()));
-    expect(render(<AiUsageFocusCard />).container).toBeEmptyDOMElement();
+    expect(render(<AiUsageSignal />).container).toBeEmptyDOMElement();
   });
 
   it('says when the account resets and which account still has room', () => {
-    render(<AiUsageFocusCard />);
+    openCard();
+    expect(screen.getByRole('button', { name: /^Claude OP is out until \S/ })).toHaveAttribute(
+      'data-tone',
+      'red',
+    );
     const card = screen.getByRole('region', { name: 'Claude OP is out of usage' });
     expect(card).toHaveTextContent(/Out until \S+ \d{2}:\d{2}/);
     expect(card).toHaveTextContent('Claude AC has 62% of its week left.');
@@ -66,7 +77,7 @@ describe('AiUsageFocusCard', () => {
 
   it('counts the threads that stopped on the limit and opens Dispatch', () => {
     useDispatchStore.setState({ threads: [stopped('a'), stopped('b')] });
-    render(<AiUsageFocusCard />);
+    openCard();
     expect(screen.getByRole('region')).toHaveTextContent(
       '2 threads stopped on its limit. Claude AC has 62% of its week left.',
     );
@@ -75,7 +86,7 @@ describe('AiUsageFocusCard', () => {
   });
 
   it("opens the provider's usage page", async () => {
-    render(<AiUsageFocusCard />);
+    openCard();
     fireEvent.click(screen.getByRole('button', { name: 'Manage usage' }));
     await vi.waitFor(() =>
       expect(mocks.openUrl).toHaveBeenCalledWith('https://claude.ai/settings/usage'),
@@ -84,6 +95,6 @@ describe('AiUsageFocusCard', () => {
 
   it('stays away before the first-start sheet is answered', () => {
     seed(opsRunOutAt(Date.now()), {});
-    expect(render(<AiUsageFocusCard />).container).toBeEmptyDOMElement();
+    expect(render(<AiUsageSignal />).container).toBeEmptyDOMElement();
   });
 });

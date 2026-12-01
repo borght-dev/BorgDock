@@ -52,7 +52,6 @@ export type {
   CiFailureSettings,
   ClaudeReviewSettings,
   DispatchSyncSchedule,
-  FocusLayout,
   GitHubSettings,
   InteractiveProvider,
   NotificationSettings,

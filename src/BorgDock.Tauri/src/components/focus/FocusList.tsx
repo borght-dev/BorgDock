@@ -1,7 +1,8 @@
 import clsx from 'clsx';
-import { CircleCheck, Columns3, List } from 'lucide-react';
+import { CircleCheck, Info } from 'lucide-react';
 import {
   type ReactNode,
+  type RefObject,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -11,15 +12,16 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { useShallow } from 'zustand/react/shallow';
-import { SinceLastCheckedCard } from '@/components/activity/SinceLastCheckedCard';
-import { AiUsageFocusCard } from '@/components/ai-usage/AiUsageFocusCard';
-import { CiFailuresFocusCard } from '@/components/ci-failures/CiFailuresFocusCard';
-import { DispatchFocusCard } from '@/components/dispatch/DispatchFocusCard';
-import { DiskFocusCard } from '@/components/machines';
-import { NotesFocusCard } from '@/components/notes/NotesFocusCard';
+import { AiUsageSignal } from '@/components/ai-usage/AiUsageSignal';
+import { CiFailuresSignal } from '@/components/ci-failures/CiFailuresSignal';
+import { DispatchBand } from '@/components/dispatch/DispatchBand';
+import { RailCard } from '@/components/layout/rail-blocks';
+import { DiskSignal } from '@/components/machines';
+import { TasksSignal } from '@/components/notes/TasksSignal';
 import { PrRow } from '@/components/pr/PrRow';
 import { prRowKey } from '@/components/pr/pr-card-data';
-import { Button, SlidingHighlight } from '@/components/shared/primitives';
+import { Flyout } from '@/components/shared/Flyout';
+import { Button } from '@/components/shared/primitives';
 import {
   bucketFor,
   countBuckets,
@@ -34,120 +36,104 @@ import {
   staleAfterDaysOf,
   whyFor,
 } from '@/services/focus-bucket';
+import { bringBack } from '@/services/focus-later';
 import { explainZeroScore } from '@/services/focus-summary';
 import { useOnboardingStore } from '@/stores/onboarding-store';
 import { myReviewRequestedAt, usePrStore } from '@/stores/pr-store';
 import { useQuickReviewStore } from '@/stores/quick-review-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useUiStore } from '@/stores/ui-store';
-import type { FocusLayout, PullRequestWithChecks } from '@/types';
-import { flip, motionMs, motionOK } from '@/utils/motion';
+import type { PullRequestWithChecks } from '@/types';
+import { flip } from '@/utils/motion';
 import { minuteNow } from '@/utils/relative-time';
 import { BumpCount } from './BumpCount';
-import { FocusBoard } from './FocusBoard';
 
 /** Rows `flip()` follows in the Focus list. */
 const FOCUS_ROW_SELECTOR = '[data-key]';
 
-const NO_KEYS: ReadonlySet<string> = new Set();
-
-/** The count strip's segments, in order; "Everything" sits apart on the right. */
-const STRIP: ReadonlyArray<{ value: FocusFilter; label: string }> = [
+/** The tabs, in order; "Everything" resets the filter. */
+const TABS: ReadonlyArray<{ value: FocusFilter; label: string }> = [
   ...FOCUS_BUCKETS.map((b) => ({ value: b, label: FOCUS_BUCKET_LABEL[b] })),
   { value: 'all', label: 'Everything' },
 ];
 
-interface FocusCountStripProps {
+interface ExcludedReason {
+  reason: string;
+  count: number;
+}
+
+/** "6 left out": the open PRs Focus leaves out, by reason, in a card. */
+function LeftOut({ excluded, total }: { excluded: ExcludedReason[]; total: number }) {
+  const count = excluded.reduce((sum, item) => sum + item.count, 0);
+  if (count === 0) return null;
+  const label = `${count} left out`;
+  return (
+    <Flyout
+      label={label}
+      placement="below"
+      width={340}
+      className="bd-focus-leftout"
+      card={() => (
+        <RailCard title="Left out of Focus" footer={<span>They stay in Pull requests.</span>}>
+          <p className="bd-focus-leftout__sentence">
+            Focus shows {total - count} of {total} open pull requests.
+          </p>
+          <ul className="bd-focus-leftout__reasons">
+            {excluded.map((item) => (
+              <li key={item.reason}>
+                <b>{item.count}</b> {item.reason.toLowerCase()}
+              </li>
+            ))}
+          </ul>
+        </RailCard>
+      )}
+    >
+      <Info size={13} strokeWidth={2} aria-hidden="true" />
+      {label}
+    </Flyout>
+  );
+}
+
+interface FocusTabsProps {
   value: FocusFilter;
   counts: Record<FocusFilter, number>;
   onChange: (filter: FocusFilter) => void;
+  aside: ReactNode;
 }
 
 /**
- * FocusCountStrip — Needs you / Waiting on others / Ready to merge / Stale
- * with their counts (the iteration-2 mockup's `.tl-sum`), and Everything to
- * reset. Clicking one filters the list; the tinted highlight slides to it.
+ * FocusTabs — Needs you / Waiting on others / Ready to merge / Stale /
+ * Everything with their counts, the Pull requests tabs' look. Picking one
+ * filters the list. They stick under the toolbar while the page scrolls.
  */
-export function FocusCountStrip({ value, counts, onChange }: FocusCountStripProps) {
+export function FocusTabs({ value, counts, onChange, aside }: FocusTabsProps) {
   return (
-    <SlidingHighlight
-      activeKey={value}
-      className="bd-focus-strip"
-      highlightClassName="bd-focus-strip__hl"
-      data-active={value}
-      role="group"
-      aria-label="Filter Focus"
-    >
-      {STRIP.map((s) => {
-        const on = s.value === value;
-        return (
-          <button
-            key={s.value}
-            type="button"
-            className={clsx('bd-focus-strip__item', on && 'bd-focus-strip__item--active')}
-            data-highlight-key={s.value}
-            data-focus-filter={s.value}
-            aria-pressed={on}
-            onClick={() => {
-              if (!on) onChange(s.value);
-            }}
-          >
-            {s.value !== 'all' && <i className="bd-focus-dot" aria-hidden="true" />}
-            {s.label}
-            <BumpCount value={counts[s.value]} className="bd-focus-strip__count" />
-          </button>
-        );
-      })}
-    </SlidingHighlight>
+    <div className="bd-prl-views bd-focus-tabs">
+      <div className="bd-prl-tabs" role="tablist" aria-label="Filter Focus">
+        {TABS.map((t) => {
+          const on = t.value === value;
+          return (
+            <button
+              key={t.value}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              className={clsx('bd-prl-tab', on && 'bd-prl-tab--on')}
+              data-focus-filter={t.value}
+              onClick={() => {
+                if (!on) onChange(t.value);
+              }}
+            >
+              {t.value !== 'all' && <i className="bd-focus-dot" aria-hidden="true" />}
+              {t.label}
+              <BumpCount value={counts[t.value]} className="bd-prl-tab__count" />
+            </button>
+          );
+        })}
+      </div>
+      {aside}
+    </div>
   );
-}
-
-const LAYOUTS: ReadonlyArray<{ value: FocusLayout; label: string; icon: typeof List }> = [
-  { value: 'list', label: 'List', icon: List },
-  { value: 'board', label: 'Board', icon: Columns3 },
-];
-
-/** List / Board, the same segmented control as the Pull requests filter. */
-function FocusLayoutToggle({
-  value,
-  onChange,
-}: {
-  value: FocusLayout;
-  onChange: (layout: FocusLayout) => void;
-}) {
-  return (
-    <SlidingHighlight
-      activeKey={value}
-      className="bd-filter bd-focus-layout"
-      role="group"
-      aria-label="Focus layout"
-    >
-      {LAYOUTS.map(({ value: v, label, icon: Icon }) => {
-        const on = v === value;
-        return (
-          <button
-            key={v}
-            type="button"
-            className={clsx('bd-filter__item', on && 'bd-filter__item--active')}
-            aria-pressed={on}
-            data-highlight-key={v}
-            data-focus-layout={v}
-            onClick={() => {
-              if (!on) onChange(v);
-            }}
-          >
-            <Icon size={13} strokeWidth={2} aria-hidden="true" />
-            {label}
-          </button>
-        );
-      })}
-    </SlidingHighlight>
-  );
-}
-
-function setFocusLayout(layout: FocusLayout) {
-  const store = useSettingsStore.getState();
-  store.updateSettings({ ui: { ...store.settings.ui, focusLayout: layout } });
 }
 
 /** The Focus data: the PRs, the bucket context, the counts. */
@@ -186,13 +172,13 @@ function useFocusModel() {
   return { pullRequests, closed, prs, ctx, counts, now };
 }
 
-/** "Why not the others?": the open PRs Focus leaves out, by reason. */
+/** The open PRs Focus leaves out, by reason. */
 function excludedReasons(
   all: readonly PullRequestWithChecks[],
   shown: readonly PullRequestWithChecks[],
   username: string,
   teams: readonly string[],
-): Array<{ reason: string; count: number }> {
+): ExcludedReason[] {
   const inFocus = new Set(shown.map(focusKey));
   const reasons = new Map<string, number>();
   for (const pr of all) {
@@ -203,38 +189,6 @@ function excludedReasons(
   return [...reasons.entries()]
     .map(([reason, count]) => ({ reason, count }))
     .sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason));
-}
-
-function FocusSummaryLine({
-  shown,
-  total,
-  excluded,
-}: {
-  shown: number;
-  total: number;
-  excluded: Array<{ reason: string; count: number }>;
-}) {
-  const sentence =
-    shown === total
-      ? `Showing all ${total} open pull requests.`
-      : `Showing ${shown} of ${total} open pull requests; the rest stay in Pull requests.`;
-  return (
-    <div className="bd-focus-summary__text">
-      <span>{sentence}</span>
-      {excluded.length > 0 && (
-        <details className="bd-focus-summary__why">
-          <summary>Why not the others?</summary>
-          <ul>
-            {excluded.map((item) => (
-              <li key={item.reason}>
-                {item.count} {item.reason.toLowerCase()}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-    </div>
-  );
 }
 
 function FocusEmpty({ filtered }: { filtered: boolean }) {
@@ -260,14 +214,15 @@ interface FocusListPaneProps {
   ctx: FocusBucketContext;
   counts: Record<FocusFilter, number>;
   now: number;
+  aside: ReactNode;
 }
 
 /**
- * List mode: the count strip, then the Focus PRs as PR rows (same
- * click, keys and action slot as the Pull requests list) with the reason in
- * the meta line. A filter change FLIPs the rows.
+ * The tabs, then the Focus PRs as PR rows (same click, keys and action slot
+ * as the Pull requests list) with the reason in the meta line. A filter
+ * change FLIPs the rows.
  */
-function FocusListPane({ prs, ctx, counts, now }: FocusListPaneProps) {
+function FocusListPane({ prs, ctx, counts, now, aside }: FocusListPaneProps) {
   const filter = useUiStore((s) => s.focusFilter);
   const [requested, setRequested] = useState<FocusFilter | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -280,19 +235,6 @@ function FocusListPane({ prs, ctx, counts, now }: FocusListPaneProps) {
   );
 
   const rows = filter === 'all' ? prs : prs.filter((pr) => bucketFor(pr, ctx) === filter);
-
-  // "Bring back" on a snoozed row: unsnooze and FLIP (the row leaves a
-  // Waiting filter). Read through a ref so the cached buttons stay stable.
-  const bringBack = (key: string) => {
-    void flip(
-      listRef.current,
-      () => flushSync(() => useUiStore.getState().unsnoozeFocusPr(key)),
-      FOCUS_ROW_SELECTOR,
-      { leaving: filter === 'wait' ? [key] : [] },
-    );
-  };
-  const bringBackRef = useRef(bringBack);
-  bringBackRef.current = bringBack;
 
   // The meta line and the extra action per row, reused while they read the
   // same, so the memoised rows only re-render when their own text changes.
@@ -321,7 +263,7 @@ function FocusListPane({ prs, ctx, counts, now }: FocusListPaneProps) {
           data-row-action="unsnooze"
           onClick={(e) => {
             e.stopPropagation();
-            bringBackRef.current(key);
+            bringBack(pr);
           }}
         >
           Bring back
@@ -357,7 +299,12 @@ function FocusListPane({ prs, ctx, counts, now }: FocusListPaneProps) {
 
   return (
     <>
-      <FocusCountStrip value={requested ?? filter} counts={counts} onChange={handleChange} />
+      <FocusTabs
+        value={requested ?? filter}
+        counts={counts}
+        onChange={handleChange}
+        aside={aside}
+      />
       <div ref={listRef} className="bd-wb-list bd-focus-list" data-density="comfortable">
         {rows.length === 0 ? (
           <FocusEmpty filtered={filter !== 'all'} />
@@ -382,126 +329,89 @@ function FocusListPane({ prs, ctx, counts, now }: FocusListPaneProps) {
   );
 }
 
+/** Keeps `--bd-focus-bar-h` on `root` at the toolbar's height, so the tabs stick right under it. */
+function useBarHeight(root: RefObject<HTMLElement | null>, bar: RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const rootEl = root.current;
+    const barEl = bar.current;
+    if (!rootEl || !barEl) return;
+    const update = () => rootEl.style.setProperty('--bd-focus-bar-h', `${barEl.offsetHeight}px`);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(barEl);
+    return () => observer.disconnect();
+  }, [root, bar]);
+}
+
 /**
- * FocusList — the Focus section (docs/plans/ui-overhaul-workbench.md, phase 5).
+ * FocusList — the Focus section (design: design/focus-overview/mockups.html).
  *
- * - Head row: "Focus", the "Merged today" tally, and the List / Board toggle
- *   (`ui.focusLayout`).
- * - One sentence on what Focus shows ("Showing N of M"), "Why not the
- *   others?", and Start Quick Review.
- * - List: the count strip and the ranked rows with a reason each. Board:
- *   four computed columns (`FocusBoard`). Switching crossfades the two over
- *   `--motion-base`; under reduced motion the swap is instant.
+ * - The toolbar: one pill per thing outside the PR list that wants you (an AI
+ *   account out of usage, a full disk, shared CI failures on your PRs, today's
+ *   tasks), then the "Merged today" tally and Start Quick Review. It stays put
+ *   while the page scrolls.
+ * - Dispatch's states as tiles (`DispatchBand`); a tile opens its items here.
+ * - The tabs (sticky under the toolbar), "N left out", and the ranked rows
+ *   with a reason each. The whole section scrolls as one page.
  */
 export function FocusList() {
-  const layout = useSettingsStore((s) => s.settings.ui?.focusLayout ?? 'list');
   const { pullRequests, closed, prs, ctx, counts, now } = useFocusModel();
   const needsMyReview = usePrStore((s) => s.needsMyReview());
   const startSession = useQuickReviewStore((s) => s.startSession);
   const dismissBadge = useOnboardingStore((s) => s.dismissBadge);
-  const [heldKeys, setHeldKeys] = useState<ReadonlySet<string>>(NO_KEYS);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLElement>(null);
+  useBarHeight(rootRef, barRef);
 
   useEffect(() => {
     dismissBadge('focus-mode');
   }, [dismissBadge]);
 
-  // Crossfade List ↔ Board, like SectionView does between sections.
-  const [leaving, setLeaving] = useState<FocusLayout | null>(null);
-  const previous = useRef(layout);
-  useLayoutEffect(() => {
-    const before = previous.current;
-    previous.current = layout;
-    if (before === layout) return;
-    if (!motionOK()) {
-      setLeaving(null);
-      return;
-    }
-    setLeaving(before);
-    const timer = window.setTimeout(
-      () => setLeaving(null),
-      motionMs('--motion-exit', 110) / 2 + motionMs('--motion-base', 200),
-    );
-    return () => window.clearTimeout(timer);
-  }, [layout]);
-  const outgoing = leaving !== null && leaving !== layout ? leaving : null;
-
   const excluded = useMemo(
     () => excludedReasons(pullRequests, prs, ctx.username, ctx.teams ?? []),
     [pullRequests, prs, ctx],
   );
-  // A card still fading out after its merge is not counted yet: the tally
-  // bumps when the card leaves the board.
-  const held = layout === 'board' ? heldKeys : NO_KEYS;
-  const mergedToday = mergedTodayKeys(closed, now, ctx.username).filter((k) => !held.has(k)).length;
+  const mergedToday = mergedTodayKeys(closed, now, ctx.username).length;
   const queue = needsMyReview.length > 0 ? needsMyReview : prs;
 
-  const pane = (which: FocusLayout, active: boolean) =>
-    which === 'board' ? (
-      <FocusBoard prs={prs} ctx={ctx} onHeldChange={active ? setHeldKeys : undefined} />
-    ) : (
-      <FocusListPane prs={prs} ctx={ctx} counts={counts} now={now} />
-    );
-
   return (
-    <div className="bd-wb-prs bd-focus-wb" data-focus-layout={layout}>
-      <header className="bd-wb-head bd-focus-head">
-        <h1 className="bd-wb-head__title">Focus</h1>
+    <div ref={rootRef} className="bd-wb-prs bd-focus-wb">
+      <h1 className="sr-only">Focus</h1>
+      <header ref={barRef} className="bd-focus-bar">
+        <div className="bd-focus-signals">
+          <AiUsageSignal />
+          <DiskSignal />
+          <CiFailuresSignal />
+          <TasksSignal />
+        </div>
         <span className="bd-focus-done" data-merged-today={mergedToday}>
           Merged today
           <BumpCount value={mergedToday} className="bd-focus-done__count" />
         </span>
-        <FocusLayoutToggle value={layout} onChange={setFocusLayout} />
-      </header>
-      <div className="bd-focus-summary">
-        <FocusSummaryLine shown={prs.length} total={pullRequests.length} excluded={excluded} />
         {queue.length > 0 && (
           <Button
             variant="primary"
             size="md"
+            className="bd-focus-review"
+            aria-label={`Start Quick Review, ${queue.length} pull requests`}
             onClick={() => {
               dismissBadge('review-mode');
               startSession(queue);
             }}
           >
             Start Quick Review
+            <span className="bd-focus-review__count">{queue.length}</span>
           </Button>
         )}
-      </div>
-      <SinceLastCheckedCard />
-      <AiUsageFocusCard />
-      <DiskFocusCard />
-      <DispatchFocusCard />
-      <CiFailuresFocusCard />
-      <NotesFocusCard />
-      <div className="bd-focus-body">
-        {outgoing !== null && (
-          <div
-            key={outgoing}
-            className={clsx(
-              'bd-focus-pane',
-              `bd-focus-pane--${outgoing}`,
-              'bd-focus-pane--leaving',
-            )}
-            aria-hidden="true"
-            inert
-          >
-            {pane(outgoing, false)}
-          </div>
-        )}
-        <div
-          key={layout}
-          className={clsx(
-            'bd-focus-pane',
-            `bd-focus-pane--${layout}`,
-            outgoing !== null && 'bd-focus-pane--entering',
-          )}
-          onAnimationEnd={(e) => {
-            if (e.target === e.currentTarget) setLeaving(null);
-          }}
-        >
-          {pane(layout, true)}
-        </div>
-      </div>
+      </header>
+      <DispatchBand />
+      <FocusListPane
+        prs={prs}
+        ctx={ctx}
+        counts={counts}
+        now={now}
+        aside={<LeftOut excluded={excluded} total={pullRequests.length} />}
+      />
     </div>
   );
 }

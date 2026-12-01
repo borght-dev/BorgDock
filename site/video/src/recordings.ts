@@ -52,7 +52,7 @@ export const launchScenes: SceneSpec[] = [
   {
     slug: 'focus-merge',
     headline: 'Merge the moment it is ready.',
-    detail: 'Focus sorts your work into columns. Merge from the board and the count goes up.',
+    detail: 'Focus lists what needs you. Merge from the row and the count goes up.',
   },
   {
     slug: 'dispatch-briefing',
@@ -155,7 +155,7 @@ export const shortScenes: SceneSpec[] = [
   {
     slug: 'focus-merge',
     headline: 'Merge when it is ready.',
-    detail: 'Right from the Focus board. The count goes up.',
+    detail: 'Right from its row in Focus. The count goes up.',
     trimStart: 1.0,
     crop: { x: 292, y: 0, width: 708, height: 640 },
   },

@@ -52,7 +52,6 @@ import { type UpdateStatus, useUpdateStore } from '@/stores/update-store';
 import { useWorkItemsStore } from '@/stores/work-items-store';
 import type {
   AdoQuery,
-  FocusLayout,
   OverallStatus,
   PrDensity,
   PullRequestWithChecks,
@@ -432,7 +431,6 @@ function Harness({
   section,
   groupBy = 'repo',
   density = 'comfortable',
-  focusLayout = 'list',
   view,
   dispatchItem = 60214,
   launching = false,
@@ -449,8 +447,6 @@ function Harness({
   section: ActiveSection;
   groupBy?: 'repo' | 'author' | 'status';
   density?: PrDensity;
-  /** Focus as a list or as the board. */
-  focusLayout?: FocusLayout;
   /** A detail view pushed on top of the list. */
   view?: MainView;
   /** The item selected in Dispatch; `null` selects none. */
@@ -508,7 +504,7 @@ function Harness({
     useSettingsStore.setState((s) => ({
       settings: {
         ...s.settings,
-        ui: { ...s.settings.ui, prDensity: density, focusLayout },
+        ui: { ...s.settings.ui, prDensity: density },
         updates: { ...s.settings.updates, autoDownload },
       },
     }));
@@ -599,11 +595,8 @@ export const UpdateReadyLight: Story = {
 /** Compact density: one 32 px line per pull request. */
 export const PrsCompact: Story = { args: { section: 'prs', density: 'compact' } };
 
-/** Focus as a list: the count strip and the ranked rows with a reason each. */
+/** Focus: the toolbar's pills, the tabs and the ranked rows with a reason each. */
 export const RailFocus: Story = { args: { section: 'focus' } };
-
-/** Focus as the board: four computed columns, no drag. */
-export const RailFocusBoard: Story = { args: { section: 'focus', focusLayout: 'board' } };
 
 /** Dispatch: your work by what it needs, an agent's question open beside the list. */
 export const RailDispatch: Story = { args: { section: 'dispatch' } };
@@ -734,8 +727,28 @@ export const RailDispatchStatesDrawer: Story = {
   args: { section: 'dispatch', dispatchView: 'walk', dispatchItem: 60240 },
 };
 
-/** Focus with agents waiting: they show above the pull requests. */
+/** Focus with Dispatch's states as tiles above the pull requests. */
 export const RailFocusAgents: Story = { args: { section: 'focus', agentsWaiting: true } };
+
+/** Focus with a Dispatch tile opened: that state's items, each with its one action. */
+export const RailFocusLane: Story = {
+  args: { section: 'focus', agentsWaiting: true },
+  play: async ({ canvasElement }) => {
+    const tile = await within(canvasElement).findByRole('button', { name: /^Needs Human: / });
+    await userEvent.click(tile);
+  },
+};
+
+/** Focus with the disk pill opened: every low disk in one card. */
+export const RailFocusDisks: Story = {
+  args: { section: 'focus', agentsWaiting: true },
+  play: async ({ canvasElement }) => {
+    const pill = await within(canvasElement).findByRole('button', {
+      name: /low on disk|almost full/,
+    });
+    await userEvent.click(pill);
+  },
+};
 
 /** Work items: rows grouped by state, query picker in the head row. */
 export const RailWorkItems: Story = { args: { section: 'workitems' } };

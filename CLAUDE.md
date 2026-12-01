@@ -264,7 +264,7 @@ Things that bite:
 - One pull request can belong to two items (an ADO link, or an `AB#` in its body). The one whose title names the item is that item's own, so it ranks first in `pullRequests`.
 - **Sync with agent / Fix out of sync / Sync all / Suggest my next item are runs**: one T3 thread for many items (or none), scoped by `SyncScope` (a state, the items out of sync, every item, one item). `startRun` links the thread to *no* item (`linkThread(id, null)`), or its `AB#` mentions would attach it to one; a run for one item (a move) is linked to that item. Runs persist in `dispatch-state.json`. BorgDock writes no Developer Notes itself; the sync prompt sends the agent to the repo's own skills (`ado-update-for-qa`, `ado-dev-in-progress`, `/ado-fix`).
 - **The schedule** (`agents.dispatchSyncSchedule`) runs only while BorgDock is open. `runScheduleIfDue` marks the day *before* it starts, so a failure never runs twice. It starts a new worktree of the last run's repository, in its environment, with its model (`runChoice`); before a run was started by hand it skips.
-- The rail's count and the Focus card both use `needingYou` (verdict tone `bad`), not the `waiting` bay.
+- The rail's count and Focus's Dispatch band both use `needingYou` (verdict tone `bad`), not the `waiting` bay.
 - The briefing at the top of States (`briefing()` in `walk.ts`) counts every item a fix would take as out of sync, even one that also needs you, so its number matches the Fix button. A sync's progress compares each item's state with `AgentRun.fromStates`, which `startRun` records; runs saved before that field show no progress rather than "0 moved".
 - **`engine-golden.test.ts` pins the overview** for one fixed input (`golden-input.ts`) against `engine-golden.json`, recorded before 4.17.0 took the Workstreams context pass (`overview.context`, `combinedPullRequests`) out of the engine. When a change to what Dispatch shows is meant, record it again from `src/BorgDock.Tauri`: `bun -e "import { buildOverview } from './src/services/dispatch/engine'; import { goldenInput } from './src/services/dispatch/__tests__/golden-input'; await Bun.write('src/services/dispatch/__tests__/engine-golden.json', JSON.stringify(buildOverview(goldenInput()), null, 2) + '\n')"`, then read the diff.
 
@@ -356,14 +356,14 @@ Storybook ignores `src-tauri/**` in its watcher (`.storybook/main.ts`). Without 
 
 ## Machines: disk health in the rail, the launch sheet and Focus
 
-Disk health has three places (design: `design/rail-five/mockups.html`, artboard B): the rail's Machines block and its card (`components/machines/RailMachines`, `MachinesCard`), the environment picker of `LaunchTarget`, and `DiskFocusCard` at the top of Focus while a disk is low. The Ctrl+F7 palette keeps its own host headers.
+Disk health has three places (design: `design/rail-five/mockups.html`, artboard B): the rail's Machines block and its card (`components/machines/RailMachines`, `MachinesCard`), the environment picker of `LaunchTarget`, and `DiskSignal`, a pill in Focus's toolbar while a disk is low. The Ctrl+F7 palette keeps its own host headers.
 
 - **One model.** `machines-model.ts` `buildMachines` (pure) joins the disk probe with the worktree cache through `groupByHost`, so a host has the same id (`local` or the SSH target) everywhere. `useMachines` feeds it.
 - **The probe runs once per window**, from `useDiskSpace` in `App`. Everything else reads `useDiskMeasurements` (the store and a staleness clock, no polling); `useHostDisks` polls as well because the palette window has no `App`. Don't call `useDiskSpace` from a component the main window mounts.
 - **The worktree list outside the palette is `useWorktreeSnapshot`**: one `worktree_cache_get_all` and one `worktrees-updated` listener per window, shared by every reader. It never asks for a rescan.
 - **What counts as prunable is `worktree-prune-model.ts`** (`pruneStatus`, by `owner/name#branch`), shared by the prune dialog and the "M with a merged or closed PR" counts. A remote host gets the count and no Prune: `remove_worktree` is local. Outside the list, `useWorktreePrune` portals the dialog to `document.body` with those worktrees ticked (`preselect="closed"`).
 - **A T3 environment's disks are `hostOfEnvironment(hosts, environmentId)`**: `HostDisks.t3Host.id` is the environment id, `HostDisks.id` is what `clean()` takes. Where T3 puts a new worktree is T3's setting, so the launch sheet warns on the host's worst disk and promises no number.
-- **A low disk notifies once**, and again when it gets worse (`DiskAlertGate`). The six-hourly reminder is gone: the Focus card stays until the disk recovers.
+- **A low disk notifies once**, and again when it gets worse (`DiskAlertGate`). The six-hourly reminder is gone: the Focus pill stays until the disk recovers.
 - **The Worktrees section and its changes pane are gone (4.17.0).** `components/worktree/WorktreeList` has one host, the Ctrl+F7 window, which has no pull request data and so no Open in T3. `git/worktree_changes.rs`, its three commands and the `git2` crate (vendored libgit2) went with the pane: nothing in BorgDock reads a worktree's diff any more.
 
 ## The rail's foot: Limits left, Machines, Recent
@@ -380,7 +380,7 @@ The rail has five sections (Focus, Dispatch, Pull requests, Work items, Notes; k
 
 ## AI account usage
 
-What is left of each Claude and Codex account on this machine: rows in the rail's "Limits left" block, a ring per account when the rail is folded, the AI usage card, and a Focus card while an account has nothing left. Design: artboards E and F of `design/rail-five/mockups.html`.
+What is left of each Claude and Codex account on this machine: rows in the rail's "Limits left" block, a ring per account when the rail is folded, the AI usage card, and a pill on Focus while an account has nothing left. Design: artboards E and F of `design/rail-five/mockups.html`.
 
 - **Rust reads, the webview gets percentages** (`src-tauri/src/ai_usage/`). `ai_usage_accounts` finds accounts without the network; `ai_usage_read` reads the ones asked for. Tokens never leave Rust.
 - **Claude**: every `~/.claude*` folder with a `.credentials.json` (plus `CLAUDE_CONFIG_DIR`), read at `api.anthropic.com/api/oauth/usage` with that folder's token, the `anthropic-beta: oauth-2025-04-20` header and BorgDock's own user agent. The endpoint is the one Claude Code's usage screen reads; nobody documents it. `limits[]` holds `weekly_all`, `weekly_scoped` (one model) and `session`; `five_hour` / `seven_day` are the older shape. It answers 429 when read often: the poller reads every ten minutes and the card only when the last read is a minute old.
@@ -475,6 +475,18 @@ The full view (main window and pop-out), the peek from a pull request and the AB
 - **Unknown types and states get ADO's colours.** Known names keep BorgDock's tokens (`WI_TYPES`, `WI_STATES`); others use `/wit/workitemtypes` (`workItemTypes` in the work-items store), else the state category (`typeVisual`, `stateDot`).
 - **The peek grows with the window.** Its size lives in `components/shared/review-previews.css`, which is unlayered: unlayered CSS beats every `@layer components` rule, so a size set in `work-item-detail.css` never applies. From 1200 px of body the peek shows the full Details (`DetailsPane`) and every rail group; from 1900 px Activity gets a column beside it.
 - **Stories seed the store.** Storybook mocks only `@/services/ado/workitems`, so layout, type and field reads fail there; `Work Items/Redesign` puts `workItemTypeLayouts`, `fieldDefinitions` and `workItemTypes` in the store (`__fixtures__/redesign-data.ts`). A new function in `workitems.ts` needs the mock too.
+
+## Focus: pills, Dispatch tiles, one list
+
+Design and decisions: `design/focus-overview/mockups.html`. Focus is list only since the redesign (the Board, `ui.focusLayout` and its setting are gone; old settings files still load and drop the key).
+
+- **One page scroll.** `.bd-focus-wb` scrolls; the toolbar (`.bd-focus-bar`) and the tabs stick, the tabs at `--bd-focus-bar-h`, which `useBarHeight` keeps at the toolbar's height (the pills wrap). The list is as tall as its rows: never give `.bd-focus-list` its own scroll box again, that is what squeezed it to a few rows under the cards.
+- **Anything outside the PR list is a pill** (`components/shared/SignalPill`), not a card above the list: `AiUsageSignal`, `DiskSignal`, `CiFailuresSignal`, `TasksSignal`. A pill renders nothing when there is nothing to say and opens a `RailCard` under itself. Pills, tiles and "N left out" share `components/shared/Flyout` (`placement: 'below'`); `RailFlyout` is the same Flyout placed beside the rail.
+- **Dispatch is `DispatchBand`**: a tile per walk state (`walkLanes`, `laneHeadline`), one row that scrolls sideways when tight. A tile opens its items with `rowAction` and `dispatchActions`; Ctrl+click selects the lane's first item in Dispatch.
+- **Shared CI failures count per current head** (`sharedFailuresOnMine` in `services/ci-failures/lens.ts`): a group counts only while one of my open PRs' latest failed jobs is in its `prJobIds`. `prNumbers` is every PR the group ever failed on (closed and fixed ones too) and must never drive a count: it made Focus say "124 shared CI failures".
+- **Tasks on Focus** are today's note plus tasks tagged `#focus` (`services/notes/focus-tasks.ts`); everything else stays in Notes → Tasks.
+- **Later** (snooze until tomorrow) is in the row's right-click menu on Focus, for a PR that needs you (`services/focus-later.ts`, with Undo); a snoozed row keeps Bring back.
+- The `.bd-fb-*` board CSS now lives at the end of `dispatch-workbench.css`: Dispatch's board still uses it.
 
 ## Pull requests list: views, query, display, board
 

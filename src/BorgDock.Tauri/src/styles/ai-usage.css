@@ -170,23 +170,27 @@
     cursor: pointer;
   }
 
-  /* ── On Focus, while an account has nothing left ─────── */
-  .bd-ai-fcard__head {
+  /* ── Focus's pill while an account has nothing left (`AiUsageSignal`) ── */
+  .bd-ai-signal {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .bd-ai-signal + .bd-ai-signal {
+    padding-top: 10px;
+    border-top: 1px solid var(--color-subtle-border);
+  }
+  .bd-ai-signal__head {
     display: flex;
     align-items: center;
     gap: 8px;
     color: var(--color-text-primary);
   }
-  .bd-ai-fcard__head .bd-ai-mark {
+  .bd-ai-signal__head .bd-ai-mark {
     min-width: 0;
   }
-  .bd-ai-fcard__text {
+  .bd-ai-signal__text {
     color: var(--color-text-secondary);
-  }
-  .bd-ai-fcard__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
   }
 
   /* ── Under a launch sheet's model picker ─────────────── */

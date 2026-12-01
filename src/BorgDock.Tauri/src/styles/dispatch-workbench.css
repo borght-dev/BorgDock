@@ -850,8 +850,8 @@
   }
 
   /* ── Board ─────────────────────────────────────────────── */
-  /* Columns and cards are the Focus board's (`.bd-fb-*`); only what differs
-     is set here. */
+  /* Columns and cards are `.bd-fb-*` (at the end of this file, from the
+     Focus board that came first); only what differs is set here. */
   .bd-dp-split[hidden] {
     display: none;
   }
@@ -1016,37 +1016,6 @@
     box-shadow: none;
   }
 
-  .bd-dp-pips {
-    display: flex;
-    gap: 14px;
-    min-width: 0;
-    overflow: hidden;
-    font-size: 11.5px;
-    color: var(--color-text-muted);
-    white-space: nowrap;
-  }
-  .bd-dp-pips__lane {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-  }
-  .bd-dp-pips__lane i:first-of-type,
-  .bd-dp-pips__lane em {
-    margin-left: 3px;
-  }
-  .bd-dp-pips__lane i {
-    width: 7px;
-    height: 7px;
-    border-radius: 2px;
-    background: var(--dp-tone);
-  }
-  .bd-dp-pips__lane i[data-tone="mute"] {
-    background: var(--color-strong-border);
-  }
-  .bd-dp-pips__lane em {
-    font-style: normal;
-    color: var(--color-text-ghost);
-  }
   .bd-dp-brief {
     display: flex;
     flex-direction: column;
@@ -1993,42 +1962,161 @@
     white-space: normal;
   }
 
-  /* ── Dispatch at the top of Focus ──────────────────────── */
-  .bd-dp-fcard {
+  /* ── Dispatch on Focus: a tile per state (`DispatchBand`) ── */
+  .bd-dp-band {
     display: flex;
     flex-shrink: 0;
     flex-direction: column;
     gap: 6px;
-    padding: 8px 16px 10px;
+    padding: 6px 16px 14px;
     border-bottom: 1px solid var(--color-subtle-border);
-    font-size: 12px;
+    background: var(--color-surface-hover);
   }
-  .bd-dp-fcard__head {
+  .bd-dp-band__head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    gap: 10px;
+    min-height: 30px;
   }
-  .bd-dp-fcard__summary {
+  .bd-dp-band__title {
+    margin: 0;
+    font-size: 13px;
     font-weight: 600;
+  }
+  .bd-dp-band__summary {
+    flex: 1;
+    min-width: 0;
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
     color: var(--color-text-secondary);
   }
-  .bd-dp-fcard__summary[data-waiting] {
-    color: var(--color-warning-badge-fg);
+  .bd-dp-band__summary b {
+    font-weight: 600;
+    color: var(--color-status-red);
   }
-  .bd-dp-fcard__items {
+  /* One row: the tiles share the width, and scroll sideways once a tile
+     would get narrower than 120 px. */
+  .bd-dp-band__tiles {
+    display: grid;
+    grid-auto-columns: minmax(120px, 1fr);
+    grid-auto-flow: column;
+    gap: 8px;
+    padding: 3px;
+    margin: -3px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .bd-dp-tile {
     display: flex;
     flex-direction: column;
-    margin: 2px 0 0;
-    padding: 0;
-    list-style: none;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+    min-height: 78px;
+    padding: 9px 11px;
+    box-sizing: border-box;
+    border: 1px solid var(--color-subtle-border);
+    border-radius: 9px;
+    background: var(--color-background);
+    font: inherit;
+    color: var(--color-text-primary);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color var(--motion-fast) var(--ease-std);
   }
-  .bd-dp-fcard__item {
+  .bd-dp-tile:hover {
+    border-color: var(--color-strong-border);
+  }
+  .bd-dp-tile[aria-expanded="true"] {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-accent-subtle);
+  }
+  .bd-dp-tile:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  /* Nothing in it needs you: the tile steps back. */
+  .bd-dp-tile[data-calm] {
+    background: transparent;
+  }
+  .bd-dp-tile[data-calm] .bd-dp-tile__name,
+  .bd-dp-tile[data-calm] .bd-dp-tile__count {
+    color: var(--color-text-secondary);
+  }
+  .bd-dp-tile__top {
     display: flex;
-    flex-direction: column;
-    gap: 1px;
+    align-items: flex-start;
+    gap: 6px;
     width: 100%;
-    padding: 5px 8px;
+    min-width: 0;
+  }
+  /* A long state ("Development In Progress") wraps rather than cut off. */
+  .bd-dp-tile__name {
+    display: -webkit-box;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.3;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .bd-dp-tile__count {
+    font-size: 17px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .bd-dp-tile__pips {
+    display: flex;
+    gap: 3px;
+    height: 8px;
+    overflow: hidden;
+  }
+  .bd-dp-tile__pips i {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--dp-tone);
+  }
+  .bd-dp-tile__pips i[data-tone="mute"] {
+    background: var(--color-strong-border);
+  }
+  .bd-dp-tile__sub {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 11.5px;
+    color: var(--color-text-tertiary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .bd-dp-tile__sub[data-tone] {
+    color: var(--dp-tone);
+  }
+  .bd-dp-tile__sub[data-tone="bad"] {
+    font-weight: 500;
+  }
+
+  /* A tile's card: the state's items, each with its one action. */
+  .bd-dp-laneitem {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .bd-dp-laneitem + .bd-dp-laneitem {
+    padding-top: 8px;
+    border-top: 1px solid var(--color-subtle-border);
+  }
+  .bd-dp-laneitem__main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 2px 4px;
     border: 0;
     border-radius: var(--radius-sm);
     background: transparent;
@@ -2037,45 +2125,247 @@
     text-align: left;
     cursor: pointer;
   }
-  .bd-dp-fcard__item:hover {
+  .bd-dp-laneitem__main:hover {
     background: var(--color-surface-hover);
   }
-  .bd-dp-fcard__item:focus-visible {
+  .bd-dp-laneitem__main:focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: -2px;
   }
-  .bd-dp-fcard__line {
+  .bd-dp-laneitem__line {
     display: flex;
     align-items: baseline;
     gap: 7px;
     min-width: 0;
   }
-  .bd-dp-fcard__line em {
+  .bd-dp-laneitem__line em {
     flex: none;
     font-family: var(--font-code);
     font-size: 11px;
     font-style: normal;
     color: var(--color-text-muted);
   }
-  .bd-dp-fcard__verdict {
+  .bd-dp-laneitem__verdict {
     flex: none;
     font-weight: 600;
     color: var(--dp-tone);
   }
-  .bd-dp-fcard__title,
-  .bd-dp-fcard__latest {
+  .bd-dp-laneitem__title,
+  .bd-dp-laneitem__latest {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .bd-dp-fcard__latest {
-    padding-left: 46px;
+  .bd-dp-laneitem__latest {
     font-size: 11.5px;
     color: var(--color-text-muted);
   }
-  .bd-dp-fcard__more {
-    padding: 3px 8px;
-    color: var(--color-text-muted);
+  .bd-dp-lanecard__open {
+    margin-left: auto;
+  }
+  .bd-dp-lanecard__empty {
+    margin: 0;
+    color: var(--color-text-secondary);
+  }
+}
+
+/* The board's columns and cards (`.bd-fb-*`), shared by Dispatch's board.
+   They came from the Focus board, which is gone. */
+@layer components {
+  /* ── Board ─────────────────────────────────────────── */
+  .bd-fb-cols {
+    display: grid;
+    flex: 1;
+    grid-template-columns:
+      minmax(230px, 1.15fr) minmax(210px, 1fr) minmax(210px, 1fr)
+      minmax(170px, 0.8fr);
+    gap: 12px;
+    min-height: 0;
+    padding: 14px 16px 16px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    /* Narrower than four columns: they scroll sideways, a column at a time. */
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 16px;
+  }
+  .bd-fb-col {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 10px;
+    border: 1px solid var(--color-subtle-border);
+    border-radius: 14px;
+    background: var(--color-surface-hover);
+    scroll-snap-align: start;
+  }
+  .bd-fb-col__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 6px 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+  .bd-fb-col__hint {
+    font-size: 11.5px;
+    font-weight: 400;
+    color: var(--color-text-tertiary);
+    white-space: nowrap;
+  }
+  .bd-fb-col__count {
+    display: inline-block;
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-tertiary);
+  }
+  .bd-fb-col__stack {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 8px;
+    min-height: 0;
+    padding: 2px;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  .bd-fb-col__empty {
+    margin: 0;
+    padding: 18px 6px;
+    font-size: 12px;
+    color: var(--color-text-tertiary);
+    text-align: center;
+  }
+
+  /* Card: repo and number, chip, title, reason, author and checks, actions. */
+  .bd-fb-card {
+    display: grid;
+    gap: 9px;
+    min-width: 0;
+    /* The card's content adapts to the column's width (see the query below). */
+    container-type: inline-size;
+    padding: 11px 12px;
+    border: 1px solid var(--color-subtle-border);
+    border-radius: 11px;
+    background: var(--color-surface);
+    cursor: default;
+    transition:
+      border-color var(--motion-fast) var(--ease-std),
+      background-color var(--motion-fast) var(--ease-std);
+  }
+  .bd-fb-card:hover {
+    border-color: var(--color-strong-border);
+  }
+  .bd-fb-card[data-selected="true"] {
+    border-color: var(--color-accent);
+    background: var(--color-selected-row-bg);
+  }
+  .bd-fb-card__main {
+    display: grid;
+    gap: 7px;
+    min-width: 0;
+    border-radius: 6px;
+    outline: none;
+  }
+  .bd-fb-card__main:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 4px;
+  }
+  .bd-fb-card__repo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-tertiary);
+  }
+  .bd-fb-card__repo > span:first-child {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .bd-fb-card__repo .bd-wb-chip {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  .bd-fb-card__title {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: -0.005em;
+    color: var(--color-text-primary);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .bd-fb-card__why {
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: var(--color-text-secondary);
+  }
+  .bd-fb-card__foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-size: 12px;
+    color: var(--color-text-secondary);
+  }
+  .bd-fb-card__avatar {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    font-size: 7px;
+  }
+  .bd-fb-card__author {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .bd-fb-card__checks {
+    flex-shrink: 0;
+    margin-left: auto;
+    font-size: 11px;
+  }
+  .bd-fb-card__acts {
+    display: flex;
+    gap: 6px;
+  }
+  .bd-fb-card__acts .bd-btn {
+    flex: 1;
+    justify-content: center;
+    min-width: 0;
+    height: 28px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  /* A narrow column: the check count keeps its bar (and tooltip) but drops
+     the words, and the action buttons drop their icons. */
+  @container (max-width: 200px) {
+    .bd-fb-card__checks .bd-checkbar__label,
+    .bd-fb-card__acts .bd-btn svg {
+      display: none;
+    }
+  }
+  .bd-fb-card--compact {
+    gap: 4px;
+    padding: 8px 10px;
+  }
+  .bd-fb-card--compact .bd-fb-card__main {
+    gap: 4px;
+  }
+  .bd-fb-card--compact .bd-fb-card__title {
+    font-size: 12.5px;
+    font-weight: 400;
+    color: var(--color-text-secondary);
+  }
+  .bd-fb-card__age {
+    flex: none;
   }
 }

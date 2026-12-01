@@ -63,13 +63,9 @@ export interface UiSettings {
   prDensity?: PrDensity;
   /** Collapse every transition to instant, on top of the OS reduced-motion preference. Puts `.reduce-motion` on <html>. */
   reduceMotion?: boolean;
-  /** Focus section layout: a ranked list or the four-column board. Default `list`. */
-  focusLayout?: FocusLayout;
   /** An open PR with no update for this many days counts as stale (Focus, PR rows). Default 7. */
   staleAfterDays?: number;
 }
-
-export type FocusLayout = 'list' | 'board';
 
 export type PrDensity = 'comfortable' | 'compact';
 
