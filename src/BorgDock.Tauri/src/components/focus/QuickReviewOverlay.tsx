@@ -128,6 +128,9 @@ const HTML_FIT_KEY = 'borgdock-quick-review-html-fit';
 const SPLIT_DIFF_KEY = 'borgdock-quick-review-split-diff';
 const CONTEXT_OPEN_KEY = 'borgdock-quick-review-context-open';
 const TREE_WIDTH_KEY = 'borgdock-quick-review-tree-width';
+const SIDE_WIDTH_KEY = 'borgdock-quick-review-side-width';
+/** The diff never gets narrower than this while either column is dragged. */
+const PANE_MIN_WIDTH = 420;
 const ORDER_KEY = 'borgdock-quick-review-order';
 const ORDERS: readonly ReadingOrder[] = ['guide', 'folders', 'commits'];
 
@@ -652,10 +655,20 @@ interface WorkspaceProps {
   onClose: () => void;
 }
 
-/** The Checks tab: required checks are only asked for while it is open. */
-function ChecksTab({ pr, detail }: { pr: PullRequestWithChecks; detail: PullRequest }) {
+/** The Checks tab: required checks and the commit's checks are only read while it is open. */
+function ChecksTab({
+  pr,
+  detail,
+  files,
+  onOpenFile,
+}: {
+  pr: PullRequestWithChecks;
+  detail: PullRequest;
+  files: readonly string[];
+  onOpenFile: (path: string) => void;
+}) {
   const readiness = useReviewReadiness(detail);
-  return <QuickReviewChecks pr={pr} readiness={readiness} />;
+  return <QuickReviewChecks pr={pr} readiness={readiness} files={files} onOpenFile={onOpenFile} />;
 }
 
 function QuickReviewWorkspace({
@@ -724,13 +737,25 @@ function QuickReviewWorkspace({
   const mainRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const walkRef = useRef<HTMLElement>(null);
+  // The context panel's left edge widens it; the file list gives way to it.
+  const sideWidth = useResizableWidth(walkRef, {
+    storageKey: SIDE_WIDTH_KEY,
+    defaultWidth: 340,
+    minWidth: 280,
+    maxWidth: 960,
+    // The diff keeps its minimum and the file list its narrowest width.
+    reserve: PANE_MIN_WIDTH + 200,
+    label: 'Context panel width',
+    edge: 'start',
+    measure: () => walkRef.current?.querySelector('.qr-side')?.getBoundingClientRect().width,
+  });
   const treeWidth = useResizableWidth(walkRef, {
     storageKey: TREE_WIDTH_KEY,
     defaultWidth: 262,
     minWidth: 200,
     maxWidth: 640,
-    // The diff keeps 420px and the context panel its own column.
-    reserve: contextOpen ? 760 : 470,
+    // The diff keeps its minimum and the context panel (or its rail) its own column.
+    reserve: PANE_MIN_WIDTH + (contextOpen ? sideWidth.width : 50),
     label: 'File list width',
     measure: () => walkRef.current?.querySelector('.qr-tree')?.getBoundingClientRect().width,
   });
@@ -1001,6 +1026,12 @@ function QuickReviewWorkspace({
   function go(path: string | null) {
     update((d) => ({ ...d, step: path }));
     mainRef.current?.scrollTo?.(0, 0);
+  }
+  /** A file named in the context panel (a comment, a failing test); ignored when the PR doesn't change it. */
+  function openFileFromContext(path: string) {
+    if (!paths.includes(path)) return;
+    if (sinceScoped && !changed?.has(path)) setScope('all');
+    go(path);
   }
   function openWalk() {
     if (!ready || files.length === 0) return;
@@ -1601,7 +1632,7 @@ function QuickReviewWorkspace({
         onAskForProof={client && !own ? (commit) => void askForProof(commit) : undefined}
       />
     ),
-    checks: <ChecksTab pr={pr} detail={detail} />,
+    checks: <ChecksTab pr={pr} detail={detail} files={paths} onOpenFile={openFileFromContext} />,
     work: links.workItemIds.length ? (
       <div className="qr-linked-items">
         {links.workItemIds.map((id) => (
@@ -1611,7 +1642,16 @@ function QuickReviewWorkspace({
     ) : (
       <p className="qr-muted">No linked work items.</p>
     ),
-    comments: <QuickReviewDiscussion pr={detail} enabled conversation={conversation} />,
+    comments: (
+      <QuickReviewDiscussion
+        pr={detail}
+        enabled
+        conversation={conversation}
+        openFile={prFile?.filename ?? null}
+        fileOrder={walkFiles.map((f) => f.filename)}
+        onOpenFile={openFileFromContext}
+      />
+    ),
   };
   const guideReason =
     guideEntry?.status === 'skipped'
@@ -1736,11 +1776,12 @@ function QuickReviewWorkspace({
             className="qr-walk"
             data-state={walkPhase}
             data-context={contextOpen ? 'open' : 'rail'}
-            data-resizing={treeWidth.resizing || undefined}
+            data-resizing={treeWidth.resizing || sideWidth.resizing || undefined}
             style={
-              treeWidth.chosen
-                ? ({ '--qr-tree-width': `${treeWidth.width}px` } as CSSProperties)
-                : undefined
+              {
+                '--qr-tree-width': treeWidth.chosen ? `${treeWidth.width}px` : undefined,
+                '--qr-side-width': sideWidth.chosen ? `${sideWidth.width}px` : undefined,
+              } as CSSProperties
             }
             aria-label="File walk"
             inert={walkPhase === 'closing'}
@@ -2155,6 +2196,7 @@ function QuickReviewWorkspace({
                 )}
               </div>
             </div>
+            {contextOpen && <div className="qr-side-divider" {...sideWidth.separatorProps} />}
             <QuickReviewContext
               open={contextOpen}
               tab={contextTab}

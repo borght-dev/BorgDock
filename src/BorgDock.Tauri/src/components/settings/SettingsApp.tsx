@@ -12,6 +12,7 @@ import { AiAccountsSection } from './AiAccountsSection';
 import { AppearanceSection } from './AppearanceSection';
 // Existing section components — bodies are rewritten in later tasks.
 import { CiFailuresCard } from './CiFailuresCard';
+import { CommentAuthorsCard } from './CommentAuthorsCard';
 import { GitHubSection } from './GitHubSection';
 import { MaintenanceSection } from './MaintenanceSection';
 import { NotesSettingsSection } from './NotesSettingsSection';
@@ -186,19 +187,27 @@ export function SettingsApp() {
         );
       case 'agents':
         return (
-          <AgentSection
-            agents={
-              settings.agents ?? {
-                defaultProvider: 'claude',
-                defaultPostFixAction: 'commitAndNotify',
-                t3Model: 'claude-fable-5',
-                t3ModelInstance: 'claudeAgent',
+          <>
+            <AgentSection
+              agents={
+                settings.agents ?? {
+                  defaultProvider: 'claude',
+                  defaultPostFixAction: 'commitAndNotify',
+                  t3Model: 'claude-fable-5',
+                  t3ModelInstance: 'claudeAgent',
+                }
               }
-            }
-            summaries={settings.summaries ?? { enabled: true, provider: 'claude', model: 'sonnet' }}
-            onAgentsChange={(agents) => update({ agents })}
-            onSummariesChange={(summaries) => update({ summaries })}
-          />
+              summaries={
+                settings.summaries ?? { enabled: true, provider: 'claude', model: 'sonnet' }
+              }
+              onAgentsChange={(agents) => update({ agents })}
+              onSummariesChange={(summaries) => update({ summaries })}
+            />
+            <CommentAuthorsCard
+              commentAuthors={settings.commentAuthors}
+              onChange={(commentAuthors) => update({ commentAuthors })}
+            />
+          </>
         );
       case 'accounts':
         return (

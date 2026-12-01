@@ -12,6 +12,12 @@ export interface ResizableWidthOptions {
   label: string;
   /** The width on screen when a drag starts, if CSS can draw it other than `width`. */
   measure?: () => number | undefined;
+  /**
+   * Which edge of the column the separator sits on. `end` (the default) is a
+   * left column's right edge; `start` is a right column's left edge, which
+   * grows the column when dragged (or arrowed) to the left.
+   */
+  edge?: 'start' | 'end';
 }
 
 const STEP = 16;
@@ -37,6 +43,7 @@ export function useResizableWidth(
   options: ResizableWidthOptions,
 ) {
   const { storageKey, defaultWidth, minWidth, reserve, label, measure } = options;
+  const grow = options.edge === 'start' ? -1 : 1;
   const drag = useRef<{ pointerId: number; x: number; width: number } | null>(null);
   const [chosenWidth, setChosenWidth] = useState(() => readWidth(options));
   const preferredWidth = chosenWidth ?? defaultWidth;
@@ -96,7 +103,8 @@ export function useResizableWidth(
     onPointerMove: (event) => {
       const start = drag.current;
       if (!start || start.pointerId !== event.pointerId) return;
-      setChosenWidth(Math.max(minWidth, Math.min(maxWidth, start.width + event.clientX - start.x)));
+      const moved = (event.clientX - start.x) * grow;
+      setChosenWidth(Math.max(minWidth, Math.min(maxWidth, start.width + moved)));
     },
     onLostPointerCapture: () => {
       if (!drag.current) return;
@@ -108,8 +116,8 @@ export function useResizableWidth(
     onKeyDown: (event) => {
       const current = chosenWidth ?? measure?.() ?? width;
       const next = {
-        ArrowLeft: current - STEP,
-        ArrowRight: current + STEP,
+        ArrowLeft: current - STEP * grow,
+        ArrowRight: current + STEP * grow,
         Home: minWidth,
         End: maxWidth,
       }[event.key];

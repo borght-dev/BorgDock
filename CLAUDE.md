@@ -595,6 +595,14 @@ A changed `.md`, `.html` or `.svg` file opens as the page it is; `E`, or Diff / 
 
 The walk's footer offers the overall comment, Request changes (`R`), Comment (`C`), and Approve from the first file. Settings → Appearance → Quick Review can require marking every non-generated file before approving. `I` opens the first proof on the card and in the walk: a screenshot in the viewer, a recording in the browser (`firstProofMedia`). A recording is a `<video>`, a link to a video file, or a GitHub upload on a line of its own (`proofRecordings`); an uploaded image is written `![…](…)`.
 
+## Quick Review context panel: width, Checks, Comments
+
+- **The panel's left edge resizes it** (`.qr-side-divider`, `useResizableWidth` with `edge: 'start'`, kept as `borgdock-quick-review-side-width`). The file list's reserve follows the panel's width, so the diff keeps `PANE_MIN_WIDTH`.
+- **Two checks components.** The walk's Checks tab is `QuickReviewChecks`: every check of the head commit by workflow, each job a bar on one clock (`quick-review-checks-model.ts` is pure). The deck card keeps the compact `QuickReviewChecksSummary`. The tab reads `getCheckSummaryForRef` itself (`useWalkChecks`) when it opens and when the poll's counts move, plus `getRunJobs` (steps, queue time) for workflow runs that still run, every 20 s while one does. The clock's width comes from container queries on `.qr-ci`, so widening the panel widens the bars.
+- **Failure reasons reuse the hover card** (`FailureDetail`, `FailureActions` in `ChecksHoverCard.tsx`). A failure's `file:line` opens the file in the walk only when `prFileFor` finds exactly one PR file ending in that path.
+- **Comment kinds** come from `services/comment-authors.ts`: the Settings lists (`commentAuthors.agents`, `.bots`; Settings → Agents → Comment authors) win over GitHub's marks, then `github-actions`, then any `[bot]`/`-bot` account. The chips are multi-select (none selected = everyone) and, with the sort, live in `localStorage` (`borgdock-quick-review-comment-kinds`, `-comment-sort`). Right-click a comment to move its author: `ContextMenu` from `components/shared/Menu`, which writes the same setting.
+- **Stories**: `Focus/Quick review` `ChecksTabWide`, `ChecksTabNarrow`, `CommentsByKind`, `CommentsByFile`. The checks mock answers `getCheckSummaryForRef` with `githubResponses.getCheckRunsForRef`; jobs reads go through `getRepositoryObject(path)`.
+
 ## Self-Improvement
 
 Whenever you learn something new that is important to remember, run into the same issue twice, or encounter an issue that might happen again — update this CLAUDE.md so the next session avoids the same pitfalls.

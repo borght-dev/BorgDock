@@ -259,6 +259,20 @@ export const SETTINGS_FIELDS: ReadonlyArray<FieldEntry> = [
   },
   {
     sectionId: 'agents',
+    anchorId: 'comment-agent-accounts',
+    label: 'Agent accounts',
+    hint: 'Comment authors in Quick Review',
+    keywords: ['quick review', 'comments', 'vera', 'bot', 'humans', 'filter', 'github'],
+  },
+  {
+    sectionId: 'agents',
+    anchorId: 'comment-bot-accounts',
+    label: 'Also count as bots',
+    hint: 'Comment authors in Quick Review',
+    keywords: ['quick review', 'comments', 'coderabbit', 'claude', 'filter', 'github'],
+  },
+  {
+    sectionId: 'agents',
     anchorId: 'review-guide-auto',
     label: 'Write review guides automatically',
     keywords: ['quick review', 'guide', 'summaries', 'claude', 'codex'],

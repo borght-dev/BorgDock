@@ -15,6 +15,7 @@ interface JobDto {
   name: string;
   status: string;
   conclusion: string | null;
+  created_at?: string | null;
   started_at?: string | null;
   completed_at?: string | null;
   html_url?: string | null;
@@ -25,6 +26,13 @@ interface JobDto {
   steps?: Array<{ name: string; number: number; status: string; conclusion: string | null }>;
 }
 
+export interface ActionsJobStep {
+  name: string;
+  number: number;
+  status: string;
+  conclusion: string | null;
+}
+
 export interface ActionsJob {
   id: number;
   runId: number;
@@ -32,7 +40,11 @@ export interface ActionsJob {
   headSha: string;
   headBranch: string | null;
   name: string;
+  /** `queued`, `waiting`, `in_progress` or `completed`. */
+  status?: string;
   conclusion: string | null;
+  /** When the job was queued; it waited for a runner until `startedAt`. */
+  createdAt?: string | null;
   startedAt: string | null;
   completedAt: string | null;
   htmlUrl: string | null;
@@ -42,6 +54,7 @@ export interface ActionsJob {
   labels: string[];
   /** The first step that failed, which is where the job stopped. */
   failedStep: { name: string; number: number } | null;
+  steps?: ActionsJobStep[];
 }
 
 function toJob(dto: JobDto): ActionsJob {
@@ -55,7 +68,9 @@ function toJob(dto: JobDto): ActionsJob {
     headSha: dto.head_sha,
     headBranch: dto.head_branch ?? null,
     name: dto.name,
+    status: dto.status,
     conclusion: dto.conclusion,
+    createdAt: dto.created_at ?? null,
     startedAt: dto.started_at ?? null,
     completedAt: dto.completed_at ?? null,
     htmlUrl: dto.html_url ?? null,
@@ -64,6 +79,7 @@ function toJob(dto: JobDto): ActionsJob {
     runnerGroup: dto.runner_group_name ?? null,
     labels: dto.labels ?? [],
     failedStep: failed ? { name: failed.name, number: failed.number } : null,
+    steps: dto.steps ?? [],
   };
 }
 
@@ -88,6 +104,29 @@ export async function getRunAttemptJobs(
     `repos/${owner}/${repo}/actions/runs/${runId}/attempts/${attempt}/jobs?per_page=100`,
   );
   return (response.jobs ?? []).map(toJob);
+}
+
+/** The jobs of a workflow run's latest attempt, with their steps: what a running job is doing now. */
+export async function getRunJobs(
+  client: GitHubClient,
+  owner: string,
+  repo: string,
+  runId: number,
+): Promise<ActionsJob[]> {
+  const response = await client.get<{ jobs: JobDto[] }>(
+    `repos/${owner}/${repo}/actions/runs/${runId}/jobs?filter=latest&per_page=100`,
+  );
+  return (response.jobs ?? []).map(toJob);
+}
+
+/** Reruns one job of a workflow run (and the jobs that depend on it). */
+export async function rerunJob(
+  client: GitHubClient,
+  owner: string,
+  repo: string,
+  jobId: number,
+): Promise<void> {
+  await client.post(`repos/${owner}/${repo}/actions/jobs/${jobId}/rerun`, {});
 }
 
 interface RunDto {

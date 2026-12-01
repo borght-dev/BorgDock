@@ -290,10 +290,13 @@ test('skims screenshot comments by author and returns to the same diff position'
     .toBe(true);
   expect(await page.locator('.qr-next').boundingBox()).toEqual(nextPosition);
   await page.screenshot({ path: test.info().outputPath('comments.png') });
-  await page.getByRole('button', { name: 'PR author · 1' }).click();
+  const humans = comments.getByRole('button', { name: /^Humans/ });
+  const bots = comments.getByRole('button', { name: /^Bots/ });
+  await humans.click();
   await expect(comments.getByText('Browser evidence')).toBeVisible();
   await expect(comments.getByText('Other commenter evidence')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Other commenters · 1' }).click();
+  await humans.click();
+  await bots.click();
   await expect(comments.getByText('Other commenter evidence')).toBeVisible();
   await expect(comments.getByText('Browser evidence')).toHaveCount(0);
   // The comments sit beside the diff, which kept its place.
@@ -302,7 +305,7 @@ test('skims screenshot comments by author and returns to the same diff position'
   );
   await expect(page.getByText('1 of 5', { exact: true })).toBeVisible();
   await page.setViewportSize({ width: 360, height: 900 });
-  await expect(page.getByRole('button', { name: 'Other commenters · 1' })).toBeVisible();
+  await expect(bots).toBeVisible();
   await expect(page.locator('.qr-next')).toBeInViewport();
   expect(await page.locator('.qr-dialog').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,

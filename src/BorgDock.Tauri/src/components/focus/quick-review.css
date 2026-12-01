@@ -676,7 +676,7 @@
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-columns: var(--qr-tree-width, 262px) minmax(0, 1fr) clamp(280px, 26vw, 340px);
+  grid-template-columns: var(--qr-tree-width, 262px) minmax(0, 1fr) var(--qr-side-width, clamp(280px, 26vw, 340px));
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas:
     "head head head"
@@ -690,8 +690,10 @@
   grid-template-columns: var(--qr-tree-width, 262px) minmax(0, 1fr) 48px;
 }
 
-/* Drag the tree's right edge to widen the files and the guide. */
-.qr-tree-divider {
+/* Drag the tree's right edge to widen the files and the guide, and the
+   context panel's left edge to widen Checks and Comments. */
+.qr-tree-divider,
+.qr-side-divider {
   position: relative;
   z-index: 2;
   grid-area: tree;
@@ -701,7 +703,14 @@
   cursor: col-resize;
   touch-action: none;
 }
-.qr-tree-divider::after {
+.qr-side-divider {
+  grid-area: side;
+  justify-self: start;
+  margin-right: 0;
+  margin-left: -4px;
+}
+.qr-tree-divider::after,
+.qr-side-divider::after {
   content: "";
   position: absolute;
   inset: 0 2px;
@@ -710,10 +719,13 @@
 }
 .qr-tree-divider:hover::after,
 .qr-tree-divider:focus-visible::after,
-.qr-walk[data-resizing] .qr-tree-divider::after {
+.qr-side-divider:hover::after,
+.qr-side-divider:focus-visible::after,
+.qr-walk[data-resizing] :is(.qr-tree-divider, .qr-side-divider):active::after {
   background: var(--color-accent);
 }
-.qr-tree-divider:focus-visible {
+.qr-tree-divider:focus-visible,
+.qr-side-divider:focus-visible {
   outline: none;
 }
 .qr-walk[data-resizing],
@@ -1271,9 +1283,126 @@ button.qr-cb:disabled {
   padding-top: 12px;
 }
 .qr-comment-source {
+  gap: 6px;
   margin-bottom: 4px;
   font-size: 11px;
   overflow-wrap: anywhere;
+}
+
+/* Who wrote it: filter chips, the accounts of one kind, the tag on a comment. */
+.qr-comment-bar {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.qr-comment-kinds {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.qr-comment-kinds .bd-chip {
+  gap: 5px;
+}
+.qr-comment-kinds [data-kind="agent"] svg,
+.qr-author-kind[data-kind="agent"] {
+  color: var(--color-identity-1);
+}
+.qr-comment-kinds [data-kind="bot"] svg,
+.qr-author-kind[data-kind="bot"] {
+  color: var(--color-identity-2);
+}
+.qr-comment-kinds [data-kind="actions"] svg,
+.qr-author-kind[data-kind="actions"] {
+  color: var(--color-identity-5);
+}
+.qr-comment-accounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-top: 8px;
+}
+.qr-comment-accounts button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.qr-comment-accounts button:hover {
+  background: var(--color-surface-hover);
+}
+.qr-comment-accounts button[aria-pressed="true"] {
+  border-color: var(--color-strong-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+}
+.qr-comment-accounts span {
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+.qr-author-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, currentColor 11%, transparent);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 17px;
+}
+.qr-author-own {
+  padding: 0 5px;
+  border: 1px solid var(--color-strong-border);
+  border-radius: var(--radius-sm);
+  font-size: 10.5px;
+  line-height: 15px;
+}
+.qr-comment-loc {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-code);
+  font-size: 11px;
+  color: var(--color-accent);
+  cursor: pointer;
+}
+.qr-comment-loc:hover {
+  text-decoration: underline;
+}
+.qr-comment-group {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 4px 0 -12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.qr-comment-group code {
+  font-family: var(--font-code);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+.qr-comment-group span {
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+.qr-comment-empty {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding-top: 12px;
 }
 .qr-discussion .markdown-body {
   overflow-wrap: anywhere;
@@ -1296,7 +1425,8 @@ button.qr-cb:disabled {
   .qr-walk {
     grid-template-columns: 200px minmax(0, 1fr) 48px;
   }
-  .qr-tree-divider {
+  .qr-tree-divider,
+  .qr-side-divider {
     display: none;
   }
   .qr-walk[data-context="open"] {
@@ -2352,7 +2482,7 @@ body:has(.qr-overlay) .bd-toasts {
    checkbox) and the tab counts (on the rail) give way. */
 @media (max-width: 1280px) {
   .qr-walk {
-    grid-template-columns: var(--qr-tree-width, 220px) minmax(0, 1fr) 270px;
+    grid-template-columns: var(--qr-tree-width, 220px) minmax(0, 1fr) var(--qr-side-width, 270px);
   }
   .qr-walk[data-context="rail"] {
     grid-template-columns: var(--qr-tree-width, 220px) minmax(0, 1fr) 48px;

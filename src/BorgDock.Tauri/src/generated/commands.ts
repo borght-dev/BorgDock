@@ -1326,6 +1326,7 @@ export type AppSettings_Deserialize = {
 	sql?: SqlSettings_Deserialize,
 	aiUsage?: AiUsageSettings_Deserialize | null,
 	ciFailures?: CiFailureSettings_Deserialize,
+	commentAuthors?: CommentAuthorSettings_Deserialize,
 	repoPriority?: { [key in string]: string },
 	/**
 	 *  A folder a sync client shares between machines; the notes vault is
@@ -1361,6 +1362,7 @@ export type AppSettings_Serialize = {
 	sql: SqlSettings_Serialize,
 	aiUsage?: AiUsageSettings_Serialize,
 	ciFailures: CiFailureSettings_Serialize,
+	commentAuthors: CommentAuthorSettings_Serialize,
 	repoPriority: { [key in string]: string },
 	/**
 	 *  A folder a sync client shares between machines; the notes vault is
@@ -2062,6 +2064,30 @@ export type ClaudeReviewSettings_Deserialize = {
 
 export type ClaudeReviewSettings_Serialize = {
 	botUsername: string,
+};
+
+/**
+ *  GitHub accounts whose comments Quick Review files under Agents or Bots:
+ *  GitHub can't tell an agent's account from a person's.
+ */
+export type CommentAuthorSettings = CommentAuthorSettings_Serialize | CommentAuthorSettings_Deserialize;
+
+/**
+ *  GitHub accounts whose comments Quick Review files under Agents or Bots:
+ *  GitHub can't tell an agent's account from a person's.
+ */
+export type CommentAuthorSettings_Deserialize = {
+	agents?: string[],
+	bots?: string[],
+};
+
+/**
+ *  GitHub accounts whose comments Quick Review files under Agents or Bots:
+ *  GitHub can't tell an agent's account from a person's.
+ */
+export type CommentAuthorSettings_Serialize = {
+	agents: string[],
+	bots: string[],
 };
 
 export type ContentFileResult = {

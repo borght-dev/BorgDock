@@ -285,7 +285,16 @@ export interface AppSettings {
   azureDevOps: AzureDevOpsSettings;
   sql: SqlSettings;
   ciFailures?: CiFailureSettings;
+  commentAuthors?: CommentAuthorSettings;
   settingsWindow?: { x: number; y: number; width: number; height: number };
+}
+
+/** GitHub accounts whose comments Quick Review files under Agents or Bots. */
+export interface CommentAuthorSettings {
+  /** Accounts agents post from; GitHub can't tell them from people. */
+  agents: string[];
+  /** Bots GitHub doesn't mark as apps. */
+  bots: string[];
 }
 
 /** How one AI account is shown: its label, the label's colour, and whether the rail shows it. */

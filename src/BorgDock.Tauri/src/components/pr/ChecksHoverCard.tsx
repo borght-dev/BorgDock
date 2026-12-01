@@ -35,18 +35,30 @@ function FailedIcon() {
   );
 }
 
-function Location({ signal }: { signal: Signal }) {
+/** Where a failure is; a button when the file can be opened. */
+function Location({ signal, onOpenFile }: { signal: Signal; onOpenFile?: (path: string) => void }) {
   if (!signal.path) return null;
+  const text = `${signal.path}${signal.line ? `:${signal.line}` : ''}`;
+  if (!onOpenFile) return <div className="bd-checks-card__loc">{text}</div>;
   return (
-    <div className="bd-checks-card__loc">
-      {signal.path}
-      {signal.line ? `:${signal.line}` : ''}
-    </div>
+    <button
+      type="button"
+      className="bd-checks-card__loc bd-checks-card__loc--link"
+      onClick={() => onOpenFile(signal.path!)}
+    >
+      {text}
+    </button>
   );
 }
 
 /** One failure as the log reader found it: the test, what it said, expected against received, where. */
-export function SignalWhy({ signal }: { signal: Signal }) {
+export function SignalWhy({
+  signal,
+  onOpenFile,
+}: {
+  signal: Signal;
+  onOpenFile?: (path: string) => void;
+}) {
   const message =
     signal.errorClass && !signal.message.startsWith(signal.errorClass)
       ? `${signal.errorClass}: ${signal.message}`
@@ -90,7 +102,7 @@ export function SignalWhy({ signal }: { signal: Signal }) {
           )}
         </dl>
       )}
-      <Location signal={signal} />
+      <Location signal={signal} onOpenFile={onOpenFile} />
     </div>
   );
 }
@@ -165,24 +177,19 @@ function SharedLine({ group, baseRef }: { group: CiGroupSummary; baseRef: string
   );
 }
 
-function FailingRow({
-  check,
-  shared,
-  baseRef,
-}: {
+interface FailureDetailProps {
   check: FailingCheck;
   shared: CiGroupSummary | undefined;
   baseRef: string;
-}) {
+  /** Opens the file a failure names; without it the location is plain text. */
+  onOpenFile?: (path: string) => void;
+}
+
+/** Why a check failed: its step, the first failure, the others named, and whether it is shared. */
+export function FailureDetail({ check, shared, baseRef, onOpenFile }: FailureDetailProps) {
   const unnamed = check.more.length - MORE_SHOWN;
   return (
-    <div className="bd-checks-card__job" data-check-failing={check.name}>
-      <div className="bd-checks-card__line">
-        <FailedIcon />
-        <span className="bd-checks-card__name">{check.name}</span>
-        {check.workflow && <span className="bd-checks-card__wf">{check.workflow}</span>}
-        {check.duration && <span className="bd-checks-card__dur">{check.duration}</span>}
-      </div>
+    <>
       {(check.step || check.totals) && (
         <div className="bd-checks-card__step">
           {check.step && (
@@ -194,7 +201,11 @@ function FailingRow({
           {check.totals}
         </div>
       )}
-      {check.first ? <SignalWhy signal={check.first} /> : <NoReason check={check} />}
+      {check.first ? (
+        <SignalWhy signal={check.first} onOpenFile={onOpenFile} />
+      ) : (
+        <NoReason check={check} />
+      )}
       {check.more.length > 0 && (
         <div className="bd-checks-card__more">
           +{check.more.length} more:{' '}
@@ -208,6 +219,20 @@ function FailingRow({
         </div>
       )}
       {shared && <SharedLine group={shared} baseRef={baseRef} />}
+    </>
+  );
+}
+
+function FailingRow({ check, shared, baseRef }: Omit<FailureDetailProps, 'onOpenFile'>) {
+  return (
+    <div className="bd-checks-card__job" data-check-failing={check.name}>
+      <div className="bd-checks-card__line">
+        <FailedIcon />
+        <span className="bd-checks-card__name">{check.name}</span>
+        {check.workflow && <span className="bd-checks-card__wf">{check.workflow}</span>}
+        {check.duration && <span className="bd-checks-card__dur">{check.duration}</span>}
+      </div>
+      <FailureDetail check={check} shared={shared} baseRef={baseRef} />
     </div>
   );
 }
@@ -343,7 +368,7 @@ export function ChecksCardView({ pr, data, sharedOf, actions }: ChecksCardViewPr
 }
 
 /** Rerun failed and Fix with the agent, as the PR's context menu runs them. */
-function FailureActions({ pr }: { pr: PullRequestWithChecks }) {
+export function FailureActions({ pr }: { pr: PullRequestWithChecks }) {
   const { fixWithClaude } = useClaudeActions();
   const provider = useSettingsStore((s) => s.settings.agents?.defaultProvider ?? 'claude');
   const p = pr.pullRequest;
