@@ -1,0 +1,40 @@
+[
+  {
+    "slug": "quick-review-checks",
+    "storyId": "focus-quick-review--checks-tab-wide",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "selector": ".qr-dialog",
+    "delay": 9000
+  },
+  {
+    "slug": "quick-review-comments",
+    "storyId": "focus-quick-review--comments-by-kind",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "selector": ".qr-dialog",
+    "delay": 7000
+  },
+  {
+    "slug": "focus",
+    "storyId": "main-window-mainwindow--rail-focus-agents",
+    "viewport": {
+      "width": 1360,
+      "height": 860
+    },
+    "delay": 3000
+  },
+  {
+    "slug": "changes-pushed",
+    "storyId": "main-window-mainwindow--rail-focus-changes-pushed",
+    "viewport": {
+      "width": 1360,
+      "height": 860
+    },
+    "delay": 3000
+  }
+]
