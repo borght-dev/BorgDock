@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { listPr } from '../__fixtures__/pr-list-data';
+import { changesPushedOn, listPr } from '../__fixtures__/pr-list-data';
 import {
   checkCountsFor,
   type PrCardData,
@@ -38,6 +38,20 @@ describe('rowChipFor', () => {
     ['none', 'none'],
   ] as const)('maps review state %s to the %s chip', (reviewState, chip) => {
     expect(rowChipFor(card({ reviewState }))).toBe(chip);
+  });
+
+  it('shows "Changes pushed" over the requested changes, but not over conflicts or a draft', () => {
+    expect(rowChipFor(card({ reviewState: 'changes', changesPushed: true }))).toBe('pushed');
+    expect(rowChipFor(card({ changesPushed: true, hasConflict: true }))).toBe('conflicts');
+    expect(rowChipFor(card({ changesPushed: true, isDraft: true }))).toBe('draft');
+  });
+
+  it("marks changes pushed only on someone else's PR", () => {
+    const pushed = changesPushedOn(
+      listPr({ number: 3, title: 'x', repo: 'acme/app', author: 'mira' }),
+    );
+    expect(toPrCardData(pushed, false).changesPushed).toBe(true);
+    expect(toPrCardData(pushed, true).changesPushed).toBeUndefined();
   });
 
   it('shows "Review requested" for a PR with pending reviewers and no reviews yet', () => {

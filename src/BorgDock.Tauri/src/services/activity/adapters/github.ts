@@ -1,3 +1,4 @@
+import { changeRequestBy, changesPushedOf } from '@/services/changes-pushed';
 import * as ciStore from '@/services/ci-failures/store-api';
 import type { GitHubClient } from '@/services/github/client';
 import { resolvedLogin } from '@/services/github/login';
@@ -159,6 +160,24 @@ async function evidenceOf(
   return evidence;
 }
 
+/** My standing request for changes on someone else's PR, and whether work landed after it. */
+function changeRequestFacts(
+  pr: PullRequestWithChecks,
+  login: string,
+): Pick<PrFacts, 'changeRequest' | 'changesPushed'> {
+  const p = pr.pullRequest;
+  const request = p.authorLogin.toLowerCase() === login ? null : changeRequestBy(p, login);
+  if (!request) return { changeRequest: null, changesPushed: null };
+  const verdict = changesPushedOf(pr);
+  return {
+    changeRequest: request.id ? String(request.id) : `${request.commitSha}@${request.submittedAt}`,
+    changesPushed:
+      verdict && verdict.reviewer === login
+        ? { commits: verdict.commits, latestMessage: verdict.latestMessage, at: verdict.pushedAt }
+        : null,
+  };
+}
+
 function factsOf(
   pr: PullRequestWithChecks,
   login: string,
@@ -201,6 +220,7 @@ function factsOf(
     requestedAt: requestedMe
       ? myReviewRequestedAt(pr, login, prStore.reviewRequestTimestamps)
       : null,
+    ...changeRequestFacts(pr, login),
     claudeKey: claudeKeyOf(pr, bot),
     checks: {
       known: !pr.checksUnavailable,

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { changesPushedOn } from '@/components/pr/__fixtures__/pr-list-data';
 import {
   ageOf,
   factsOf,
@@ -403,5 +404,42 @@ describe('splitTitle', () => {
     ['Keep the scroll position', { scope: '', subject: 'Keep the scroll position', workItems: [] }],
   ])('splits %j', (title, parts) => {
     expect(splitTitle(title)).toEqual(parts);
+  });
+});
+
+describe('changes pushed after my request for changes', () => {
+  const pushed = (spec: PrSpec = {}, ctx: Partial<PrFactsContext> = {}) =>
+    factsOf(changesPushedOn(prFrom({ author: 'mira', ...spec }), {}, NOW), contextOf(ctx));
+
+  it('is my turn to re-review', () => {
+    const f = pushed();
+    expect(f).toMatchObject({ yourTurn: true, bucket: 'yourTurn', review: 'pushed' });
+    expect(f.changesPushed).toMatchObject({ commits: 2 });
+    expect(f.next).toEqual({ label: 'Re-review', waitingOn: 'you', tone: 'you' });
+  });
+
+  it('stays with the author while the PR has conflicts or fails its own checks', () => {
+    const conflicts = pushed({ mergeable: false });
+    expect(conflicts.yourTurn).toBe(false);
+    expect(conflicts.next.label).toBe('Conflicts · mira');
+    expect(conflicts.review).toBe('pushed');
+    const red = pushed({ checks: RED });
+    expect(red.yourTurn).toBe(false);
+    expect(red.next.label).toBe('Fix checks · mira');
+  });
+
+  it("is my turn when every red check is a shared failure that is not the PR's doing", () => {
+    expect(pushed({ checks: RED }, SHARED_FAILURE).yourTurn).toBe(true);
+  });
+
+  it('asks for my review first when the author asked again', () => {
+    const f = pushed({ requestedReviewers: [ME] });
+    expect(f.review).toBe('awaitingYou');
+    expect(f.next.label).toBe('Your review');
+  });
+
+  it('never counts on my own PR or a draft', () => {
+    expect(factsOf(changesPushedOn(prFrom(), {}, NOW), contextOf()).changesPushed).toBeNull();
+    expect(pushed({ isDraft: true }).yourTurn).toBe(false);
   });
 });

@@ -1,3 +1,4 @@
+import { listPr } from '@/components/pr/__fixtures__/pr-list-data';
 import type {
   ActivityCounts,
   ActivityEntryRow_Serialize,
@@ -13,6 +14,7 @@ import { makeThread } from '@/services/dispatch/__tests__/fixtures';
 import { useActivityStore } from '@/stores/activity-store';
 import { useCiFailuresStore } from '@/stores/ci-failures-store';
 import { useDispatchStore } from '@/stores/dispatch-store';
+import { usePrStore } from '@/stores/pr-store';
 import { getControl } from '../../../../.storybook/mocks/control';
 
 /**
@@ -180,6 +182,21 @@ export function seedActivity({
     capacity: full ? 'full' : 'ok',
     unreadCapacity: 5000,
   };
+  // The open PR the re-review entry names, so its Review action can run.
+  const prs = usePrStore.getState().pullRequests;
+  if (!prs.some((pr) => pr.pullRequest.repoName === 'app' && pr.pullRequest.number === 418)) {
+    usePrStore.setState({
+      pullRequests: [
+        ...prs,
+        listPr({
+          number: 418,
+          title: 'Round VAT per order line',
+          repo: 'acme/app',
+          author: 'maria',
+        }),
+      ],
+    });
+  }
   // The threads and the group the entries name, so their actions can run.
   useDispatchStore.setState({
     hosts: [

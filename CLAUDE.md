@@ -217,6 +217,8 @@ Or run cargo from cmd.exe / PowerShell where MSYS isn't involved.
 
 Don't combine `MSYS_NO_PATHCONV=1` with a Git Bash path in `CARGO_TARGET_DIR` (`/e/BorgDock/...`): cargo gets it literally and builds into `E:\e\BorgDock\...`, and the build scripts record that path. Give a Windows path (`E:/BorgDock/...`) or run cargo from PowerShell.
 
+When a C dependency (`libgit2-sys`, `ring`) has to rebuild, plain PowerShell fails too: `cl.exe` exits 2 without the VS environment. Load it in the same `cmd` call, with `vswhere` on PATH, or `vcvars64.bat` half-initializes: `cmd /c 'set "PATH=C:\Program Files (x86)\Microsoft Visual Studio\Installer;%PATH%" && call "C:\Program Files\Microsoft Visual Studio\2022\Professional\VC\Auxiliary\Build\vcvars64.bat" >nul && cargo check --lib'`. A `C1056 cannot update the time date stamp field` from `ring` is a passing file lock; run it again.
+
 ## T3 Code integration: orchestration protocol 2
 
 Code lives in `src-tauri/src/t3/`: `hosts` (which server, which token), `client` (transport), `shell` (what a host reports, reduced to DTOs), `desktop` (the app on this machine), `commands` (the Tauri commands). The frontend never talks to T3 itself.
@@ -502,6 +504,16 @@ Tabs (All, Your turn, Mine, Failing, Ready to merge, Stale, saved views), filter
 - The row behaviour (clicks, context menu, trailing action) is `usePrRowBehaviour` in `PrRow.tsx`, shared by the classic row (Focus), table rows and board cards. On a table row the middle is the check bar, which opens the Checks tab: e2e clicks the title (`.bd-wb-row__title`), and Ctrl+click needs `ControlOrMeta` on macOS.
 - Stories: `PR/PrList` (`Overview*` use the mockup's data, `__fixtures__/pr-overview-data.ts`).
 - **The rail folds to icons** (`ui-store.railCollapsed`, persisted as `railCollapsed`; `[` from any view, or its Collapse button). `MainWindow` sets `data-rail-collapsed` and the grid column goes from 200 to 56 px. The narrow PR layout (≤760 px of list) still needs a narrower window than the 1200 px `minWidth`.
+
+## Changes pushed after my request for changes
+
+A colleague's PR I requested changes on, where the author pushed but never asked me again, moves to Your turn / Needs you ("Changes pushed", next step Re-review, Review button, priority factor `changesPushed`) and adds one Activity entry per request (`pr.changes-pushed`).
+
+- **Standing reviews come from `latestOpinionatedReviews`** (`PullRequest.opinionatedReviews`; REST: `opinionatedReviewsFromRest`). GitHub's `latestReviews` turns my request into COMMENTED as soon as I reply in a thread (checked on real PRs, 2026-12-01).
+- **The poll attaches the verdict** (`services/github/changes-pushed.ts`, `PullRequestWithChecks.changesPushed`), once per request and head, at most four per repository and poll, ten minutes back-off after a failure. Everything that decides is pure in `services/changes-pushed.ts`; read the verdict through `changesPushedOf`, which drops it once the head or my review moved (an approval from Quick Review clears it before the next poll).
+- **What does not count:** merges (Update branch), bot commits, my own commits, commits made before my request, and a rebase whose diff against the base adds and removes the same lines (two compares from `baseRefOid`). A reviewed commit GitHub no longer has counts as pushed.
+- **With merge conflicts or the PR's own red checks it stays the author's move** (`isReReviewDue`); the review column still says Changes pushed.
+- The Activity rule keeps the entry while a newer push waits for its check, resolves it when my request goes (I reviewed again) or the PR merges, and treats a baseline from before the rule as already seen, so an upgrade adds no burst.
 
 ## Author runs and the E2E report
 

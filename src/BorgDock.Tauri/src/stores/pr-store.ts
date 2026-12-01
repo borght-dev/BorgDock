@@ -25,7 +25,7 @@ import { mergeTeamLists } from '@/services/team-membership';
 import { computeTeamReviewLoad, type ReviewerLoad } from '@/services/team-review-load';
 import { useCiFailuresStore } from '@/stores/ci-failures-store';
 import { useSettingsStore } from '@/stores/settings-store';
-import type { CheckRun, PullRequestWithChecks } from '@/types';
+import type { CheckRun, PrReview, PullRequestWithChecks } from '@/types';
 import { shareEntities } from '@/utils/structural-sharing';
 import { persistToTauriStore, readFromTauriStore } from '@/utils/tauri-persist';
 
@@ -474,8 +474,11 @@ export const usePrStore = create<PrState>()((set, get) => ({
       if (isOpen) {
         const idx = pullRequests.findIndex(matches);
         if (idx >= 0) {
+          // Only the poll checks for pushed changes; `changesPushedOf` drops the
+          // verdict once the fresh read moved the head or the review.
+          const verdict = pullRequests[idx]!.changesPushed;
           pullRequests = [...pullRequests];
-          pullRequests[idx] = fresh;
+          pullRequests[idx] = verdict ? { ...fresh, changesPushed: verdict } : fresh;
         } else {
           pullRequests = [...pullRequests, fresh];
         }
@@ -520,6 +523,15 @@ export const usePrStore = create<PrState>()((set, get) => ({
     )
       return;
     const p = current.pullRequest;
+    const approval = {
+      authorLogin: reviewer,
+      state: 'approved' as const,
+      commitSha: headSha ?? p.headSha,
+    };
+    const withApproval = (reviews: PrReview[]) => [
+      ...reviews.filter((r) => r.authorLogin.toLowerCase() !== reviewer.toLowerCase()),
+      approval,
+    ];
     const previous = p.latestReviews ?? [];
     const mine = previous.find((r) => r.authorLogin.toLowerCase() === reviewer.toLowerCase());
     const others = previous.filter((r) => r.authorLogin.toLowerCase() !== reviewer.toLowerCase());
@@ -534,10 +546,8 @@ export const usePrStore = create<PrState>()((set, get) => ({
         requestedReviewers: p.requestedReviewers.filter(
           (r) => r.toLowerCase() !== reviewer.toLowerCase(),
         ),
-        latestReviews: [
-          ...others,
-          { authorLogin: reviewer, state: 'approved', commitSha: headSha ?? p.headSha },
-        ],
+        latestReviews: withApproval(previous),
+        ...(p.opinionatedReviews ? { opinionatedReviews: withApproval(p.opinionatedReviews) } : {}),
         ...(autoMergeEnabled === undefined ? {} : { autoMergeEnabled }),
       },
     };

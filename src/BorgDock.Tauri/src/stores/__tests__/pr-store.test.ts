@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { changesPushedOn, listPr } from '@/components/pr/__fixtures__/pr-list-data';
+import { changesPushedOf } from '@/services/changes-pushed';
 import type { OverallStatus, PullRequestWithChecks, ReviewStatus } from '@/types';
 import { persistToTauriStore, readFromTauriStore } from '@/utils/tauri-persist';
 import {
@@ -245,5 +247,21 @@ describe('pr-store', () => {
         document.removeEventListener(PR_REFRESHED_EVENT, handler);
       }
     });
+  });
+});
+
+describe('pr-store: changes pushed after my request', () => {
+  const pushed = () =>
+    changesPushedOn(listPr({ number: 9, title: 'x', repo: 'o/r', author: 'mira' }), {
+      reviewer: 'me',
+    });
+
+  it('lets the verdict lapse once I approve', () => {
+    usePrStore.setState({ pullRequests: [pushed()], closedPullRequests: [] });
+    expect(changesPushedOf(usePrStore.getState().pullRequests[0]!)).not.toBeNull();
+    usePrStore.getState().recordApproval('o', 'r', 9, 'me', 'sha9');
+    const after = usePrStore.getState().pullRequests[0]!;
+    expect(after.pullRequest.opinionatedReviews?.map((r) => r.state)).toEqual(['approved']);
+    expect(changesPushedOf(after)).toBeNull();
   });
 });

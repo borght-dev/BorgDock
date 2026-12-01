@@ -647,6 +647,41 @@ describe('pollOpenPrsAggregate (adapter)', () => {
     expect(pr!.pullRequest.reviewStatus).toBe('approved');
   });
 
+  it('maps latestOpinionatedReviews, which a later comment does not replace', async () => {
+    const [pr] = await callAdapter([
+      makeNode({
+        latestReviews: {
+          nodes: [{ state: 'COMMENTED', author: { login: 'koen' }, commit: { oid: 'c2' } }],
+        },
+        latestOpinionatedReviews: {
+          nodes: [
+            {
+              databaseId: 77,
+              state: 'CHANGES_REQUESTED',
+              author: { login: 'koen' },
+              commit: { oid: 'c1' },
+              submittedAt: '2026-11-30T10:00:00Z',
+            },
+          ],
+        },
+      }),
+    ]);
+    expect(pr!.pullRequest.opinionatedReviews).toEqual([
+      {
+        id: 77,
+        authorLogin: 'koen',
+        state: 'changesRequested',
+        commitSha: 'c1',
+        submittedAt: '2026-11-30T10:00:00Z',
+      },
+    ]);
+  });
+
+  it('leaves opinionatedReviews out when the read did not carry them', async () => {
+    const [pr] = await callAdapter([makeNode({})]);
+    expect(pr!.pullRequest.opinionatedReviews).toBeUndefined();
+  });
+
   it('latestReviews CHANGES_REQUESTED wins over APPROVED', async () => {
     const [pr] = await callAdapter([
       makeNode({

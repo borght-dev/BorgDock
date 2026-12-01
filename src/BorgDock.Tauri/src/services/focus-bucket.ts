@@ -1,3 +1,4 @@
+import { changesPushedOf, changesPushedReason } from '@/services/changes-pushed';
 import { isFailing, isMyPr, isNeedsYou, isReady, isWaitingOnMe } from '@/services/pr-grouping';
 import { prScoreKey } from '@/services/priority-scoring';
 import { matchedTeams } from '@/services/team-membership';
@@ -13,8 +14,9 @@ import { formatAgo, isOlderThanDays, STALE_AFTER_DAYS } from '@/utils/relative-t
  * - `stale`: open with no update in `staleAfterDays` days. Checked first, so
  *   an old review request sits in Stale instead of Needs you.
  * - `you`: the Pull requests list's "Needs you" rule (`isNeedsYou`): a
- *   review requested from me (personally or through a team), or my PR with
- *   failing checks, changes requested or comments. A snoozed PR ("Later")
+ *   review requested from me (personally or through a team), changes pushed
+ *   after my request for changes, or my PR with failing checks, changes
+ *   requested or comments. A snoozed PR ("Later")
  *   waits instead, until the snooze runs out.
  * - `ready`: approved, checks green, not a draft, no conflicts (`isReady`).
  * - `wait`: everything else — someone else has the ball.
@@ -163,6 +165,8 @@ export function whyFor(pr: PullRequestWithChecks, ctx: FocusBucketContext): stri
   if (bucket === 'you') {
     if (mine && isFailing(pr)) return `Your PR, ${failingPart(pr)}.`;
     if (isWaitingOnMe(pr, ctx.username, ctx.teams)) return askedForReview(pr, ctx);
+    const pushed = changesPushedOf(pr);
+    if (pushed && !mine) return changesPushedReason(p.authorLogin, pushed, ctx.now);
     if (p.reviewStatus === 'changesRequested') return 'Changes requested on your PR.';
     return 'Comments on your PR to answer.';
   }

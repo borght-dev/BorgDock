@@ -269,6 +269,7 @@ const REVIEW_ALIASES: Record<string, PrFacts['review'][]> = {
   you: ['awaitingYou'],
   approved: ['approved'],
   changes: ['changes'],
+  pushed: ['pushed'],
   commented: ['commented'],
   pending: ['awaitingOthers', 'awaitingYou'],
   others: ['awaitingOthers'],

@@ -1,4 +1,4 @@
-import { isMyPr, isWaitingOnMe } from '@/services/pr-grouping';
+import { isMyPr, isReReviewDue, isWaitingOnMe } from '@/services/pr-grouping';
 import type { PullRequestWithChecks } from '@/types';
 
 export type PrActionId = 'rerun' | 'merge' | 'review' | 'checkout' | 'open';
@@ -74,7 +74,8 @@ export function shapeFromPrWithChecks(
  * without opening the PR: Review or Merge, else nothing. `primaryFor`, with
  * one change: a review still requested from me wins over Merge, so a ready
  * PR that waits on my review asks for the review first, on the row and on
- * the card alike. With `failureNotCaused` (every failed check is a shared
+ * the card alike. Changes pushed after my request for changes ask for my
+ * review the same way (`isReReviewDue`). With `failureNotCaused` (every failed check is a shared
  * failure that is not the PR's doing) the red checks don't hide the review.
  */
 export function workbenchPrimaryAction(
@@ -85,7 +86,8 @@ export function workbenchPrimaryAction(
 ): 'review' | 'merge' | null {
   const pr = prWithChecks.pullRequest;
   if (pr.state !== 'open' || pr.mergedAt) return null;
-  const reviewing = isWaitingOnMe(prWithChecks, username, teams);
+  const reviewing =
+    isWaitingOnMe(prWithChecks, username, teams) || isReReviewDue(prWithChecks, options);
   const shape = shapeFromPrWithChecks(prWithChecks, isMyPr(prWithChecks, username), reviewing);
   if (options.failureNotCaused) shape.failing = false;
   const primary = primaryFor(shape);

@@ -44,6 +44,7 @@ export const CATEGORY_LABEL: Record<ActivityCategory, string> = {
   'pr.review': 'A review on your PR',
   'pr.findings': 'Claude findings on your PR',
   'pr.review-request': 'Your review is requested',
+  'pr.changes-pushed': 'Changes you asked for were pushed',
   'pr.checks-failed': 'Checks fail on your PR',
   'pr.checks-passed': 'Checks pass again',
   'pr.ready': 'Your PR is ready to merge',

@@ -142,6 +142,17 @@ const PR_FIELDS = /* GraphQL */ `
               }
             }
           }
+          latestOpinionatedReviews(first: 25) {
+            nodes {
+              databaseId
+              state
+              commit { oid }
+              submittedAt
+              author {
+                login
+              }
+            }
+          }
           comments {
             totalCount
           }
@@ -300,6 +311,7 @@ interface GqlPrNode {
     }>;
   };
   latestReviews: { nodes: GqlReview[] } | null;
+  latestOpinionatedReviews?: { nodes: GqlReview[] } | null;
   comments: { totalCount: number };
   reviewThreads: { totalCount: number };
 }
@@ -468,6 +480,22 @@ function latestCheckContexts(contexts: GqlContext[]): GqlContext[] {
   return [...latest.values()];
 }
 
+function reviewsOf(nodes: readonly GqlReview[]): PrReview[] {
+  const reviews: PrReview[] = [];
+  for (const r of nodes) {
+    const state = mapReviewState(r.state);
+    if (!r.author || !state) continue;
+    reviews.push({
+      ...(r.databaseId ? { id: r.databaseId } : {}),
+      authorLogin: r.author.login,
+      state,
+      submittedAt: r.submittedAt ?? undefined,
+      ...(r.commit ? { commitSha: r.commit.oid } : {}),
+    });
+  }
+  return reviews;
+}
+
 function mapNode(node: GqlPrNode, owner: string, repo: string): PullRequestWithChecks {
   const rollup = node.commits.nodes[0]?.commit.statusCheckRollup ?? null;
   const latest = latestCheckContexts(rollup?.contexts.nodes ?? []);
@@ -495,18 +523,10 @@ function mapNode(node: GqlPrNode, owner: string, repo: string): PullRequestWithC
       user: r.author ? { login: r.author.login, avatar_url: '' } : null,
     })),
   );
-  const latestReviews: PrReview[] = [];
-  for (const r of reviewNodes) {
-    const state = mapReviewState(r.state);
-    if (!r.author || !state) continue;
-    latestReviews.push({
-      ...(r.databaseId ? { id: r.databaseId } : {}),
-      authorLogin: r.author.login,
-      state,
-      submittedAt: r.submittedAt ?? undefined,
-      ...(r.commit ? { commitSha: r.commit.oid } : {}),
-    });
-  }
+  const latestReviews = reviewsOf(reviewNodes);
+  const opinionatedReviews = node.latestOpinionatedReviews
+    ? reviewsOf(node.latestOpinionatedReviews.nodes)
+    : undefined;
 
   const pr: PullRequest = {
     number: node.number,
@@ -539,6 +559,7 @@ function mapNode(node: GqlPrNode, owner: string, repo: string): PullRequestWithC
     requestedReviewers,
     requestedTeams,
     latestReviews,
+    ...(opinionatedReviews ? { opinionatedReviews } : {}),
   };
 
   return {

@@ -5183,6 +5183,10 @@ body.sql-resizing-v .sql-resize-handle {
     border-color: color-mix(in srgb, var(--color-status-blue) 35%, transparent);
     color: var(--color-status-blue);
   }
+  .bd-wb-chip--pushed {
+    border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+    color: var(--color-accent);
+  }
   .bd-wb-chip--commented {
     border-color: var(--color-strong-border);
     color: var(--color-text-primary);

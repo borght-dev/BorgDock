@@ -1,3 +1,4 @@
+import { isReReviewDue } from '@/services/pr-grouping';
 import { getReviewSlaTier } from '@/services/review-sla';
 import { matchedTeams } from '@/services/team-membership';
 import type { PrReview, PullRequestWithChecks } from '@/types';
@@ -16,6 +17,7 @@ export type PriorityFactorType =
   | 'myPrUnreviewed'
   | 'myPrCommented'
   | 'myReviewFollowUp'
+  | 'changesPushed'
   | 'reviewRequested'
   | 'teamReviewRequested'
   | 'reviewAging'
@@ -162,8 +164,14 @@ export function computePriorityScores(
       }
     }
 
+    // changesPushed (15): work landed after my request for changes; my re-review is due
+    const reReview = !isMine && me !== '' && !requested && isReReviewDue(pr);
+    if (reReview) {
+      factors.push({ type: 'changesPushed', points: 15, label: 'Changes pushed' });
+    }
+
     // myReviewFollowUp (8): I reviewed, the author pushed / replied since
-    if (!isMine && me && !requested) {
+    if (!isMine && me && !requested && !reReview) {
       const myReview = p.latestReviews?.find((r) => r.authorLogin.toLowerCase() === me);
       const reviewedMs = myReview?.submittedAt ? new Date(myReview.submittedAt).getTime() : NaN;
       if (!Number.isNaN(reviewedMs) && updatedMs > reviewedMs + ACTIVITY_SLACK_MS) {

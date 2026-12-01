@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIXTURE_ME, listPr } from '@/components/pr/__fixtures__/pr-list-data';
+import { changesPushedOn, FIXTURE_ME, listPr } from '@/components/pr/__fixtures__/pr-list-data';
 import { workbenchPrimaryAction } from '../pr-action-resolver';
 
 describe('workbenchPrimaryAction with a shared CI failure', () => {
@@ -32,5 +32,23 @@ describe('workbenchPrimaryAction with a shared CI failure', () => {
       },
     };
     expect(workbenchPrimaryAction(approved, FIXTURE_ME, [], { failureNotCaused: true })).toBeNull();
+  });
+});
+
+describe('workbenchPrimaryAction after changes were pushed', () => {
+  const pushed = (spec: { checks?: { total: number; fail?: number }; mergeable?: boolean } = {}) =>
+    changesPushedOn(
+      listPr({ number: 8, title: 'Fixed what I asked', repo: 'acme/app', author: 'mira', ...spec }),
+    );
+
+  it('offers Review for my re-review', () => {
+    expect(workbenchPrimaryAction(pushed(), FIXTURE_ME)).toBe('review');
+  });
+
+  it('offers nothing while the PR is red or conflicts, unless the failure is not its doing', () => {
+    const red = pushed({ checks: { total: 6, fail: 1 } });
+    expect(workbenchPrimaryAction(red, FIXTURE_ME)).toBeNull();
+    expect(workbenchPrimaryAction(red, FIXTURE_ME, [], { failureNotCaused: true })).toBe('review');
+    expect(workbenchPrimaryAction(pushed({ mergeable: false }), FIXTURE_ME)).toBeNull();
   });
 });

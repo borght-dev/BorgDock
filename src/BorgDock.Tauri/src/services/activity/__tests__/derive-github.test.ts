@@ -25,6 +25,8 @@ function pr(overrides: Partial<PrFacts> = {}): PrFacts {
     reviews: [],
     requestedMe: false,
     requestedAt: null,
+    changeRequest: null,
+    changesPushed: null,
     claudeKey: null,
     checks: { known: true, overall: 'yellow', failing: [] },
     ...overrides,
@@ -407,5 +409,124 @@ describe('deriveGitHub', () => {
     expect(deriveGitHub(ctx(), { prs: {} }, observe([old])).entries).toEqual([]);
     const fresh = { ...failing(), number: 500, createdAt: '2026-10-27T09:00:00.000Z' };
     expect(deriveGitHub(ctx(), { prs: {} }, observe([fresh])).entries).toHaveLength(1);
+  });
+});
+
+describe('deriveGitHub: changes pushed after my request', () => {
+  const theirs = (overrides: Partial<PrFacts> = {}) =>
+    pr({ author: 'ann', changeRequest: '501', ...overrides });
+  const pushed = (overrides: Partial<PrFacts> = {}) =>
+    theirs({
+      changesPushed: {
+        commits: 2,
+        latestMessage: 'Cover the empty cart',
+        at: '2026-10-27T09:00:00Z',
+      },
+      ...overrides,
+    });
+
+  it('adds one entry per request, however many pushes follow', () => {
+    const first = deriveGitHub(ctx(), seeded([theirs()]), observe([pushed()]));
+    expect(first.entries).toHaveLength(1);
+    expect(first.entries[0]).toMatchObject({
+      id: `${SOURCE}|#412:changes-pushed:501`,
+      category: 'pr.changes-pushed',
+      needsYou: true,
+      summary: 'ann pushed 2 commits to #412 Faster login after you requested changes',
+      detail: 'Cover the empty cart',
+      action: { kind: 'review-pr', owner: 'acme', repo: 'app', number: 412 },
+    });
+    const again = deriveGitHub(
+      ctx(),
+      first.baseline,
+      observe([
+        pushed({ headSha: 'bbb', changesPushed: { commits: 3, latestMessage: '', at: null } }),
+      ]),
+    );
+    expect(again.entries).toEqual([]);
+  });
+
+  it('keeps the entry while a newer push waits for its check', () => {
+    const first = deriveGitHub(ctx(), seeded([theirs()]), observe([pushed()]));
+    const waiting = deriveGitHub(ctx(), first.baseline, observe([theirs({ headSha: 'bbb' })]));
+    expect(waiting.resolutions).toEqual([]);
+    const back = deriveGitHub(ctx(), waiting.baseline, observe([pushed({ headSha: 'bbb' })]));
+    expect(back.entries).toEqual([]);
+  });
+
+  it('resolves it once I review again, and reports the next request on its own', () => {
+    const first = deriveGitHub(ctx(), seeded([theirs()]), observe([pushed()]));
+    const reviewed = deriveGitHub(
+      ctx(),
+      first.baseline,
+      observe([theirs({ changeRequest: null })]),
+    );
+    expect(reviewed.resolutions).toContainEqual(
+      expect.objectContaining({ categories: ['pr.changes-pushed'] }),
+    );
+    const next = deriveGitHub(
+      ctx(),
+      reviewed.baseline,
+      observe([pushed({ changeRequest: '502' })]),
+    );
+    expect(next.entries[0]?.id).toBe(`${SOURCE}|#412:changes-pushed:502`);
+  });
+
+  it('says force-pushed when the branch was rewritten', () => {
+    const forced = deriveGitHub(
+      ctx(),
+      seeded([theirs()]),
+      observe([pushed({ changesPushed: { commits: null, latestMessage: '', at: null } })]),
+    );
+    expect(forced.entries[0]?.summary).toBe(
+      'ann force-pushed changes to #412 Faster login after you requested changes',
+    );
+    expect(forced.entries[0]?.detail).toBeNull();
+  });
+
+  it('stays quiet on the seed and for requests a baseline from before this rule already had', () => {
+    expect(
+      deriveGitHub(seedContext({ sourceId: SOURCE }), null, observe([pushed()])).entries,
+    ).toEqual([]);
+    const old = seeded([theirs()]);
+    delete old.prs['412']!.changesPushed;
+    const upgraded = deriveGitHub(ctx(), old, observe([pushed()]));
+    expect(upgraded.entries).toEqual([]);
+    expect(upgraded.baseline.prs['412']?.changesPushed).toBe('501');
+  });
+
+  it('adds nothing from a REST read, which cannot see reviews', () => {
+    const rest = deriveGitHub(ctx(), seeded([theirs()]), observe([pushed()], { path: 'rest' }));
+    expect(rest.entries).toEqual([]);
+  });
+
+  it('resolves it when the PR is merged', () => {
+    const first = deriveGitHub(ctx(), seeded([theirs()]), observe([pushed()]));
+    const gone = deriveGitHub(ctx(), first.baseline, observe([]));
+    const merged = deriveGitHub(
+      ctx(),
+      gone.baseline,
+      observe([], {
+        verified: [
+          {
+            number: 412,
+            title: 'Faster login',
+            url: 'https://github.com/acme/app/pull/412',
+            author: 'ann',
+            state: 'merged',
+            mergedAt: '2026-10-27T09:45:00Z',
+            mergedBy: 'ann',
+            closedAt: '2026-10-27T09:45:00Z',
+          },
+        ],
+      }),
+    );
+    expect(merged.entries.map((e) => e.category)).toEqual(['pr.merged-other']);
+    expect(merged.resolutions).toContainEqual(
+      expect.objectContaining({
+        categories: expect.arrayContaining(['pr.changes-pushed']),
+        resolvedBy: 'merged',
+      }),
+    );
   });
 });

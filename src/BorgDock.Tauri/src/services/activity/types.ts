@@ -18,6 +18,7 @@ export const ACTIVITY_CATEGORIES = [
   'pr.review',
   'pr.findings',
   'pr.review-request',
+  'pr.changes-pushed',
   'pr.checks-failed',
   'pr.checks-passed',
   'pr.ready',

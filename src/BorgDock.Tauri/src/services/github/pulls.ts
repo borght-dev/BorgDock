@@ -151,6 +151,7 @@ export async function getOpenPRs(
       pr.commitCount = detail.commits ?? 0;
       pr.reviewStatus = aggregateReviewStatus(reviews);
       pr.latestReviews = latestReviewsFromRest(reviews);
+      pr.opinionatedReviews = opinionatedReviewsFromRest(reviews);
       pr.autoMergeEnabled = !!detail.auto_merge;
       pr.requestedReviewers =
         detail.requested_reviewers?.map((u) => u.login) ?? pr.requestedReviewers;
@@ -192,6 +193,7 @@ export async function getPRWithChecks(
   pr.requestedReviewers = detail.requested_reviewers?.map((u) => u.login) ?? pr.requestedReviewers;
   pr.requestedTeams = detail.requested_teams?.map((t) => t.slug) ?? pr.requestedTeams;
   pr.latestReviews = latestReviewsFromRest(reviews);
+  pr.opinionatedReviews = opinionatedReviewsFromRest(reviews);
 
   let checks: CheckRun[] | undefined;
   try {
@@ -380,6 +382,22 @@ export function latestReviewsFromRest(reviews: GitHubReviewDto[]): PrReview[] {
     });
   }
   return [...byLogin.values()];
+}
+
+const OPINIONATED = new Set<PrReviewState>(['approved', 'changesRequested', 'dismissed']);
+
+/**
+ * Each reviewer's latest approval, request for changes or dismissed review,
+ * matching GraphQL's `latestOpinionatedReviews`: a comment after a request
+ * for changes leaves the request standing.
+ */
+export function opinionatedReviewsFromRest(reviews: GitHubReviewDto[]): PrReview[] {
+  return latestReviewsFromRest(
+    reviews.filter((r) => {
+      const state = mapReviewState(r.state);
+      return state !== null && OPINIONATED.has(state);
+    }),
+  );
 }
 
 function mapToPullRequest(dto: GitHubPullRequestDto, owner: string, repo: string): PullRequest {
