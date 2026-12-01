@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  changesPushedOn,
   FIXTURE_ME,
   type ListPrSpec,
   listPr,
@@ -287,5 +288,33 @@ describe('dates', () => {
     expect(isStaleUpdate({ open: true, updatedAt }, 8, NOW)).toBe(false);
     expect(isStaleUpdate({ open: false, updatedAt }, 7, NOW)).toBe(false);
     expect(isStaleUpdate({ open: true }, 7, NOW)).toBe(false);
+  });
+});
+
+describe('changes pushed after my request for changes', () => {
+  const pushed = (spec: Partial<ListPrSpec> = {}) =>
+    changesPushedOn(pr({ author: 'mira', ...spec }), { pushedHoursAgo: 3 }, NOW);
+
+  it('needs me, and says who pushed what and when', () => {
+    expect(bucketFor(pushed(), ctx())).toBe('you');
+    expect(isNeedsYou(pushed(), FIXTURE_ME)).toBe(true);
+    expect(whyFor(pushed(), ctx())).toBe(
+      'mira pushed 2 commits 3 h ago, after you requested changes.',
+    );
+  });
+
+  it('waits on the author while checks fail or the branch conflicts', () => {
+    const red = pushed({ checks: { total: 10, fail: 1 } });
+    expect(bucketFor(red, ctx())).toBe('wait');
+    expect(whyFor(red, ctx())).toBe("mira's PR, 1 check failing.");
+    const conflicts = pushed({ mergeable: false });
+    expect(bucketFor(conflicts, ctx())).toBe('wait');
+    expect(whyFor(conflicts, ctx())).toBe("mira's PR has merge conflicts.");
+  });
+
+  it('waits once the head moved past the verdict', () => {
+    const p = pushed();
+    const moved = { ...p, pullRequest: { ...p.pullRequest, headSha: 'newer' } };
+    expect(bucketFor(moved, ctx())).toBe('wait');
   });
 });

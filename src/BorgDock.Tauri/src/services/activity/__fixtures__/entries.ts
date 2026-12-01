@@ -122,6 +122,26 @@ export const reviewEntry = entry({
   observedAt: at(54),
 });
 
+export const changesPushedEntry = entry({
+  id: 'gh:github.com|koen|acme/app|#418:changes-pushed:1204',
+  sourceId: 'gh:github.com|koen|acme/app',
+  entity: {
+    kind: 'pr',
+    key: 'gh:acme/app#418',
+    title: 'Round VAT per order line',
+    url: 'https://github.com/acme/app/pull/418',
+  },
+  category: 'pr.changes-pushed',
+  severity: 'warning',
+  needsYou: true,
+  summary: 'maria pushed 2 commits to #418 Round VAT per order line after you requested changes',
+  detail: 'Cover the mixed-rate basket',
+  action: { kind: 'review-pr', owner: 'acme', repo: 'app', number: 418 },
+  links: { ...NO_LINKS, prUrls: ['https://github.com/acme/app/pull/418'] },
+  sourceAt: at(48),
+  observedAt: at(47),
+});
+
 export const checksEntry = entry({
   id: 'gh:github.com|koen|acme/app|#412:checks:abc123:failed',
   sourceId: 'gh:github.com|koen|acme/app',
@@ -203,6 +223,7 @@ export const FIXTURE_ENTRIES: ActivityEntry[] = [
   turnEntry,
   failedEntry,
   reviewEntry,
+  changesPushedEntry,
   checksEntry,
   reachedEntry,
   ciEntry,

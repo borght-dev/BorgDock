@@ -1,7 +1,8 @@
+import { changesPushedOf } from '@/services/changes-pushed';
 import { isStaleUpdate } from '@/services/focus-bucket';
 import { isFailing, isMyPr, isReady, isWaitingOnMe } from '@/services/pr-grouping';
 import { abReferences } from '@/services/work-item-linker';
-import type { PullRequestWithChecks } from '@/types';
+import type { ChangesPushedVerdict, PullRequestWithChecks } from '@/types';
 
 /**
  * What the Pull requests list knows about one open PR, derived once per poll
@@ -30,7 +31,8 @@ export const STATUS_BUCKET_LABEL: Record<PrStatusBucket, string> = {
 };
 
 export const STATUS_BUCKET_HINT: Record<PrStatusBucket, string> = {
-  yourTurn: 'your review is requested, or your PR needs a fix or a reply',
+  yourTurn:
+    'your review is requested, changes you asked for were pushed, or your PR needs a fix or a reply',
   failing: 'red checks on someone else’s PR',
   waiting: 'green or running, no approval yet',
   ready: 'approved, green, no conflicts',
@@ -40,6 +42,7 @@ export const STATUS_BUCKET_HINT: Record<PrStatusBucket, string> = {
 /** Where the reviews stand, from my point of view. */
 export type ReviewKey =
   | 'awaitingYou'
+  | 'pushed'
   | 'changes'
   | 'commented'
   | 'awaitingOthers'
@@ -48,6 +51,7 @@ export type ReviewKey =
 
 export const REVIEW_ORDER: readonly ReviewKey[] = [
   'awaitingYou',
+  'pushed',
   'changes',
   'commented',
   'awaitingOthers',
@@ -57,6 +61,7 @@ export const REVIEW_ORDER: readonly ReviewKey[] = [
 
 export const REVIEW_LABEL: Record<ReviewKey, string> = {
   awaitingYou: 'Awaiting your review',
+  pushed: 'Changes pushed since your request',
   changes: 'Changes requested',
   commented: 'Commented',
   awaitingOthers: 'Awaiting other reviewers',
@@ -157,7 +162,9 @@ export interface PrFacts {
   ready: boolean;
   /** A review is requested from me, personally or through a team. */
   waitingOnMe: boolean;
-  /** I have to act: my review, or my PR needs a fix, a reply or a rebase. */
+  /** Work landed after my request for changes (`changesPushedOf`), whatever the checks say. */
+  changesPushed: ChangesPushedVerdict | null;
+  /** I have to act: my review or re-review, or my PR needs a fix, a reply or a rebase. */
   yourTurn: boolean;
   stale: boolean;
   bucket: PrStatusBucket;
@@ -193,8 +200,9 @@ function timeOf(iso: string | undefined): number {
   return Number.isFinite(t) ? t : 0;
 }
 
-function reviewOf(pr: PullRequestWithChecks, waitingOnMe: boolean): ReviewKey {
+function reviewOf(pr: PullRequestWithChecks, waitingOnMe: boolean, pushed: boolean): ReviewKey {
   if (waitingOnMe) return 'awaitingYou';
+  if (pushed) return 'pushed';
   const p = pr.pullRequest;
   if (p.reviewStatus === 'changesRequested') return 'changes';
   if (p.reviewStatus === 'commented') return 'commented';
@@ -218,13 +226,16 @@ interface NextInputs {
   ready: boolean;
   conflicts: boolean;
   waitingOnMe: boolean;
+  /** Work landed after my request for changes. */
+  changesPushed: boolean;
   ci: PrCiFacts | null;
 }
 
 /**
  * The one thing that has to happen next, and who does it. First match wins:
  * a draft, my own conflicts, my review, someone else's conflicts, red checks that
- * are the PR's own, requested changes, comments on my PR, red checks that
+ * are the PR's own, my re-review of pushed changes, requested changes,
+ * comments on my PR, red checks that
  * are not the PR's doing, checks still running, merge, and finally who
  * still has to review.
  */
@@ -244,6 +255,7 @@ export function nextStepOf(f: NextInputs): NextStep {
     return f.mine
       ? { label: 'Fix checks', waitingOn: 'you', tone: 'you' }
       : { label: `Fix checks · ${author}`, waitingOn: 'author', tone: 'block' };
+  if (f.changesPushed) return { label: 'Re-review', waitingOn: 'you', tone: 'you' };
   if (p.reviewStatus === 'changesRequested')
     return f.mine
       ? { label: 'Address changes', waitingOn: 'you', tone: 'you' }
@@ -278,11 +290,16 @@ export function factsOf(pr: PullRequestWithChecks, ctx: PrFactsContext): PrFacts
   const ready = isReady(pr);
   const waitingOnMe = isWaitingOnMe(pr, ctx.username, ctx.teams);
   const ci = failing ? ctx.ciOf(pr) : null;
+  const changesPushed = mine ? null : changesPushedOf(pr);
+  // Pushed changes wait for my re-review once they could merge: conflicts or
+  // red checks of the PR's own leave the move with the author.
+  const reReview = !!changesPushed && !conflicts && !(failing && !ci?.outside);
   // A draft is never your turn, not even when it asks for your review: it is
   // not ready for one.
   const yourTurn =
     !p.isDraft &&
     (waitingOnMe ||
+      reReview ||
       (mine &&
         ((failing && !ci?.outside) ||
           conflicts ||
@@ -310,10 +327,11 @@ export function factsOf(pr: PullRequestWithChecks, ctx: PrFactsContext): PrFacts
     running,
     ready,
     waitingOnMe,
+    changesPushed,
     yourTurn,
     stale: isStaleUpdate({ open: true, updatedAt: p.updatedAt }, ctx.staleAfterDays, ctx.now),
     bucket,
-    review: reviewOf(pr, waitingOnMe),
+    review: reviewOf(pr, waitingOnMe, !!changesPushed),
     next: nextStepOf({
       pr,
       username: ctx.username,
@@ -323,6 +341,7 @@ export function factsOf(pr: PullRequestWithChecks, ctx: PrFactsContext): PrFacts
       ready,
       conflicts,
       waitingOnMe,
+      changesPushed: !!changesPushed,
       ci,
     }),
     ci,

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { changesPushedOn, listPr } from '@/components/pr/__fixtures__/pr-list-data';
 import {
   computePriorityScores,
   type PriorityScore,
@@ -476,5 +477,32 @@ describe('sortByPriority', () => {
     const scores = computePriorityScores(original, 'me', {});
     sortByPriority(original, scores);
     expect(original[0]!.pullRequest.number).toBe(1); // unchanged
+  });
+});
+
+describe('changesPushed factor', () => {
+  it('scores my re-review once changes were pushed after my request', () => {
+    const base = changesPushedOn(
+      listPr({ number: 5, title: 'x', repo: 'org/repo', author: 'mira' }),
+      { reviewer: 'testuser' },
+    );
+    const score = computePriorityScores([base], 'testuser', {}).get('org/repo#5');
+    expect(score?.factors.map((f) => f.type)).toContain('changesPushed');
+    expect(score?.factors.map((f) => f.type)).not.toContain('myReviewFollowUp');
+  });
+
+  it('does not score it while the PR fails its checks', () => {
+    const red = changesPushedOn(
+      listPr({
+        number: 5,
+        title: 'x',
+        repo: 'org/repo',
+        author: 'mira',
+        checks: { total: 3, fail: 1 },
+      }),
+      { reviewer: 'testuser' },
+    );
+    const score = computePriorityScores([red], 'testuser', {}).get('org/repo#5');
+    expect(score?.factors.map((f) => f.type) ?? []).not.toContain('changesPushed');
   });
 });

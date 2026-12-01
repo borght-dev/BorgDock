@@ -7,6 +7,7 @@ import {
   getOpenPRs,
   getPRCommits,
   getPRFiles,
+  opinionatedReviewsFromRest,
 } from '../pulls';
 
 // Mock the client
@@ -662,5 +663,42 @@ describe('getOpenPRs edge cases', () => {
     expect(pr.requestedReviewers).toEqual([]);
     expect(pr.mergedAt).toBeUndefined();
     expect(pr.closedAt).toBeUndefined();
+  });
+});
+
+describe('opinionatedReviewsFromRest', () => {
+  const review = (login: string, state: string, commit_id: string, submitted_at: string) => ({
+    state,
+    user: { login, avatar_url: '' },
+    commit_id,
+    submitted_at,
+    body: '',
+  });
+
+  it('keeps a request for changes that a later comment would hide', () => {
+    const reviews = opinionatedReviewsFromRest([
+      review('koen', 'CHANGES_REQUESTED', 'c1', '2026-11-30T10:00:00Z'),
+      review('koen', 'COMMENTED', 'c1', '2026-11-30T11:00:00Z'),
+    ] as never);
+    expect(reviews).toEqual([
+      {
+        authorLogin: 'koen',
+        state: 'changesRequested',
+        commitSha: 'c1',
+        submittedAt: '2026-11-30T10:00:00Z',
+      },
+    ]);
+  });
+
+  it('takes the latest approval or dismissal over an earlier request', () => {
+    const reviews = opinionatedReviewsFromRest([
+      review('koen', 'CHANGES_REQUESTED', 'c1', '2026-11-30T10:00:00Z'),
+      review('koen', 'APPROVED', 'c2', '2026-11-30T12:00:00Z'),
+      review('mira', 'DISMISSED', 'c1', '2026-11-30T12:00:00Z'),
+    ] as never);
+    expect(reviews.map((r) => [r.authorLogin, r.state])).toEqual([
+      ['koen', 'approved'],
+      ['mira', 'dismissed'],
+    ]);
   });
 });

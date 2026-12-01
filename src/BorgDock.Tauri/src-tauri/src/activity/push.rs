@@ -78,6 +78,7 @@ fn generic(category: &str) -> &'static str {
         "pr.review" => "A review on your PR",
         "pr.findings" => "Claude found an issue on your PR",
         "pr.review-request" => "Your review is requested",
+        "pr.changes-pushed" => "Changes you asked for were pushed",
         "pr.checks-failed" => "Checks fail on your PR",
         "pr.conflict" => "Your PR has a merge conflict",
         "deploy.pr" | "deploy.failed" => "A deploy failed",

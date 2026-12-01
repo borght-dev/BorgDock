@@ -56,6 +56,10 @@ export interface PrFacts {
   /** I am a requested reviewer, directly or through a team. */
   requestedMe: boolean;
   requestedAt: string | null;
+  /** My standing request for changes on someone else's PR (its review id or commit), else null. */
+  changeRequest: string | null;
+  /** Work landed after that request (`changesPushedOf`); `commits` is null after a force-push. */
+  changesPushed: { commits: number | null; latestMessage: string; at: string | null } | null;
   /**
    * What the poll knows of the Claude bot's review (its newest review id and
    * comment count); a change is what makes the findings worth fetching.
@@ -116,6 +120,12 @@ export interface PrBaseline {
   /** Review id → author, as the last read that could see reviews found them. */
   reviews: Record<string, string>;
   requestedMe: boolean;
+  /**
+   * The change request of mine a pushed entry was made for, kept while it
+   * stands. Undefined in a baseline from before the field: its pushed
+   * requests count as seen.
+   */
+  changesPushed?: string | null;
   /** The head a failure entry was made for, until it passes or a newer head replaces it. */
   failedHead: string | null;
   failingIds: number[];
@@ -143,6 +153,7 @@ const ENDS_WITH_THE_PR: ActivityCategory[] = [
   'pr.review-request',
   'pr.review',
   'pr.findings',
+  'pr.changes-pushed',
 ];
 
 const SEVERITY_RANK: Record<FindingItem['severity'], number> = {
@@ -164,6 +175,7 @@ function blank(pr: PrFacts): PrBaseline {
     headSha: pr.headSha,
     reviews: {},
     requestedMe: false,
+    changesPushed: null,
     failedHead: null,
     failingIds: [],
     mergeable: null,
@@ -185,6 +197,13 @@ function baselineOf(
     pr.reviews && path === 'graphql'
       ? Object.fromEntries(pr.reviews.map((review) => [String(review.id), review.author]))
       : (before?.reviews ?? {});
+  // A REST read can't see reviews once the head moved: keep what was known.
+  const changesPushed =
+    path !== 'graphql'
+      ? before?.changesPushed
+      : pr.changeRequest && (pr.changesPushed || before?.changesPushed === pr.changeRequest)
+        ? pr.changeRequest
+        : null;
   return {
     state: 'open',
     author: pr.author,
@@ -192,6 +211,7 @@ function baselineOf(
     headSha: pr.headSha,
     reviews,
     requestedMe: pr.requestedMe,
+    ...(changesPushed === undefined ? {} : { changesPushed }),
     failedHead: before?.failedHead ?? null,
     failingIds: before?.failingIds ?? [],
     failingKey: before?.failingKey ?? null,
@@ -306,6 +326,34 @@ function derivePr(
     out.resolutions.push(
       resolveCategories(key, ['pr.review-request'], 'reviewed or no longer requested'),
     );
+  }
+
+  // Work pushed after my request for changes on someone else's PR: one entry
+  // per request, however many pushes follow. A REST read can't see reviews.
+  if (!mine && observation.path === 'graphql') {
+    const request = pr.changeRequest;
+    if (
+      request &&
+      pr.changesPushed &&
+      base.changesPushed !== undefined &&
+      base.changesPushed !== request
+    ) {
+      add({
+        nativeKey: native(`changes-pushed:${request}`),
+        category: 'pr.changes-pushed',
+        severity: 'warning',
+        needsYou: true,
+        sourceAt: pr.changesPushed.at,
+        summary: sentence.changesPushed(pr.author, pr.changesPushed.commits, pr.number, pr.title),
+        detail: pr.changesPushed.latestMessage || null,
+        action: { kind: 'review-pr', owner, repo, number: pr.number },
+      });
+    }
+    if (base.changesPushed && base.changesPushed !== request) {
+      out.resolutions.push(
+        resolveCategories(key, ['pr.changes-pushed'], 'reviewed again or request withdrawn'),
+      );
+    }
   }
 
   if (!mine) return;

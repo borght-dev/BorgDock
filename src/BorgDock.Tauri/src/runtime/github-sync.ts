@@ -6,7 +6,10 @@ import {
 import { saveCachedEtags, saveCachedPRs } from '@/services/cache';
 import { aggregatePrWithChecks } from '@/services/github/aggregate';
 import { getGitHubToken } from '@/services/github/auth';
+import { annotateChangesPushed } from '@/services/github/changes-pushed';
 import { getCheckSummaryForRef } from '@/services/github/checks';
+import type { GitHubClient } from '@/services/github/client';
+import { resolvedLogin } from '@/services/github/login';
 import { pollOpenPrsAggregate } from '@/services/github/polling';
 import { getClosedPRs, getOpenPRs } from '@/services/github/pulls';
 import {
@@ -86,6 +89,27 @@ export function createGitHubSync(getSettings: () => AppSettings) {
           priorByKey.set(`${p.repoOwner}/${p.repoName}#${p.number}`, prior);
         }
 
+        // Requests for changes I gave whose PR moved on: was the change pushed?
+        const withChangesPushed = async (
+          repoClient: GitHubClient,
+          prs: PullRequestWithChecks[],
+        ): Promise<PullRequestWithChecks[]> => {
+          try {
+            const login = await resolvedLogin(repoClient);
+            if (!login) return prs;
+            return await annotateChangesPushed(repoClient, prs, {
+              login,
+              previous: (pr) =>
+                priorByKey.get(
+                  `${pr.pullRequest.repoOwner}/${pr.pullRequest.repoName}#${pr.pullRequest.number}`,
+                ),
+            });
+          } catch (error) {
+            log.warn('changes-pushed check failed', { error: String(error) });
+            return prs;
+          }
+        };
+
         const pollStart = performance.now();
         const startedAt = Date.now();
         let successfulRepos = 0;
@@ -106,7 +130,10 @@ export function createGitHubSync(getSettings: () => AppSettings) {
             repoClient.markPollStart();
             try {
               const repoStart = performance.now();
-              const prs = await pollOpenPrsAggregate(repoClient, repo.owner, repo.name);
+              const prs = await withChangesPushed(
+                repoClient,
+                await pollOpenPrsAggregate(repoClient, repo.owner, repo.name),
+              );
               successfulRepos++;
               fresh(repo, 'graphql');
 
@@ -139,6 +166,7 @@ export function createGitHubSync(getSettings: () => AppSettings) {
                             ...pr,
                             reviewStatus: prior.reviewStatus,
                             latestReviews: prior.latestReviews,
+                            opinionatedReviews: prior.opinionatedReviews,
                             mergeable: pr.mergeable ?? prior.mergeable,
                             additions: pr.additions ?? prior.additions,
                             deletions: pr.deletions ?? prior.deletions,
@@ -179,7 +207,7 @@ export function createGitHubSync(getSettings: () => AppSettings) {
                 });
                 successfulRepos++;
                 fresh(repo, 'rest');
-                return reconciled;
+                return withChangesPushed(repoClient, reconciled);
               } catch (restError) {
                 log.error('poll: both APIs failed — keeping last-known PRs', restError, {
                   repo: repoLabel,

@@ -26,7 +26,9 @@ export type {
   NotificationSeverity,
 } from './notification';
 export type {
+  ChangesPushedVerdict,
   HeadDeployment,
+  IgnoredPush,
   OverallStatus,
   PrReview,
   PrReviewState,

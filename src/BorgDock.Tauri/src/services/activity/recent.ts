@@ -28,7 +28,8 @@ export function needsYouNow(entry: Pick<ActivityEntry, 'read' | 'needsYou' | 'st
 /** The dot of an entry that needs me: red fails, a review request is the accent, the rest waits. */
 export function toneOf(entry: Pick<ActivityEntry, 'severity' | 'category'>): RecentTone {
   if (entry.severity === 'error') return 'red';
-  if (entry.category === 'pr.review-request') return 'accent';
+  if (entry.category === 'pr.review-request' || entry.category === 'pr.changes-pushed')
+    return 'accent';
   if (entry.severity === 'warning') return 'amber';
   return entry.severity === 'success' ? 'green' : 'gray';
 }

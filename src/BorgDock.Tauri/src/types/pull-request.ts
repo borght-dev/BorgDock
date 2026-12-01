@@ -41,6 +41,11 @@ export interface PullRequest {
   requestedTeams?: string[];
   /** Latest review per reviewer, when the fetch path provides them. */
   latestReviews?: PrReview[];
+  /**
+   * Each reviewer's latest approval or request for changes (GitHub's
+   * `latestOpinionatedReviews`): a later thread reply doesn't replace it.
+   */
+  opinionatedReviews?: PrReview[];
 }
 
 export type PrReviewState = 'approved' | 'changesRequested' | 'commented' | 'dismissed' | 'pending';
@@ -52,6 +57,32 @@ export interface PrReview {
   commitSha?: string;
   state: PrReviewState;
   submittedAt?: string;
+}
+
+/** Why a commit after my request for changes did not count as addressing it. */
+export type IgnoredPush = 'merge' | 'bot' | 'reviewer' | 'earlier' | 'rebase';
+
+/** Whether work landed on a PR after my request for changes (`services/changes-pushed.ts`). */
+export interface ChangesPushedVerdict {
+  /** Whose change request this is (lower case). */
+  reviewer: string;
+  /** GitHub's id of the change request, when the read carried it. */
+  reviewId?: number;
+  /** The commit the change request was given on. */
+  reviewedSha: string;
+  /** The head the verdict was reached for. */
+  headSha: string;
+  requestedAt: string | null;
+  /** Work that counts landed after the request. */
+  pushed: boolean;
+  /** Commits that count; null when the branch was rewritten (force-pushed). */
+  commits: number | null;
+  /** When the newest commit that counts was committed. */
+  pushedAt: string | null;
+  /** First line of the newest commit that counts. */
+  latestMessage: string;
+  /** What did not count. */
+  ignored: IgnoredPush[];
 }
 
 /** A deployment of a PR's head commit and its latest status. */
@@ -81,6 +112,8 @@ export interface PullRequestWithChecks {
   ciJobs?: CiJob[];
   /** Deployments of the head commit (the GraphQL poll only). */
   headDeployments?: HeadDeployment[];
+  /** Whether work landed after my request for changes (the poll only; read it through `changesPushedOf`). */
+  changesPushed?: ChangesPushedVerdict;
   pendingCheckNames: string[];
   passedCount: number;
   skippedCount: number;

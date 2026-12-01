@@ -289,6 +289,8 @@ function pr(overrides: Partial<PrFacts> = {}): PrFacts {
     reviews: [],
     requestedMe: false,
     requestedAt: null,
+    changeRequest: null,
+    changesPushed: null,
     claudeKey: null,
     checks: { known: true, overall: 'yellow', failing: [] },
     ...overrides,

@@ -59,6 +59,7 @@ export const CATEGORY_GROUP: Record<ActivityCategory, ActivityCategoryGroup | nu
   'pr.review': 'pull-requests',
   'pr.findings': 'pull-requests',
   'pr.review-request': 'pull-requests',
+  'pr.changes-pushed': 'pull-requests',
   'pr.checks-failed': 'pull-requests',
   'pr.checks-passed': 'pull-requests',
   'pr.ready': 'pull-requests',

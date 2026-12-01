@@ -28,12 +28,16 @@ interface Reviewer {
   mark: ReviewMark;
 }
 
-/** Who reviewed (their latest verdict) and who is still asked, people only; teams are counted in the text. */
+/**
+ * Who reviewed (their standing verdict: an approval or request for changes
+ * outlives a later comment) and who is still asked, people only; teams are
+ * counted in the text.
+ */
 function reviewersOf(f: PrFacts): Reviewer[] {
   const p = f.pr.pullRequest;
   const out: Reviewer[] = [];
   const seen = new Set<string>();
-  for (const r of p.latestReviews ?? []) {
+  for (const r of [...(p.opinionatedReviews ?? []), ...(p.latestReviews ?? [])]) {
     const mark: ReviewMark | null =
       r.state === 'approved'
         ? 'approved'
@@ -58,6 +62,7 @@ function reviewersOf(f: PrFacts): Reviewer[] {
 const REVIEW_TEXT: Record<PrFacts['review'], { text: (pending: number) => string; tone: string }> =
   {
     awaitingYou: { text: () => 'Awaiting you', tone: 'you' },
+    pushed: { text: () => 'Changes pushed', tone: 'you' },
     changes: { text: () => 'Changes requested', tone: 'bad' },
     commented: { text: () => 'Commented', tone: 'muted' },
     awaitingOthers: { text: (n) => `Awaiting ${n}`, tone: 'wait' },

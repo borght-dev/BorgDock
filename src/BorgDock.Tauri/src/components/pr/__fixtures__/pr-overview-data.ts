@@ -8,7 +8,7 @@
 import { makeGroup } from '@/services/ci-failures/__fixtures__/store';
 import type { CiGroupSummary } from '@/services/ci-failures/types';
 import type { PrReview, PrReviewState, PullRequestWithChecks, ReviewStatus } from '@/types';
-import { FIXTURE_ME } from './pr-list-data';
+import { changesPushedOn, FIXTURE_ME } from './pr-list-data';
 
 const MINUTE = 60 * 1000;
 const H = 60;
@@ -34,6 +34,8 @@ interface OverviewSpec {
   labels?: string[];
   /** Failed job ids, matching a shared group's `prJobIds`. */
   jobs?: number[];
+  /** I asked for changes and the author pushed since (`changesPushedOn`). */
+  pushed?: { commits: number | null; minutesAgo: number };
 }
 
 const login = (who: string) => (who === 'me' ? FIXTURE_ME : who);
@@ -277,6 +279,20 @@ const SPECS: OverviewSpec[] = [
     jobs: [8104],
   },
   {
+    n: 6404,
+    repo: 'shop-api',
+    title: 'fix(checkout): round VAT per order line, not per order (AB#61702)',
+    author: 'maria',
+    checks: [58, 0, 0],
+    review: 'changesRequested',
+    reviews: [['me', 'changesRequested']],
+    createdMin: 3 * D,
+    updatedMin: 40,
+    additions: 64,
+    deletions: 21,
+    pushed: { commits: 2, minutesAgo: 40 },
+  },
+  {
     n: 6371,
     repo: 'shop-web',
     title: 'feat(reports): export the margin report as CSV',
@@ -422,9 +438,22 @@ function toPr(spec: OverviewSpec, now: number): PullRequestWithChecks {
   };
 }
 
-/** The mockup's 23 open PRs, times relative to `now`. */
+/** The mockup's 23 open PRs plus one with changes pushed after my request, times relative to `now`. */
 export function overviewPrs(now: number = Date.now()): PullRequestWithChecks[] {
-  return SPECS.map((spec) => toPr(spec, now));
+  return SPECS.map((spec) => {
+    const pr = toPr(spec, now);
+    if (!spec.pushed) return pr;
+    return changesPushedOn(
+      pr,
+      {
+        commits: spec.pushed.commits,
+        pushedHoursAgo: spec.pushed.minutesAgo / 60,
+        requestedHoursAgo: 26,
+        message: 'Round VAT per line and cover the mixed-rate basket',
+      },
+      now,
+    );
+  });
 }
 
 /** The three shared CI failures: four Vera PRs, one of mine (also on main), one of mine (not its doing). */

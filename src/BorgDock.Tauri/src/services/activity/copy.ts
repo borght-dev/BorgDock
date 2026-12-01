@@ -71,6 +71,11 @@ export const sentence = {
     ),
   reviewRequest: (author: string, number: number, title: string) =>
     summary(`${author} asks for your review on ${prLabel(number, title)}`),
+  /** `commits` is null when the branch was force-pushed. */
+  changesPushed: (author: string, commits: number | null, number: number, title: string) =>
+    summary(
+      `${author} ${commits === null ? 'force-pushed changes' : `pushed ${plural(commits, 'commit')}`} to ${prLabel(number, title)} after you requested changes`,
+    ),
   checksFailed: (jobs: readonly string[], number: number, title: string) =>
     summary(
       jobs.length === 1
@@ -130,6 +135,7 @@ const NOUNS: Partial<Record<ActivityCategory, [string, string]>> = {
   'pr.review': ['review', 'reviews'],
   'pr.findings': ['Claude review', 'Claude reviews'],
   'pr.review-request': ['review request', 'review requests'],
+  'pr.changes-pushed': ['PR to re-review', 'PRs to re-review'],
   'pr.checks-failed': ['failing check run', 'failing check runs'],
   'pr.checks-passed': ['recovered check run', 'recovered check runs'],
   'pr.ready': ['PR ready to merge', 'PRs ready to merge'],
@@ -158,6 +164,7 @@ const NEEDS_YOU_FIRST: ActivityCategory[] = [
   'agent.approval',
   'agent.failed',
   'pr.review-request',
+  'pr.changes-pushed',
   'pr.checks-failed',
   'ci.group-grew',
   'deploy.failed',

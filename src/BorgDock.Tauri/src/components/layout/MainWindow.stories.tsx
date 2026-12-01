@@ -27,6 +27,7 @@ import {
   WIDE_CATALOGUE,
 } from '@/components/dispatch/__fixtures__/dispatch-data';
 import { machineDisks, machineWorktrees } from '@/components/machines/__fixtures__/machines-data';
+import { changesPushedOn } from '@/components/pr/__fixtures__/pr-list-data';
 import {
   bugWithReproSteps,
   epicWithCustomFields,
@@ -232,10 +233,29 @@ const CLOSED_PRS: PullRequestWithChecks[] = [
   { ...closed, pullRequest: { ...closed.pullRequest, state: 'closed', mergedAt: ago(20) } },
 ];
 
-function seedPrStore() {
+/** sasha pushed two commits after I asked for changes; green and mergeable. */
+function changesPushedPr(): PullRequestWithChecks {
+  const base = pr({
+    number: 489,
+    title: 'Planboard: keep the drag preview under the cursor',
+    repoName: 'BorgDock',
+    author: 'sasha',
+    reviewStatus: 'changesRequested',
+    mergeable: true,
+    updatedHoursAgo: 1,
+    additions: 86,
+    deletions: 31,
+  });
+  return changesPushedOn(
+    { ...base, pullRequest: { ...base.pullRequest, headSha: 'sha489' } },
+    { reviewer: ME, commits: 2, pushedHoursAgo: 1, requestedHoursAgo: 22 },
+  );
+}
+
+function seedPrStore(changesPushed = false) {
   const s = usePrStore.getState();
   s.setUsername(ME);
-  s.setPullRequests(OPEN_PRS);
+  s.setPullRequests(changesPushed ? [changesPushedPr(), ...OPEN_PRS] : OPEN_PRS);
   s.setClosedPullRequests(CLOSED_PRS);
   s.setPollingState(false, new Date());
   s.setRateLimit({ remaining: 4837, limit: 5000, resetAt: new Date(Date.now() + 30 * HOUR) });
@@ -440,6 +460,7 @@ function Harness({
   dispatchRunSheet = null,
   dispatchFilter = null,
   agentsWaiting = false,
+  changesPushed = false,
   railCollapsed = false,
   update,
   autoDownload = true,
@@ -465,6 +486,8 @@ function Harness({
   dispatchFilter?: BriefFilter | null;
   /** Seed Dispatch in another section too, so Focus shows the agents that wait. */
   agentsWaiting?: boolean;
+  /** Add a colleague's PR with changes pushed after my request for changes. */
+  changesPushed?: boolean;
   /** The rail folded to icons. */
   railCollapsed?: boolean;
   /** What the updater reports; the title bar shows a chip when it asks for something. */
@@ -475,7 +498,7 @@ function Harness({
   // Seed synchronously on first render so child mount effects (e.g. the Work
   // Items selection restore) observe the data before they run.
   useState(() => {
-    seedPrStore();
+    seedPrStore(changesPushed);
     seedRailFoot();
     if (section === 'workitems') seedWorkItems();
     if (section === 'dispatch' || agentsWaiting) {
@@ -725,6 +748,15 @@ export const RailDispatchMoveSheet: Story = {
 /** The walk with an item's detail open in the drawer. */
 export const RailDispatchStatesDrawer: Story = {
   args: { section: 'dispatch', dispatchView: 'walk', dispatchItem: 60240 },
+};
+
+/** Focus with a colleague's PR whose author pushed after my request for changes: my re-review. */
+export const RailFocusChangesPushed: Story = { args: { section: 'focus', changesPushed: true } };
+
+/** The same in the light theme. */
+export const RailFocusChangesPushedLight: Story = {
+  args: { section: 'focus', changesPushed: true },
+  globals: { theme: 'light' },
 };
 
 /** Focus with Dispatch's states as tiles above the pull requests. */

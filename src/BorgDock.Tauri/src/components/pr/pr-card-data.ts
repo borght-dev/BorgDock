@@ -1,4 +1,5 @@
 import type { CheckBarCounts, PillTone } from '@/components/shared/primitives';
+import { changesPushedOf } from '@/services/changes-pushed';
 import type { OverallStatus, PullRequestWithChecks } from '@/types';
 
 /** View model for a PR row — shared by the main list, Focus, and the tray flyout. */
@@ -34,6 +35,8 @@ export interface PrCardData {
   closedAt?: string;
   /** A user or team is still requested as reviewer. */
   reviewRequested?: boolean;
+  /** Someone else's PR whose author pushed after my request for changes (`changesPushedOf`). */
+  changesPushed?: boolean;
 }
 
 export const REVIEW_PILL: Record<
@@ -50,7 +53,8 @@ export const REVIEW_PILL: Record<
 /**
  * The one chip a Workbench row shows (docs/plans/ui-overhaul-workbench.md, phase 2).
  * Lifecycle and blockers win over the review state: merged, then closed, then
- * conflicts, then draft, then what the reviewers said.
+ * conflicts, then draft, then changes pushed after my request, then what the
+ * reviewers said.
  */
 export type RowChipKind =
   | 'merged'
@@ -58,6 +62,7 @@ export type RowChipKind =
   | 'conflicts'
   | 'draft'
   | 'approved'
+  | 'pushed'
   | 'changes'
   | 'requested'
   | 'commented'
@@ -69,6 +74,7 @@ export const ROW_CHIP_LABEL: Record<RowChipKind, string> = {
   conflicts: 'Conflicts',
   draft: 'Draft',
   approved: 'Approved',
+  pushed: 'Changes pushed',
   changes: 'Changes requested',
   requested: 'Review requested',
   commented: 'Commented',
@@ -80,6 +86,7 @@ export function rowChipFor(pr: PrCardData): RowChipKind {
   if (pr.isClosed) return 'closed';
   if (pr.hasConflict) return 'conflicts';
   if (pr.isDraft) return 'draft';
+  if (pr.changesPushed) return 'pushed';
   switch (pr.reviewState) {
     case 'approved':
       return 'approved';
@@ -196,5 +203,6 @@ export function toPrCardData(
     closedAt: pr.closedAt,
     reviewRequested:
       (pr.requestedReviewers?.length ?? 0) > 0 || (pr.requestedTeams?.length ?? 0) > 0,
+    ...(!isMine && changesPushedOf(prw) ? { changesPushed: true } : {}),
   };
 }

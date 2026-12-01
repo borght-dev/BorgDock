@@ -1,3 +1,4 @@
+import { changesPushedOf } from '@/services/changes-pushed';
 import { isTeamRequested } from '@/services/team-membership';
 import type { PullRequestWithChecks } from '@/types';
 
@@ -52,10 +53,28 @@ export function isWaitingOnMe(
 }
 
 /**
+ * Work landed after my request for changes and the PR is in shape for my
+ * re-review. With merge conflicts or red checks the move is still the
+ * author's (`failureNotCaused`: every red check is a shared failure that is
+ * not the PR's doing).
+ */
+export function isReReviewDue(
+  pr: PullRequestWithChecks,
+  options: { failureNotCaused?: boolean } = {},
+): boolean {
+  return (
+    changesPushedOf(pr) !== null &&
+    pr.pullRequest.mergeable !== false &&
+    (!isFailing(pr) || !!options.failureNotCaused)
+  );
+}
+
+/**
  * "Needs you" in the Workbench list (docs/plans/ui-overhaul-workbench.md, phase 2,
  * after the iteration-2 mockup's `bucket()`): a review is requested from me
- * (personally or through a team), or it is my PR and its checks fail, or it
- * is my PR and a reviewer asked for changes or left comments.
+ * (personally or through a team), or changes I asked for were pushed
+ * (`isReReviewDue`), or it is my PR and its checks fail, or it is my PR and
+ * a reviewer asked for changes or left comments.
  *
  * Unlike the mockup's Board bucket, a stale PR still needs you here: the
  * list filter answers "what is waiting on me", and an old review request is
@@ -68,6 +87,7 @@ export function isNeedsYou(
 ): boolean {
   if (!username) return false;
   if (isWaitingOnMe(pr, username, teams)) return true;
+  if (isReReviewDue(pr)) return true;
   if (!isMyPr(pr, username)) return false;
   if (isFailing(pr)) return true;
   const status = pr.pullRequest.reviewStatus;

@@ -98,6 +98,60 @@ export function listPr(spec: ListPrSpec, now: number = Date.now()): PullRequestW
   };
 }
 
+export interface ChangesPushedSpec {
+  /** Who asked for changes; me by default. */
+  reviewer?: string;
+  /** Commits that count; null for a force-push. */
+  commits?: number | null;
+  requestedHoursAgo?: number;
+  pushedHoursAgo?: number;
+  message?: string;
+}
+
+/**
+ * `pr` after `reviewer` asked for changes on an older commit and the author
+ * pushed since: the standing review and the poll's verdict, as the poll
+ * leaves them.
+ */
+export function changesPushedOn(
+  pr: PullRequestWithChecks,
+  spec: ChangesPushedSpec = {},
+  now: number = Date.now(),
+): PullRequestWithChecks {
+  const p = pr.pullRequest;
+  const reviewer = spec.reviewer ?? FIXTURE_ME;
+  const reviewedSha = `${p.headSha}-reviewed`;
+  const requestedAt = new Date(now - (spec.requestedHoursAgo ?? 20) * HOUR).toISOString();
+  const review = {
+    id: 7000 + p.number,
+    authorLogin: reviewer,
+    state: 'changesRequested' as const,
+    commitSha: reviewedSha,
+    submittedAt: requestedAt,
+  };
+  return {
+    ...pr,
+    pullRequest: {
+      ...p,
+      reviewStatus: 'changesRequested',
+      latestReviews: [review],
+      opinionatedReviews: [review],
+    },
+    changesPushed: {
+      reviewer: reviewer.toLowerCase(),
+      reviewId: review.id,
+      reviewedSha,
+      headSha: p.headSha ?? '',
+      requestedAt,
+      pushed: true,
+      commits: spec.commits === undefined ? 2 : spec.commits,
+      pushedAt: new Date(now - (spec.pushedHoursAgo ?? 1) * HOUR).toISOString(),
+      latestMessage: spec.message ?? 'Address review feedback',
+      ignored: [],
+    },
+  };
+}
+
 const BIG = 80;
 const SITE = 12;
 const Atlas = 24;

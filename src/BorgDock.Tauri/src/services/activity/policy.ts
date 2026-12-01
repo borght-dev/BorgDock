@@ -41,6 +41,7 @@ export const CATEGORY_DEFAULTS: Record<ActivityCategory, CategoryChannels> = {
   'pr.review': BOTH,
   'pr.findings': BOTH,
   'pr.review-request': BOTH,
+  'pr.changes-pushed': BOTH,
   'pr.checks-failed': BOTH,
   'pr.checks-passed': POPUP,
   'pr.ready': POPUP,
