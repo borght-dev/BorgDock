@@ -37,14 +37,14 @@ import Recording from '~/components/ui/Recording.astro';
       <Job id="decide" eyebrow="Decide" title="Know what needs you next" reverse>
         <p>
           Focus picks out the pull requests that are waiting on you and tells you why each one is
-          there. Switch to the board to see them in Needs you, Waiting on others, Ready to merge and
-          Stale.
+          there. Tabs split them into Needs you, Waiting on others, Ready to merge and Stale, and a
+          pill at the top says when a disk runs full or a shared failure blocks one of yours.
         </p>
         <p>
           Been away? The bell in the rail counts what still needs you, and Recent lists what changed
           since you last looked: an agent's question, a failed check, a new review.
         </p>
-        <Capture slot="media" slug="focus-board" />
+        <Capture slot="media" slug="focus-list" />
       </Job>
 
       <Job id="review" eyebrow="Quick review" title="Read the changes and send your review">

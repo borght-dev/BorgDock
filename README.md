@@ -8,9 +8,9 @@ BorgDock is a free desktop app for developers who live in pull requests. It show
 
 ## What it does
 
-**Focus.** One ranked list (or board) of what needs you right now, each with the reason ("asked for your review 2 d ago") and the one action it needs: Review, Fix, Rerun or Merge.
+**Focus.** One ranked list of what needs you right now, each with the reason ("asked for your review 2 d ago") and the one action it needs: Review, Fix, Rerun or Merge. Above it, your work items' states as tiles, and one pill each for a full disk, a shared CI failure on your pull requests or today's tasks.
 
-![Focus as a board](site/public/screens/focus-board-dark@2x.png)
+![Focus: the pills, the Dispatch tiles and the ranked list](site/public/screens/focus-agents-dark@2x.png)
 
 **Pull requests.** Every open pull request across your repositories, with checks, reviews and merge state. Tabs for Your turn, Mine, Failing, Ready to merge and Stale; filter by typing (`author:`, `repo:`, `label:`); group, sort and save views; show them as a table, list or board.
 

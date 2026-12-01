@@ -1,6 +1,5 @@
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { useSettingsStore } from '@/stores/settings-store';
 import { useUiStore } from '@/stores/ui-store';
 import { useStatusBar } from '../useStatusBar';
 
@@ -56,16 +55,6 @@ describe('useStatusBar', () => {
     it('keeps R for Quick Review in Focus and names Ctrl+R for refresh', () => {
       const { result } = renderHook(() => useStatusBar('focus'));
       expect(result.current.right).toBe('R Quick Review · Ctrl+R refresh');
-    });
-    it('names the board keys when Focus shows the Board', () => {
-      useSettingsStore.setState((s) => ({
-        settings: { ...s.settings, ui: { ...s.settings.ui, focusLayout: 'board' } },
-      }));
-      const { result } = renderHook(() => useStatusBar('focus'));
-      expect(result.current.right).toBe('J K move · H L columns · R Quick Review · Ctrl+R refresh');
-      useSettingsStore.setState((s) => ({
-        settings: { ...s.settings, ui: { ...s.settings.ui, focusLayout: 'list' } },
-      }));
     });
   });
 });

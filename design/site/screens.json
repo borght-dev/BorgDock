@@ -22,25 +22,9 @@
     },
     "theme": "both",
     "delay": 2500,
-    "alt": "Focus as a list: the pull requests that need you, each with the reason why",
+    "alt": "Focus: a pill for each thing outside the list that wants you, then the pull requests that need you, each with the reason why",
     "page": "Focus",
     "title": "Focus queue"
-  },
-  {
-    "slug": "focus-board",
-    "storyId": {
-      "light": "focus-focusboard--board-light",
-      "dark": "focus-focusboard--board"
-    },
-    "viewport": {
-      "width": 1000,
-      "height": 640
-    },
-    "theme": "both",
-    "delay": 2500,
-    "alt": "Focus as a board with four columns: Needs you, Waiting on others, Ready to merge and Stale",
-    "page": "Focus",
-    "title": "Focus board"
   },
   {
     "slug": "focus-agents",
@@ -51,9 +35,9 @@
     },
     "theme": "both",
     "delay": 3000,
-    "alt": "Focus with the agents that need you at the top, and a row of squares per state for your work items",
+    "alt": "Focus with your work items as one tile per state above the pull requests",
     "page": "Focus",
-    "title": "Agents waiting for you"
+    "title": "Your work at a glance"
   },
   {
     "slug": "dispatch-briefing",

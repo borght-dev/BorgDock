@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CiJob, PullRequestWithChecks } from '@/types';
-import { makeGroup } from '../__fixtures__/store';
+import { makeClaim, makeGroup } from '../__fixtures__/store';
 import {
   blockedPrsByGroup,
   isBlocking,
@@ -8,6 +8,7 @@ import {
   outsideCauseOf,
   outsideCauseText,
   prCiLens,
+  sharedFailuresOnMine,
 } from '../lens';
 
 function job(id: number, conclusion = 'failure', kind: CiJob['kind'] = 'actions'): CiJob {
@@ -155,6 +156,55 @@ describe('blockedPrsByGroup', () => {
     );
     expect(blocked.get('master')?.map((p) => p.pullRequest.number)).toEqual([1, 2]);
     expect(blocked.get('shared')?.map((p) => p.pullRequest.number)).toEqual([2]);
+  });
+});
+
+describe('sharedFailuresOnMine', () => {
+  const byMe = (p: PullRequestWithChecks): PullRequestWithChecks => ({
+    ...p,
+    pullRequest: { ...p.pullRequest, authorLogin: 'Me' },
+  });
+  const neverQuiet = () => false;
+
+  it('counts a group only while it fails on the latest commit of one of my PRs', () => {
+    const { items, others } = sharedFailuresOnMine(
+      [onMaster, sharedOnly],
+      [
+        byMe(pr(1, [job(11)])),
+        pr(2, [job(21), job(22)]),
+        // My PR 3 was pushed: the job that failed in `shared` is history.
+        byMe(pr(3, [job(32, 'success')])),
+      ],
+      'me',
+      neverQuiet,
+    );
+    expect(
+      items.map((i) => [i.group.id, i.reason, i.prs.map((p) => p.pullRequest.number)]),
+    ).toEqual([['master', 'unowned', [1]]]);
+    // `shared` still fails PR 2, which is someone else's.
+    expect(others).toBe(1);
+  });
+
+  it('leaves out a group whose owner is on it, and keeps one whose owner went quiet', () => {
+    const owned = makeGroup({ ...onMaster, claim: makeClaim({ state: 'active' }) });
+    const prs = [byMe(pr(1, [job(11)]))];
+    expect(sharedFailuresOnMine([owned], prs, 'me', neverQuiet).items).toEqual([]);
+    expect(sharedFailuresOnMine([owned], prs, 'me', () => true).items[0]?.reason).toBe('quiet');
+  });
+
+  it('says a fix merged while my PR is still red', () => {
+    const fixed = makeGroup({ ...onMaster, fixMergedAt: '2026-10-27T09:00:00.000Z' });
+    const { items } = sharedFailuresOnMine([fixed], [byMe(pr(1, [job(11)]))], 'me', neverQuiet);
+    expect(items[0]?.reason).toBe('fix-merged');
+  });
+
+  it('ignores groups that are not shared, or resolved', () => {
+    const resolved = makeGroup({ ...onMaster, status: 'resolved' });
+    const prs = [byMe(pr(1, [job(11)]))];
+    expect(sharedFailuresOnMine([resolved], prs, 'me', neverQuiet)).toEqual({
+      items: [],
+      others: 0,
+    });
   });
 });
 

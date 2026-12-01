@@ -1,5 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { usePrStore } from '@/stores/pr-store';
+import { useToastStore } from '@/stores/toast-store';
+import { useUiStore } from '@/stores/ui-store';
 import type { CheckRun, PullRequestWithChecks } from '@/types';
 import { PrContextMenu } from '../PrContextMenu';
 
@@ -529,5 +532,51 @@ describe('PrContextMenu', () => {
     // Should not throw when clicking draft toggle without onConfirmAction
     fireEvent.click(screen.getByText('Mark as draft'));
     expect(onClose).toHaveBeenCalled();
+  });
+
+  describe('Later', () => {
+    const asksMe = () => makePr({ pullRequest: { requestedReviewers: ['me'] } as never });
+    const later = () => screen.queryByRole('menuitem', { name: 'Later (snooze until tomorrow)' });
+
+    beforeEach(() => {
+      usePrStore.setState({ username: 'me', teams: [] });
+      useUiStore.setState({ activeSection: 'focus', focusSnoozes: {}, focusFilter: 'all' });
+      useToastStore.getState().clear();
+    });
+
+    it('snoozes a PR that needs you until tomorrow, with Undo', () => {
+      render(<PrContextMenu pr={asksMe()} position={defaultPosition} onClose={onClose} />);
+      fireEvent.click(later()!);
+
+      const until = useUiStore.getState().focusSnoozes['test/repo#42'];
+      const tomorrow = new Date();
+      tomorrow.setHours(24, 0, 0, 0);
+      expect(until).toBe(tomorrow.getTime());
+      expect(onClose).toHaveBeenCalled();
+
+      const toast = useToastStore.getState().toasts.at(-1)!;
+      expect(toast.message).toBe('#42 snoozed until tomorrow');
+      toast.onAction!();
+      expect(useUiStore.getState().focusSnoozes['test/repo#42']).toBeUndefined();
+    });
+
+    it('brings a snoozed PR back', () => {
+      useUiStore.setState({ focusSnoozes: { 'test/repo#42': Date.now() + 60_000 } });
+      render(<PrContextMenu pr={asksMe()} position={defaultPosition} onClose={onClose} />);
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Bring back to Needs you' }));
+      expect(useUiStore.getState().focusSnoozes['test/repo#42']).toBeUndefined();
+    });
+
+    it('is offered only on Focus, and only for a PR that needs you', () => {
+      const { unmount } = render(
+        <PrContextMenu pr={makePr()} position={defaultPosition} onClose={onClose} />,
+      );
+      expect(later()).toBeNull();
+      unmount();
+
+      useUiStore.setState({ activeSection: 'prs' });
+      render(<PrContextMenu pr={asksMe()} position={defaultPosition} onClose={onClose} />);
+      expect(later()).toBeNull();
+    });
   });
 });

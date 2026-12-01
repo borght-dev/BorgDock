@@ -1,7 +1,7 @@
 import type { PullRequestWithChecks } from '@/types';
 import { type GroupFacts, type HypothesisKind, hypothesesOf, relatednessOf } from './hypothesis';
 import { parseScope } from './identity';
-import type { CiGroupSummary } from './types';
+import type { CiClaim, CiGroupSummary } from './types';
 
 /**
  * How the PR list reads related CI failures: which shared groups hold a PR's
@@ -142,6 +142,62 @@ export function blockedPrsByGroup(
     }
   }
   return blocked;
+}
+
+/** Why a shared failure on one of your PRs needs you. */
+export type MineReason = 'unowned' | 'quiet' | 'fix-merged';
+
+export interface SharedFailureOnMine {
+  group: CiGroupSummary;
+  /** Your open PRs whose latest commit fails in this group. */
+  prs: PullRequestWithChecks[];
+  reason: MineReason;
+}
+
+function isOwned(claim: CiClaim | null | undefined): claim is CiClaim {
+  return !!claim && (claim.state === 'active' || claim.state === 'stale');
+}
+
+/**
+ * The open shared groups that fail on the latest commit of one of
+ * `username`'s open PRs and need them: nobody owns it, its owner went quiet,
+ * or its fix merged while the PRs are still red. A group an owner is working
+ * on needs nobody. A group's history (every PR it ever failed on) never
+ * counts: only the failed jobs the PRs' heads carry now. `others` counts the
+ * open shared groups that block only other people's PRs.
+ */
+export function sharedFailuresOnMine(
+  groups: readonly CiGroupSummary[],
+  prs: readonly PullRequestWithChecks[],
+  username: string,
+  isQuiet: (claim: CiClaim) => boolean,
+): { items: SharedFailureOnMine[]; others: number } {
+  const me = username.toLowerCase();
+  const blocked = blockedPrsByGroup(groups, prs);
+  const byId = new Map(groups.map((group) => [group.id, group]));
+  const items: SharedFailureOnMine[] = [];
+  let others = 0;
+  for (const [id, blockedPrs] of blocked) {
+    const group = byId.get(id);
+    if (!group) continue;
+    const mine = blockedPrs.filter((pr) => pr.pullRequest.authorLogin.toLowerCase() === me);
+    if (mine.length === 0) {
+      others++;
+      continue;
+    }
+    const reason: MineReason | null = group.fixMergedAt
+      ? 'fix-merged'
+      : isOwned(group.claim)
+        ? isQuiet(group.claim)
+          ? 'quiet'
+          : null
+        : 'unowned';
+    if (reason) items.push({ group, prs: mine, reason });
+  }
+  items.sort(
+    (a, b) => (blocked.get(b.group.id)?.length ?? 0) - (blocked.get(a.group.id)?.length ?? 0),
+  );
+  return { items, others };
 }
 
 /** A group worth a row above the PR list: it fails 2+ open PRs, or an open PR and the default branch. */

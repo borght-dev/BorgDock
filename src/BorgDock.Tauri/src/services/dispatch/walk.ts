@@ -82,6 +82,27 @@ export function laneSummary(rows: readonly ItemOverview[]): string {
   return asks.join(' · ');
 }
 
+/** What a lane's tile on Focus says under its count: the most pressing thing in it. */
+export interface LaneHeadline {
+  text: string;
+  /** The tone of the verdicts it counts; null when nothing in the lane asks anything. */
+  tone: Tone | null;
+}
+
+const HEADLINE: Record<Exclude<Tone, 'mute'>, (count: number) => string> = {
+  bad: (n) => `${n} need you`,
+  warn: (n) => `${n} to look at`,
+  ok: (n) => `${n} can move`,
+  run: (n) => `${n} ${n === 1 ? 'agent' : 'agents'} working`,
+};
+
+export function laneHeadline(rows: readonly ItemOverview[]): LaneHeadline {
+  const tone = laneTone(rows);
+  if (tone === null) return { text: 'Empty', tone: null };
+  if (tone === 'mute') return { text: 'Nothing for you', tone: null };
+  return { text: HEADLINE[tone](rows.filter((o) => o.verdict.tone === tone).length), tone };
+}
+
 /** Someone waits on your answer: a person asked in ADO first, then an agent that stopped. */
 function waitRank(overview: ItemOverview): number {
   if (overview.item.state === 'Needs Human') return 0;

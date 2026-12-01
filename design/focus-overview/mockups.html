@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BorgDock · Focus overview mockups</title>
+<style>
+  body { margin: 0; padding: 24px; background: #e9eaee; font-family: Inter, system-ui, sans-serif; color: #17181c; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p, li { color: #5d606a; font-size: 13px; max-width: 820px; line-height: 1.5; }
+  p { margin: 0 0 12px; }
+  ul { margin: 0 0 20px; padding-left: 18px; }
+  h2 { font-size: 14px; margin: 28px 0 8px; }
+  iframe { display: block; border: 1px solid #c9cbd2; border-radius: 8px; background: #fff; max-width: 100%; }
+</style>
+</head>
+<body>
+<h1>Focus overview</h1>
+<p>Focus used to stack a card per source (since you last checked, disks, Dispatch, shared CI
+failures, notes) above the pull requests, and the list got whatever height was left: a few rows
+under about 1,000 px of cards. The redesign gives the list the page back. Each frame is a Design
+canvas artboard (<code>*.dc.html</code>); <code>support.js</code> is a small stand-in for the
+canvas runtime so they open from a local static server (<code>python3 -m http.server</code> in
+this folder).</p>
+<p>Decided (2026-12-01):</p>
+<ul>
+  <li>Layout A. One toolbar: a pill for each thing outside the list that wants you (an AI account
+  out of usage, a low disk, shared CI failures on your PRs, today's tasks), then Merged today and
+  Start Quick Review with its queue size. No second bar.</li>
+  <li>Dispatch is a row of tiles, one per state. A tile opens its items in a card on Focus, each
+  with the one action its row offers; Ctrl+click goes to Dispatch.</li>
+  <li>One page scroll: the toolbar and the tabs stick, the tiles scroll away.</li>
+  <li>"Since you last checked" leaves Focus (the bell's Recent card has it). "Showing N of M" becomes
+  "N left out" at the end of the tabs.</li>
+  <li>Disks stay a pill. List only: the Board and the List / Board switch are gone.</li>
+  <li>A shared CI failure counts only while it fails on the latest commit of one of your open PRs
+  (<code>sharedFailuresOnMine</code>), not for every PR in its history.</li>
+  <li>Tasks on Focus: today's note and tasks tagged <code>#focus</code> (<code>focusTasks</code>).</li>
+</ul>
+<h2>A · Toolbar pills and Dispatch tiles (built; click the tiles and pills)</h2>
+<iframe src="Main.dc.html" width="1440" height="900" title="A"></iframe>
+<h2>B · Tabs in the toolbar, briefing in a side column (not chosen)</h2>
+<iframe src="Side.dc.html" width="1440" height="900" title="B"></iframe>
+<h2>What each tile and pill opens</h2>
+<iframe src="Cards.dc.html" width="1520" height="640" title="Cards"></iframe>
+</body>
+</html>

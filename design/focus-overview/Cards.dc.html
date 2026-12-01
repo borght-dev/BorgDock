@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Focus: what each tile and pill opens</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#eef0f3}
+sc-for,sc-if{display:contents}
+a{color:#4f46e5}a:hover{color:#3730a3}
+button{font:inherit;cursor:pointer}
+.ground{font-family:Inter,system-ui,sans-serif;color:#17181c;background:#eef0f3;font-size:13px;box-sizing:border-box;padding:40px;display:grid;grid-template-columns:430px 350px 320px 280px;gap:0 20px;align-items:start}
+.ic{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.cap{font-size:13px;font-weight:600}
+.cap span{display:block;font-weight:400;color:#5d606a;font-size:12.5px;line-height:1.45;margin-top:3px}
+.trigger{display:flex;gap:8px;align-items:center;min-height:30px}
+.pill{height:28px;border:1px solid #4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.12);border-radius:999px;background:#ffffff;padding:0 11px 0 10px;display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:#17181c;white-space:nowrap}
+.pill .d{width:8px;height:8px;border-radius:50%}
+.pill b{font-weight:600}
+.tile{width:150px;height:78px;box-sizing:border-box;border:1px solid #4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.14);border-radius:9px;background:#ffffff;padding:9px 11px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;color:#17181c}
+.tile .top{display:flex;align-items:baseline;gap:6px;width:100%}
+.tile .nm{font-size:12.5px;font-weight:500;flex:1}
+.tile .ct{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1}
+.tile .sub{font-size:11.5px;color:#bf3552;font-weight:500}
+.pips{display:flex;gap:3px}
+.pips i{width:8px;height:8px;border-radius:2px;display:block}
+.p-you{background:#d64560}.p-go{background:#1f9d6b}.p-run{background:#d97706}.p-quiet{background:#dcdee3}
+.d-red{background:#d64560}.d-amber{background:#d97706}
+.pop{background:#ffffff;border:1px solid #d4d6dc;border-radius:10px;box-shadow:0 14px 34px -10px rgba(23,24,28,.26),0 2px 6px rgba(23,24,28,.06);box-sizing:border-box;font-size:12.5px;overflow:hidden}
+.pop-h{display:flex;align-items:center;gap:10px;padding:11px 12px 10px 14px;border-bottom:1px solid #f1f1f4;min-height:28px}
+.pop-h .t{font-weight:600;font-size:13px;white-space:nowrap}
+.pop-h .n{color:#6d707a;font-variant-numeric:tabular-nums}
+.sp{flex:1}
+.pi{display:grid;grid-template-columns:40px minmax(0,1fr) auto;column-gap:10px;row-gap:2px;padding:9px 12px 9px 14px;border-bottom:1px solid #f1f1f4;align-items:center}
+.pi .id{color:#6d707a;font-variant-numeric:tabular-nums;font-size:12px}
+.pi .ln{display:flex;gap:6px;min-width:0;align-items:baseline}
+.pi .v{white-space:nowrap;font-weight:500;flex:none}
+.v-you{color:#bf3552}.v-go{color:#16774f}
+.pi .tt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pi .lt{grid-column:2;color:#6d707a;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pi .act{grid-column:3;grid-row:1 / span 2}
+.sbtn{height:26px;border:1px solid #d4d6dc;border-radius:6px;background:#ffffff;color:#17181c;padding:0 9px;font-size:12px;white-space:nowrap;display:inline-flex;align-items:center}
+.sbtn.pri{background:#4f46e5;border-color:#4f46e5;color:#ffffff;font-weight:500}
+.ghost{height:26px;border:0;background:transparent;color:#4f46e5;border-radius:6px;padding:0 8px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.ghost.mute{color:#5d606a}
+.pop-f{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px 8px 14px;color:#6d707a;font-size:12px;background:#fbfbfc;line-height:1.4}
+.ci{padding:10px 12px 11px 14px;border-bottom:1px solid #f1f1f4;display:flex;flex-direction:column;gap:4px}
+.ci-t{font-weight:500}
+.ci-s{color:#5d606a;font-size:12px;line-height:1.45}
+.ci-a{display:flex;gap:6px;margin-top:4px}
+.task{display:grid;grid-template-columns:16px minmax(0,1fr);column-gap:10px;row-gap:1px;padding:8px 14px;border-bottom:1px solid #f1f1f4;align-items:start}
+.box{width:13px;height:13px;border:1.5px solid #b9bcc4;border-radius:3px;box-sizing:border-box;margin-top:2px}
+.task .tt{line-height:1.4}
+.task .src{grid-column:2;color:#6d707a;font-size:12px}
+.task .src b{font-weight:500;color:#4f46e5}
+.disk{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:6px;padding:10px 12px 11px 14px;border-bottom:1px solid #f1f1f4;align-items:center}
+.disk .nm{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-weight:500;min-width:0}
+.disk .nm .d{width:8px;height:8px;border-radius:50%}
+.disk .fr{color:#5d606a;font-size:12px;font-variant-numeric:tabular-nums}
+.meter{height:5px;border-radius:3px;background:#ececf0;overflow:hidden;display:block}
+.meter span{display:block;height:100%}
+.disk .act{grid-column:2;grid-row:1 / span 2}
+.m-red span{background:#d64560;width:93%}.m-amber span{background:#d97706;width:92%}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 14px;font-size:12px;color:#5d606a;border-bottom:1px solid #f1f1f4}
+.cmp b{font-weight:600;color:#17181c;font-variant-numeric:tabular-nums;text-align:right}
+.cmp s{color:#8f929c}
+</style>
+</helmet>
+<div class="ground" style="width: 1520px; height: 640px">
+
+  <div class="col">
+    <div class="cap">A Dispatch tile opens its lane<span>The items in that state, newest word first, each with the one thing to do next. Ctrl+click jumps straight to Dispatch.</span></div>
+    <div class="trigger">
+      <button type="button" class="tile" aria-expanded="true">
+        <span class="top"><span class="nm">Code Review</span><span class="ct">8</span></span>
+        <span class="pips" aria-hidden="true"><i class="p-you"></i><i class="p-you"></i><i class="p-you"></i><i class="p-you"></i><i class="p-you"></i><i class="p-you"></i><i class="p-go"></i><i class="p-quiet"></i></span>
+        <span class="sub">6 wait on you</span>
+      </button>
+    </div>
+    <div class="pop" role="dialog" aria-label="Code Review">
+      <div class="pop-h"><span class="t">Code Review</span><span class="n">8</span><span class="sp"></span></div>
+      <div class="pi">
+        <span class="id">4127</span>
+        <span class="ln"><span class="v v-you">Waiting on you</span><span class="tt">Checkout: split a payment across two cards</span></span>
+        <span class="lt">Agent: review done, two findings left in the refund path</span>
+        <span class="act"><button type="button" class="sbtn pri">Open thread</button></span>
+      </div>
+      <div class="pi">
+        <span class="id">4190</span>
+        <span class="ln"><span class="v v-you">Waiting on you · 1 day</span><span class="tt">Catalog: migrate to the new image pipeline</span></span>
+        <span class="lt">Sam: can we keep the old thumbnails for a week?</span>
+        <span class="act"><button type="button" class="sbtn">Reply</button></span>
+      </div>
+      <div class="pi">
+        <span class="id">4215</span>
+        <span class="ln"><span class="v v-go">Can move</span><span class="tt">Order archive: date the retired table</span></span>
+        <span class="lt">PR #871 merged, ready for QA</span>
+        <span class="act"><button type="button" class="sbtn">Move to Testing…</button></span>
+      </div>
+      <div class="pi">
+        <span class="id">4241</span>
+        <span class="ln"><span class="v v-you">Waiting on you · 2 days</span><span class="tt">Search: highlight matched words</span></span>
+        <span class="lt">Agent asks: bold or underline?</span>
+        <span class="act"><button type="button" class="sbtn">Answer</button></span>
+      </div>
+      <div class="pop-f"><span>and 4 more</span><button type="button" class="ghost">Open Code Review in Dispatch</button></div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="cap">Shared failures on your PRs<span>Counts a group only while it fails on the latest commit of one of your open PRs. Gate checks and bot runs are not failures.</span></div>
+    <div class="trigger"><button type="button" class="pill" aria-expanded="true"><span class="d d-amber"></span><b>2</b> shared failures on your PRs</button></div>
+    <div class="pop" role="dialog" aria-label="Shared failures on your PRs">
+      <div class="pop-h"><span class="t">2 shared failures on your PRs</span></div>
+      <div class="ci">
+        <span class="ci-t">checkout.spec.ts › pays with two cards times out</span>
+        <span class="ci-s">Fails on the latest commit of your #812 and #866, and on main. Nobody owns it.</span>
+        <span class="ci-a"><button type="button" class="sbtn pri">Investigate…</button><button type="button" class="sbtn">Show the 2 PRs</button></span>
+      </div>
+      <div class="ci">
+        <span class="ci-t">Build › type check runs out of memory</span>
+        <span class="ci-s">Fails on your #880. Sam took it two days ago and has been quiet since.</span>
+        <span class="ci-a"><button type="button" class="sbtn">Message Sam</button><button type="button" class="sbtn">Show the PR</button></span>
+      </div>
+      <div class="pop-f"><span>41 other groups fail only on other people's PRs.</span><button type="button" class="ghost mute">See all</button></div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="cap">Tasks for today<span>Only today's note and tasks tagged #focus. A kanban board in your vault never shows here.</span></div>
+    <div class="trigger"><button type="button" class="pill" aria-expanded="true"><span class="box" style="margin: 0"></span><b>3</b> tasks for today</button></div>
+    <div class="pop" role="dialog" aria-label="Tasks for today">
+      <div class="pop-h"><span class="t">3 tasks for today</span><span class="sp"></span><button type="button" class="ghost">Open today's note</button></div>
+      <div class="task"><span class="box"></span><span class="tt">Reply to Sam about the thumbnail grace period</span><span class="src">Today's note</span></div>
+      <div class="task"><span class="box"></span><span class="tt">Check VAT rounding with finance before #886 merges</span><span class="src">Pricing notes · <b>#focus</b></span></div>
+      <div class="task"><span class="box"></span><span class="tt">Book the release window for 4.18</span><span class="src">Today's note</span></div>
+      <div class="pop-f"><span>A task shows here when it's in today's note or tagged #focus.</span></div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="cap">Machines low on disk<span>One pill for every low disk, instead of a card per machine.</span></div>
+    <div class="trigger"><button type="button" class="pill" aria-expanded="true"><span class="d d-red"></span><b>2</b> machines low on disk</button></div>
+    <div class="pop" role="dialog" aria-label="Machines low on disk">
+      <div class="pop-h"><span class="t">2 machines low on disk</span></div>
+      <div class="disk">
+        <span class="nm"><span class="d d-red"></span>Laptop <span class="fr">C: · 33 of 476 GiB free</span></span>
+        <span class="meter m-red"><span></span></span>
+        <span class="act"><button type="button" class="sbtn pri">Clean up</button></span>
+      </div>
+      <div class="disk">
+        <span class="nm"><span class="d d-amber"></span>Mac mini <span class="fr">37 of 494 GiB free</span></span>
+        <span class="meter m-amber"><span></span></span>
+        <span class="act"><button type="button" class="sbtn">Clean up</button></span>
+      </div>
+      <div class="pop-f"><span>Clean up starts a T3 thread on that machine.</span></div>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1520,"height":640}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

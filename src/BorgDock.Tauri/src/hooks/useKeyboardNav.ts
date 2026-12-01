@@ -25,8 +25,7 @@ type QueueMergeFn = (owner: string, repo: string, prNumber: number) => void;
  * - `1` to `5` pick the rail's sections, `/` focuses the section's search,
  *   plain R refreshes (in Focus it starts Quick Review for the selected row).
  * - J/K (down/up) move the selection over the rows as drawn, Enter opens the
- *   selected one, Ctrl/Cmd+Enter opens it in its own window. The Focus board
- *   adds H/L (left/right) across its columns.
+ *   selected one, Ctrl/Cmd+Enter opens it in its own window.
  * - M queues the merge of the selected ready PR in Focus, O opens the
  *   selected PR on GitHub, Shift+R starts Quick Review for every PR waiting
  *   on my review, E collapses every group, Esc clears the selection.
@@ -100,7 +99,7 @@ export function useKeyboardNav(): void {
         return;
       }
       // R, M and O act on the selected row or card, found by its key: a
-      // filtered list and the Board's columns have their own order.
+      // filtered list and the PR board have their own order.
       if (isSelectionKey(e)) {
         const selected = selectedPr();
         if (selected) actOnSelection(e, selected);
@@ -112,11 +111,6 @@ export function useKeyboardNav(): void {
     if (isPlainKey(e) && isSelectionKey(e)) return;
 
     if (!e.defaultPrevented && isPlainKey(e)) {
-      // The Focus board: J/K within a column, H/L (or arrows) across
-      // columns, Enter opens the selected card.
-      const cards = live<HTMLElement>(BOARD_CARD_SELECTOR);
-      if (cards.length > 0 && handleBoardKey(e, cards)) return;
-
       // PR rows: J/K follow the rows as drawn ("Your turn" first, then the
       // groups; folded groups skipped; the board column by column) and Enter
       // opens the selected one in the detail view.
@@ -139,11 +133,9 @@ export function useKeyboardNav(): void {
       if (dispatchRows.length > 0 && handleDispatchRowKey(e, dispatchRows)) return;
     }
 
-    // Ctrl/Cmd+Enter opens the selected PR row (or Focus card) in its own window.
+    // Ctrl/Cmd+Enter opens the selected PR row (or board card) in its own window.
     if (!e.defaultPrevented && isPopOutShortcut(e)) {
-      const row = live<HTMLElement>(`${PR_ROW_SELECTOR}, ${BOARD_CARD_SELECTOR}`).find(
-        (r) => r.dataset.selected === 'true',
-      );
+      const row = live<HTMLElement>(PR_ROW_SELECTOR).find((r) => r.dataset.selected === 'true');
       const target = row ? rowTarget(row) : null;
       if (target) {
         e.preventDefault();
@@ -396,98 +388,30 @@ function actOnSelection(e: KeyboardEvent, pr: PullRequestWithChecks): void {
   queueMerge?.(p.repoOwner, p.repoName, p.number);
 }
 
-/** Row and card bodies: Enter on them is the list's (open the PR). */
+/** Row and card bodies (PR rows, Dispatch's board cards): Enter on them is the list's. */
 const LIST_BODY_SELECTOR = '.bd-wb-row, .bd-fb-card__main';
 
 /** Anything Enter activates by itself: buttons, links, summaries, fields. */
 const CONTROL_SELECTOR =
   'button, a[href], summary, input, select, textarea, [role="button"], [role="link"], [role="tab"]';
 
-/** `target` is a control other than a PR row or Focus card body. */
+/** `target` is a control other than a row or card body. */
 function isOtherControl(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
   const control = target.closest(CONTROL_SELECTOR);
   return control !== null && !control.matches(LIST_BODY_SELECTOR);
 }
 
-/** Cards of the Focus board (`FocusBoard`), each inside a `[data-col]` column. */
-const BOARD_CARD_SELECTOR = '.bd-fb-card[data-pr-key]';
-
-/**
- * J/K/↓/↑ within a Focus board column, H/L/←/→ to the neighbouring column
- * that has cards (same position, clamped), Enter opens the selected card.
- * With nothing selected, any move selects the first card. Returns true when
- * the key was handled.
- */
-function handleBoardKey(e: KeyboardEvent, cards: HTMLElement[]): boolean {
-  const columns: HTMLElement[][] = [];
-  const byColumn = new Map<Element | null, HTMLElement[]>();
-  for (const card of cards) {
-    const col = card.closest('[data-col]');
-    let list = byColumn.get(col);
-    if (!list) {
-      list = [];
-      byColumn.set(col, list);
-      columns.push(list);
-    }
-    list.push(card);
-  }
-  let colIndex = columns.findIndex((col) => col.some((c) => c.dataset.selected === 'true'));
-  const rowIndex =
-    colIndex < 0 ? -1 : columns[colIndex]!.findIndex((c) => c.dataset.selected === 'true');
-
-  const select = (card: HTMLElement | undefined) => {
-    if (!card) return;
-    useUiStore
-      .getState()
-      .selectPrKey(card.dataset.prKey ?? null, Number(card.dataset.prNumber) || null);
-    card.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
-  };
-
-  const key = e.key;
-  const vertical = key === 'j' || key === 'k' || key === 'ArrowDown' || key === 'ArrowUp';
-  const horizontal = key === 'h' || key === 'l' || key === 'ArrowLeft' || key === 'ArrowRight';
-  if (vertical || horizontal) {
-    e.preventDefault();
-    if (colIndex < 0) {
-      select(columns[0]?.[0]);
-      return true;
-    }
-    const column = columns[colIndex]!;
-    if (vertical) {
-      const down = key === 'j' || key === 'ArrowDown';
-      select(column[Math.max(0, Math.min(column.length - 1, rowIndex + (down ? 1 : -1)))]);
-      return true;
-    }
-    colIndex += key === 'l' || key === 'ArrowRight' ? 1 : -1;
-    const next = columns[colIndex];
-    if (next) select(next[Math.min(rowIndex, next.length - 1)]);
-    return true;
-  }
-  if (key === 'Enter') {
-    if (e.target instanceof Element && e.target.closest('[data-fb-action]')) return true;
-    const card = colIndex < 0 ? undefined : columns[colIndex]![rowIndex];
-    const target = card ? rowTarget(card) : null;
-    if (!target) return false;
-    e.preventDefault();
-    void showPr(inSection(target));
-    return true;
-  }
-  return false;
-}
-
-/** Focus opens rows and cards without leaving Focus, so Back returns there. */
+/** Focus opens rows without leaving Focus, so Back returns there. */
 function inSection<T extends { owner: string; repo: string; number: number }>(target: T) {
   return useUiStore.getState().activeSection === 'focus'
     ? { ...target, keepSection: true }
     : target;
 }
 
-/** The PR of the selected row or Focus card on screen, from the store. */
+/** The PR of the selected row or board card on screen, from the store. */
 function selectedPr() {
-  const el = live<HTMLElement>(`${PR_ROW_SELECTOR}, ${BOARD_CARD_SELECTOR}`).find(
-    (r) => r.dataset.selected === 'true',
-  );
+  const el = live<HTMLElement>(PR_ROW_SELECTOR).find((r) => r.dataset.selected === 'true');
   const key = el?.dataset.prKey;
   if (!key) return undefined;
   const prs = usePrStore.getState().pullRequests ?? [];

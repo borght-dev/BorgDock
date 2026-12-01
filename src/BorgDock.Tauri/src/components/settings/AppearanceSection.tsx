@@ -12,7 +12,7 @@ import {
   ToggleRow,
 } from '@/components/shared/primitives';
 import { STALE_AFTER_DAYS_MAX, staleAfterDaysOf } from '@/services/focus-bucket';
-import type { FocusLayout, PrDensity, ThemeMode, UiSettings } from '@/types/settings';
+import type { PrDensity, ThemeMode, UiSettings } from '@/types/settings';
 import { HotkeyRecorder } from './HotkeyRecorder';
 
 interface Props {
@@ -101,21 +101,6 @@ export function AppearanceSection({ ui, onChange }: Props) {
             last
           />
         </div>
-        <Field
-          label="Focus layout"
-          hint="A ranked list, or a board in four columns."
-          anchorId="focus-layout"
-        >
-          <Seg2
-            ariaLabel="Focus layout"
-            value={ui.focusLayout ?? 'list'}
-            options={[
-              { value: 'list', label: 'List' },
-              { value: 'board', label: 'Board' },
-            ]}
-            onChange={(v) => update({ focusLayout: v as FocusLayout })}
-          />
-        </Field>
         <Field
           label="Pull request density"
           hint="Compact fits twice as many pull requests on screen."

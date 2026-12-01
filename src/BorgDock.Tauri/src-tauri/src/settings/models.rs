@@ -201,9 +201,6 @@ pub struct UiSettings {
     /// Collapse every UI transition to instant (adds `.reduce-motion` to <html>).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reduce_motion: Option<bool>,
-    /// Focus section layout in the Workbench layout ("list" | "board").
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub focus_layout: Option<String>,
     /// Days without an update after which an open PR counts as stale.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stale_after_days: Option<u32>,
@@ -241,7 +238,6 @@ impl Default for UiSettings {
             restore_last_selection: true,
             pr_density: None,
             reduce_motion: None,
-            focus_layout: None,
             stale_after_days: None,
         }
     }
@@ -900,7 +896,6 @@ mod redesign_field_tests {
         s.ui.quick_review_require_all_files = true;
         s.ui.start_minimized_to_tray = true;
         s.ui.reduce_motion = Some(true);
-        s.ui.focus_layout = Some("board".to_string());
         s.ui.stale_after_days = Some(10);
         s.notifications.channels.sound = false;
         s.remote_worktree_repos.push(RemoteWorktreeRepoSettings {
@@ -926,9 +921,7 @@ mod redesign_field_tests {
         assert!(json.contains("\"reduceMotion\":true"));
         // The Workbench flag is gone since 3.0.0; it is never written back.
         assert!(!json.contains("layoutV3"));
-        assert_eq!(back.ui.focus_layout.as_deref(), Some("board"));
         assert_eq!(back.ui.stale_after_days, Some(10));
-        assert!(json.contains("\"focusLayout\":\"board\""));
         assert!(json.contains("\"staleAfterDays\":10"));
         assert!(!back.notifications.channels.sound);
         assert_eq!(back.remote_worktree_repos.len(), 1);
@@ -943,15 +936,16 @@ mod redesign_field_tests {
     }
 
     #[test]
-    fn legacy_layout_v3_key_is_ignored() {
+    fn retired_ui_keys_are_ignored() {
         // Settings saved by 2.x carry `ui.layoutV3` (the Workbench opt-in,
-        // removed at the 3.0.0 cutover). They still load, and the key is
+        // removed at the 3.0.0 cutover), and later ones `ui.focusLayout` (the
+        // Focus board, removed with it). They still load, and the keys are
         // dropped on the next save.
         let s: AppSettings =
             serde_json::from_str(r#"{"ui":{"layoutV3":true,"focusLayout":"board"}}"#).unwrap();
-        assert_eq!(s.ui.focus_layout.as_deref(), Some("board"));
         let json = serde_json::to_string(&s).unwrap();
         assert!(!json.contains("layoutV3"));
+        assert!(!json.contains("focusLayout"));
     }
 
     #[test]

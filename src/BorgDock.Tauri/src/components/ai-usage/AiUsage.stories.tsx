@@ -15,7 +15,7 @@ import { usePrStore } from '@/stores/pr-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import type { AiUsageSettings } from '@/types/settings';
 import { AiAccountsSheet } from './AiAccountsIntro';
-import { AiUsageFocusCard } from './AiUsageFocusCard';
+import { AiUsageSignal } from './AiUsageSignal';
 import { RailLimits } from './RailLimits';
 
 interface SceneProps {
@@ -125,16 +125,19 @@ export const RailKeptOrder: Story = {
 function FocusScene(props: SceneProps) {
   useState(() => seed(props));
   return (
-    <div style={{ width: 720, background: 'var(--color-background)' }}>
-      <AiUsageFocusCard />
+    <div style={{ padding: 16, background: 'var(--color-background)' }}>
+      <AiUsageSignal />
     </div>
   );
 }
 
-/** On Focus while an account has nothing left. */
-export const FocusCardRunOut: StoryObj<typeof FocusScene> = {
+/** Focus's pill while an account has nothing left, opened. */
+export const FocusSignalRunOut: StoryObj<typeof FocusScene> = {
   render: (args) => <FocusScene {...args} />,
   args: { readings: opsRunOutAt },
+  play: async ({ canvasElement }) => {
+    canvasElement.querySelector<HTMLButtonElement>('.bd-signal')?.click();
+  },
 };
 
 function SheetScene() {

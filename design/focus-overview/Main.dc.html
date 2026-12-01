@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Focus: toolbar signals and Dispatch tiles</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ffffff}
+sc-for,sc-if{display:contents}
+a{color:#4f46e5}a:hover{color:#3730a3}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid #4f46e5;outline-offset:2px}
+.app{font-family:Inter,system-ui,sans-serif;color:#17181c;background:#ffffff;display:flex;font-size:13px;box-sizing:border-box;overflow:hidden}
+.ic{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rail{flex:none;width:200px;box-sizing:border-box;border-right:1px solid #e5e6ea;padding:12px 10px 10px;display:flex;flex-direction:column;gap:2px;background:#fafafb}
+.brand{display:flex;align-items:center;gap:8px;font-weight:650;font-size:14px;padding:2px 8px 14px}
+.brand i{width:16px;height:16px;border-radius:4px;background:#4f46e5;display:block}
+.ri{display:flex;justify-content:space-between;padding:6px 8px;border-radius:6px;color:#5d606a}
+.ri b{font-weight:500;color:#6d707a;font-variant-numeric:tabular-nums}
+.ri.on{background:rgba(79,70,229,.08);color:#17181c;font-weight:500}
+.ri.on b{color:#4f46e5}
+.ri .red{color:#bf3552}
+.rfoot{margin-top:auto;display:flex;flex-direction:column;gap:7px;padding:0 4px}
+.rh{font-size:11px;color:#6d707a;font-weight:500;padding:6px 4px 0}
+.lim{display:grid;grid-template-columns:24px minmax(0,1fr) 30px;align-items:center;gap:8px;font-size:11px;color:#5d606a;padding:0 4px}
+.tag{font-size:9px;font-weight:700;color:#ffffff;border-radius:3px;text-align:center;padding:1px 0;letter-spacing:.02em}
+.t1{background:#0b7f95}.t2{background:#6d4fe0}.t3{background:#b8357f}.t4{background:#2f7d4f}
+.meter{height:4px;border-radius:2px;background:#ececf0;overflow:hidden}
+.meter span{display:block;height:100%;background:#8f929c}
+.lim b{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+.mach{display:flex;align-items:center;gap:8px;font-size:12px;padding:0 4px}
+.mach .d{width:7px;height:7px;border-radius:50%;flex:none}
+.mach b{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums;font-size:11.5px}
+.d-red{background:#d64560}.d-amber{background:#d97706}.d-gray{background:#8f929c}.d-green{background:#1f9d6b}
+.synced{font-size:11.5px;color:#6d707a;padding:6px 4px;border-top:1px solid #e5e6ea}
+.rtools{display:flex;gap:2px;border-top:1px solid #e5e6ea;padding-top:6px}
+.wbtn{width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:#5d606a;display:grid;place-items:center;padding:0}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.tb{display:flex;align-items:center;gap:2px;height:36px;flex:none;padding:0 6px 0 16px;border-bottom:1px solid #e5e6ea;background:#fbfbfc}
+.tb .t{font-size:13px;font-weight:600}
+.sp{flex:1}
+.sdot{width:8px;height:8px;border-radius:50%;background:#d64560;margin:0 8px}
+.page{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;overflow:hidden}
+.tool{display:flex;align-items:center;gap:8px;height:52px;flex:none;padding:0 16px;border-bottom:1px solid #e5e6ea;background:#ffffff;position:relative;z-index:2}
+.pill{height:28px;border:1px solid #e5e6ea;border-radius:999px;background:#ffffff;padding:0 11px 0 10px;display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:#17181c;white-space:nowrap}
+.pill:hover{border-color:#c9cbd2}
+.pill.on{border-color:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+.pill .d{width:8px;height:8px;border-radius:50%;flex:none}
+.pill b{font-weight:600;font-variant-numeric:tabular-nums}
+.done{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:#5d606a;white-space:nowrap}
+.done b{min-width:22px;height:22px;border-radius:11px;background:rgba(31,157,107,.12);color:#16774f;display:inline-grid;place-items:center;font-weight:600;font-size:12px;padding:0 7px;box-sizing:border-box}
+.vsep{width:1px;height:20px;background:#e5e6ea;margin:0 4px}
+.primary{height:30px;border:0;background:#4f46e5;color:#ffffff;border-radius:7px;padding:0 6px 0 12px;display:inline-flex;align-items:center;gap:8px;font-weight:500;font-size:12.5px;white-space:nowrap}
+.primary .q{background:rgba(255,255,255,.2);border-radius:5px;padding:2px 6px;font-size:11.5px;font-variant-numeric:tabular-nums;font-weight:600}
+.primary .k{font-family:"JetBrains Mono",monospace;font-size:10.5px;border:1px solid rgba(255,255,255,.4);border-radius:4px;padding:0 5px;line-height:16px}
+.seg{display:inline-flex;border:1px solid #e5e6ea;border-radius:7px;padding:2px;gap:2px;background:#fafafb}
+.seg button{height:24px;border:0;border-radius:5px;background:transparent;color:#5d606a;padding:0 9px;display:inline-flex;align-items:center;gap:6px;font-size:12px}
+.seg button.on{background:#ffffff;color:#17181c;box-shadow:0 1px 2px rgba(23,24,28,.1);font-weight:500}
+.band{flex:none;padding:8px 16px 14px;border-bottom:1px solid #e5e6ea;background:#fcfcfd}
+.bh{display:flex;align-items:center;gap:10px;height:30px}
+.bh .t{font-weight:600;font-size:13px}
+.bh .s{color:#5d606a;font-size:12.5px;font-variant-numeric:tabular-nums}
+.bh .s b{color:#bf3552;font-weight:600}
+.ghost{height:26px;border:0;background:transparent;color:#4f46e5;border-radius:6px;padding:0 8px;font-size:12.5px;font-weight:500;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.ghost:hover{background:rgba(79,70,229,.08)}
+.ghost.mute{color:#5d606a}
+.tiles{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+.tile{height:78px;box-sizing:border-box;border:1px solid #e5e6ea;border-radius:9px;background:#ffffff;padding:9px 11px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;color:#17181c;min-width:0}
+.tile:hover{border-color:#c9cbd2}
+.tile.calm{background:#fafafb}
+.tile.calm .nm,.tile.calm .ct{color:#5d606a}
+.tile.open{border-color:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.14)}
+.tile .top{display:flex;align-items:baseline;gap:6px;min-width:0;width:100%}
+.tile .nm{font-size:12.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.tile .ct{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1}
+.pips{display:flex;gap:3px;overflow:hidden}
+.pips i{width:8px;height:8px;border-radius:2px;flex:none;display:block}
+.p-you{background:#d64560}.p-go{background:#1f9d6b}.p-run{background:#d97706}.p-quiet{background:#dcdee3}
+.tile .sub{font-size:11.5px;color:#6d707a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tile .sub.you{color:#bf3552;font-weight:500}
+.tile .sub.run{color:#a35a00}
+.tabs{display:flex;align-items:flex-end;gap:2px;padding:0 16px;border-bottom:1px solid #e5e6ea;flex:none;background:#ffffff;position:relative;z-index:1}
+.tabs.stuck{box-shadow:0 8px 14px -10px rgba(23,24,28,.28)}
+.tab{font-size:12.5px;border:0;background:transparent;color:#5d606a;padding:10px 10px 10px;border-bottom:2px solid transparent;white-space:nowrap;display:inline-flex;gap:7px;align-items:center;margin-bottom:-1px}
+.tab i{font-style:normal;color:#6d707a;font-variant-numeric:tabular-nums;font-size:11.5px;font-weight:500}
+.tab .dot{width:7px;height:7px;border-radius:50%}
+.tab.on{color:#17181c;border-bottom-color:#4f46e5;font-weight:600}
+.tab.on i{color:#4f46e5}
+.lo{align-self:center;font-size:12px;color:#6d707a;border:0;background:transparent;display:inline-flex;gap:5px;align-items:center;padding:4px 6px;border-radius:5px}
+.lo:hover{background:#f3f3f5}
+.list{flex:1;min-height:0;overflow:hidden}
+.r{display:grid;grid-template-columns:14px minmax(0,1fr) 220px 170px;column-gap:14px;align-items:center;height:42px;box-sizing:border-box;border-bottom:1px solid #f1f1f4;padding:0 16px}
+.ctx{min-width:0;display:flex;flex-direction:column;gap:1px}
+.tl{display:flex;align-items:center;gap:6px;min-width:0}
+.scope{color:#6d707a;flex:none}
+.subj{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ab{flex:none;font-size:11px;color:#4f46e5;background:rgba(79,70,229,.08);border-radius:4px;padding:1px 5px;font-weight:500}
+.meta{font-size:11.5px;color:#6d707a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta em{font-style:normal;color:#5d606a}
+.glyph{width:10px;height:10px;border-radius:50%;display:block;box-sizing:border-box}
+.g-you{background:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.18)}
+.g-wait{border:2px solid #c98a12}
+.g-ready{background:#1f9d6b}
+.g-stale{background:#c2c4cb}
+.cb{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}
+.cbar{display:flex;width:40px;height:4px;border-radius:2px;overflow:hidden;background:#ececf0;flex:none}
+.cbar span{display:block;height:100%}
+.s-ok{background:#1f9d6b}.s-fail{background:#d64560}
+.w0{width:0}.w10{width:10%}.w20{width:20%}.w30{width:30%}.w40{width:40%}.w60{width:60%}.w70{width:70%}.w80{width:80%}.w90{width:90%}.w100{width:100%}
+.t-bad{color:#bf3552}.t-muted{color:#5d606a}
+.shared{font-size:10.5px;color:#bf3552;border:1px solid rgba(214,69,96,.5);border-radius:4px;padding:0 5px}
+.next{display:inline-flex;align-items:center;height:22px;font-size:11.5px;border-radius:999px;padding:0 10px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;border:1px solid #d4d6dc;color:#5d606a;background:#ffffff}
+.n-you{background:#4f46e5;border-color:#4f46e5;color:#ffffff;font-weight:600}
+.n-go{background:#1a7f57;border-color:#1a7f57;color:#ffffff;font-weight:600}
+.foot{display:flex;flex:none;justify-content:space-between;gap:16px;height:28px;align-items:center;padding:0 16px;border-top:1px solid #e5e6ea;font-size:11.5px;color:#6d707a;background:#fbfbfc;white-space:nowrap;overflow:hidden}
+.pop{position:absolute;z-index:5;background:#ffffff;border:1px solid #d4d6dc;border-radius:10px;box-shadow:0 14px 34px -10px rgba(23,24,28,.26),0 2px 6px rgba(23,24,28,.06);box-sizing:border-box;font-size:12.5px;overflow:hidden}
+.pop-h{display:flex;align-items:center;gap:10px;padding:11px 12px 10px 14px;border-bottom:1px solid #f1f1f4}
+.pop-h .t{font-weight:600;font-size:13px;white-space:nowrap}
+.pop-h .n{color:#6d707a;font-variant-numeric:tabular-nums}
+.pi{display:grid;grid-template-columns:40px minmax(0,1fr) auto;column-gap:10px;row-gap:2px;padding:9px 12px 9px 14px;border-bottom:1px solid #f1f1f4;align-items:center}
+.pi .id{color:#6d707a;font-variant-numeric:tabular-nums;font-size:12px}
+.pi .ln{display:flex;gap:6px;min-width:0;align-items:baseline}
+.pi .v{white-space:nowrap;font-weight:500;flex:none}
+.v-you{color:#bf3552}.v-go{color:#16774f}.v-run{color:#a35a00}.v-quiet{color:#6d707a}
+.pi .tt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pi .lt{grid-column:2;color:#6d707a;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pi .act{grid-column:3;grid-row:1 / span 2}
+.sbtn{height:26px;border:1px solid #d4d6dc;border-radius:6px;background:#ffffff;color:#17181c;padding:0 9px;font-size:12px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.sbtn:hover{border-color:#b9bcc4}
+.sbtn.pri{background:#4f46e5;border-color:#4f46e5;color:#ffffff;font-weight:500}
+.pop-f{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px 8px 14px;color:#6d707a;font-size:12px;background:#fbfbfc}
+.ci{padding:10px 12px 11px 14px;border-bottom:1px solid #f1f1f4;display:flex;flex-direction:column;gap:4px}
+.ci-t{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci-s{color:#5d606a;font-size:12px;line-height:1.45}
+.ci-a{display:flex;gap:6px;margin-top:4px}
+.task{display:grid;grid-template-columns:16px minmax(0,1fr);column-gap:10px;row-gap:1px;padding:8px 14px;border-bottom:1px solid #f1f1f4;align-items:start}
+.box{width:13px;height:13px;border:1.5px solid #b9bcc4;border-radius:3px;box-sizing:border-box;margin-top:2px}
+.task .tt{line-height:1.4}
+.task .src{grid-column:2;color:#6d707a;font-size:12px}
+.task .src b{font-weight:500;color:#4f46e5}
+.disk{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:6px;padding:10px 12px 11px 14px;border-bottom:1px solid #f1f1f4;align-items:center}
+.disk .nm{display:flex;align-items:center;gap:8px;font-weight:500}
+.disk .nm .d{width:8px;height:8px;border-radius:50%}
+.disk .fr{color:#5d606a;font-size:12px;font-variant-numeric:tabular-nums}
+.disk .meter{grid-column:1;height:5px}
+.disk .act{grid-column:2;grid-row:1 / span 3}
+.m-red span{background:#d64560}.m-amber span{background:#d97706}
+.w93{width:93%}.w92{width:92%}
+</style>
+</helmet>
+<div class="app" style="width: 1440px; height: 900px">
+  <nav class="rail" aria-label="Sections">
+    <div class="brand"><i></i>BorgDock</div>
+    <span class="ri on">Focus <b>100</b></span>
+    <span class="ri">Dispatch <b>31</b></span>
+    <span class="ri">Pull requests <b class="red">108</b></span>
+    <span class="ri">Work items <b>49</b></span>
+    <span class="ri">Notes</span>
+    <div class="rfoot">
+      <span class="rh">Limits left</span>
+      <div class="lim"><span class="tag t1">WK</span><span class="meter"><span class="w40"></span></span><b>36%</b></div>
+      <div class="lim"><span class="tag t2">WK</span><span class="meter"><span class="w60"></span></span><b>63%</b></div>
+      <div class="lim"><span class="tag t3">PE</span><span class="meter"><span class="w70"></span></span><b>70%</b></div>
+      <div class="lim"><span class="tag t4">OP</span><span class="meter"><span class="w90"></span></span><b>85%</b></div>
+      <span class="rh">Machines</span>
+      <div class="mach"><span class="d d-red"></span>Laptop<b class="t-bad">33 GiB</b></div>
+      <div class="mach"><span class="d d-amber"></span>Mac mini<b>37 GiB</b></div>
+      <div class="mach"><span class="d d-gray"></span>Build VM<b>167 GiB</b></div>
+      <span class="synced">Synced just now</span>
+      <div class="rtools">
+        <button type="button" class="wbtn" aria-label="Settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3"></path><path d="M12 19v3"></path><path d="m4.9 4.9 2.1 2.1"></path><path d="m17 17 2.1 2.1"></path><path d="M2 12h3"></path><path d="M19 12h3"></path><path d="m4.9 19.1 2.1-2.1"></path><path d="m17 7 2.1-2.1"></path></svg></button>
+        <button type="button" class="wbtn" aria-label="Open a window"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="3" rx="1"></rect><rect width="7" height="7" x="3" y="14" rx="1"></rect><path d="M14 17.5h7"></path><path d="M17.5 14v7"></path></svg></button>
+        <button type="button" class="wbtn" aria-label="Recent"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg></button>
+        <span class="sp"></span>
+        <button type="button" class="wbtn" aria-label="Fold the rail"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M9 3v18"></path><path d="m16 15-3-3 3-3"></path></svg></button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="main">
+    <div class="tb">
+      <span class="t">Focus</span>
+      <span class="sp"></span>
+      <span class="sdot" role="img" aria-label="Checks failing"></span>
+      <button type="button" class="wbtn" aria-label="Refresh"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg></button>
+      <button type="button" class="wbtn" aria-label="Minimize"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"></path></svg></button>
+      <button type="button" class="wbtn" aria-label="Maximize"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="12" height="12" x="6" y="6" rx="1"></rect></svg></button>
+      <button type="button" class="wbtn" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12"></path><path d="m18 6-12 12"></path></svg></button>
+    </div>
+
+    <div class="page">
+      <div class="tool" role="toolbar" aria-label="Focus">
+        <button type="button" class="pill {{diskOn}}" onClick="{{toggleDisk}}" aria-expanded="{{diskOpen}}"><span class="d d-red"></span><b>2</b> machines low on disk</button>
+        <button type="button" class="pill {{ciOn}}" onClick="{{toggleCi}}" aria-expanded="{{ciOpen}}"><span class="d d-amber"></span><b>2</b> shared failures on your PRs</button>
+        <button type="button" class="pill {{tasksOn}}" onClick="{{toggleTasks}}" aria-expanded="{{tasksOpen}}"><span class="box" style="margin: 0"></span><b>3</b> tasks for today</button>
+        <span class="sp"></span>
+        <span class="done">Merged today <b>1</b></span>
+        <span class="vsep"></span>
+        <button type="button" class="primary">Start Quick Review <span class="q">63</span><span class="k">R</span></button>
+      </div>
+
+      <sc-if value="{{showBand}}" hint-placeholder-val="{{ true }}">
+        <section class="band" aria-label="Dispatch">
+          <div class="bh">
+            <span class="t">Dispatch</span>
+            <span class="s"><b>31 wait on you</b> · 1 can move · 4 agents working</span>
+            <span class="sp"></span>
+            <button type="button" class="ghost">Open Dispatch</button>
+          </div>
+          <div class="tiles">
+            <sc-for list="{{lanes}}" as="l" hint-placeholder-count="8">
+              <button type="button" class="tile {{l.cls}}" onClick="{{l.pick}}" aria-expanded="{{l.open}}">
+                <span class="top"><span class="nm">{{l.name}}</span><span class="ct">{{l.count}}</span></span>
+                <span class="pips" aria-hidden="true"><sc-for list="{{l.pips}}" as="p" hint-placeholder-count="6"><i class="{{p.c}}"></i></sc-for></span>
+                <span class="sub {{l.subCls}}">{{l.sub}}</span>
+              </button>
+            </sc-for>
+          </div>
+        </section>
+      </sc-if>
+
+      <div class="tabs {{tabsCls}}" role="tablist" aria-label="Filter Focus">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+          <button type="button" role="tab" aria-selected="{{t.on}}" class="tab {{t.cls}}" onClick="{{t.pick}}"><sc-if value="{{t.dot}}" hint-placeholder-val="{{ true }}"><span class="dot {{t.dot}}"></span></sc-if>{{t.label}} <i>{{t.count}}</i></button>
+        </sc-for>
+        <span class="sp"></span>
+        <button type="button" class="lo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>6 left out</button>
+      </div>
+
+      <div class="list">
+        <sc-for list="{{rows}}" as="r" hint-placeholder-count="14">
+          <div class="r">
+            <span class="glyph {{r.mark}}" aria-hidden="true"></span>
+            <div class="ctx">
+              <div class="tl">
+                <span class="scope">{{r.scope}}</span><span class="subj">{{r.subj}}</span>
+                <sc-if value="{{r.ab}}" hint-placeholder-val="{{ true }}"><span class="ab">{{r.ab}}</span></sc-if>
+              </div>
+              <div class="meta"><em>{{r.repo}}</em> · {{r.why}}</div>
+            </div>
+            <div class="cb">
+              <span class="cbar" aria-hidden="true"><span class="s-ok {{r.okW}}"></span><span class="s-fail {{r.failW}}"></span></span>
+              <span class="{{r.ccls}}">{{r.checks}}</span>
+              <sc-if value="{{r.shared}}" hint-placeholder-val="{{ false }}"><span class="shared">{{r.shared}}</span></sc-if>
+            </div>
+            <div><button type="button" class="next {{r.acls}}">{{r.action}}</button></div>
+          </div>
+        </sc-for>
+      </div>
+
+      <sc-if value="{{lane}}" hint-placeholder-val="{{ false }}">
+        <div class="pop" style="left: {{popLeft}}; top: 174px; width: 460px" role="dialog" aria-label="{{lane.name}}">
+          <div class="pop-h">
+            <span class="t">{{lane.name}}</span><span class="n">{{lane.count}}</span>
+            <span class="pips" aria-hidden="true"><sc-for list="{{lane.pips}}" as="p" hint-placeholder-count="6"><i class="{{p.c}}"></i></sc-for></span>
+            <span class="sp"></span>
+            <button type="button" class="wbtn" aria-label="Close" onClick="{{closeAll}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12"></path><path d="m18 6-12 12"></path></svg></button>
+          </div>
+          <sc-for list="{{lane.items}}" as="it" hint-placeholder-count="3">
+            <div class="pi">
+              <span class="id">{{it.id}}</span>
+              <span class="ln"><span class="v {{it.vcls}}">{{it.v}}</span><span class="tt">{{it.title}}</span></span>
+              <span class="lt">{{it.latest}}</span>
+              <span class="act"><button type="button" class="sbtn {{it.acls}}">{{it.act}}</button></span>
+            </div>
+          </sc-for>
+          <div class="pop-f"><span>{{lane.more}}</span><button type="button" class="ghost">Open {{lane.name}} in Dispatch</button></div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{diskOpen}}" hint-placeholder-val="{{ false }}">
+        <div class="pop" style="left: 16px; top: 46px; width: 400px" role="dialog" aria-label="Machines low on disk">
+          <div class="pop-h"><span class="t">2 machines low on disk</span><span class="sp"></span><button type="button" class="wbtn" aria-label="Close" onClick="{{closeAll}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12"></path><path d="m18 6-12 12"></path></svg></button></div>
+          <div class="disk">
+            <span class="nm"><span class="d d-red"></span>Laptop <span class="fr">C: · 33 GiB free of 476 GiB</span></span>
+            <span class="meter m-red"><span class="w93"></span></span>
+            <span class="act"><button type="button" class="sbtn pri">Clean up in T3</button></span>
+          </div>
+          <div class="disk">
+            <span class="nm"><span class="d d-amber"></span>Mac mini <span class="fr">/ · 37 GiB free of 494 GiB</span></span>
+            <span class="meter m-amber"><span class="w92"></span></span>
+            <span class="act"><button type="button" class="sbtn">Clean up in T3</button></span>
+          </div>
+          <div class="pop-f"><span>Build VM has 167 GiB free.</span></div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ciOpen}}" hint-placeholder-val="{{ false }}">
+        <div class="pop" style="left: 200px; top: 46px; width: 470px" role="dialog" aria-label="Shared failures on your PRs">
+          <div class="pop-h"><span class="t">2 shared failures on your PRs</span><span class="sp"></span><button type="button" class="wbtn" aria-label="Close" onClick="{{closeAll}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12"></path><path d="m18 6-12 12"></path></svg></button></div>
+          <div class="ci">
+            <span class="ci-t">checkout.spec.ts › pays with two cards times out</span>
+            <span class="ci-s">Fails on the latest commit of your #812 and #866, and on main. Nobody owns it.</span>
+            <span class="ci-a"><button type="button" class="sbtn pri">Investigate…</button><button type="button" class="sbtn">Show the 2 PRs</button></span>
+          </div>
+          <div class="ci">
+            <span class="ci-t">Build › type check runs out of memory</span>
+            <span class="ci-s">Fails on your #880. Sam took it two days ago and has been quiet since.</span>
+            <span class="ci-a"><button type="button" class="sbtn">Message Sam</button><button type="button" class="sbtn">Show the PR</button></span>
+          </div>
+          <div class="pop-f"><span>41 other groups fail only on other people's PRs.</span><button type="button" class="ghost mute">See all</button></div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{tasksOpen}}" hint-placeholder-val="{{ false }}">
+        <div class="pop" style="left: 430px; top: 46px; width: 420px" role="dialog" aria-label="Tasks for today">
+          <div class="pop-h"><span class="t">3 tasks for today</span><span class="sp"></span><button type="button" class="ghost">Open today's note</button><button type="button" class="wbtn" aria-label="Close" onClick="{{closeAll}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12"></path><path d="m18 6-12 12"></path></svg></button></div>
+          <div class="task"><span class="box"></span><span class="tt">Reply to Sam about the thumbnail grace period</span><span class="src">Today's note</span></div>
+          <div class="task"><span class="box"></span><span class="tt">Check VAT rounding with finance before #886 merges</span><span class="src">Pricing notes · <b>#focus</b></span></div>
+          <div class="task"><span class="box"></span><span class="tt">Book the release window for 4.18</span><span class="src">Today's note</span></div>
+          <div class="pop-f"><span>A task shows here when it's in today's note or tagged #focus.</span></div>
+        </div>
+      </sc-if>
+    </div>
+
+    <div class="foot"><span>focus computed just now · weights from settings</span><span>R Quick Review · Ctrl+R refresh</span></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"scrolled":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { lane: null, card: null, tab: 'you' };
+  }
+  renderVals() {
+    const scrolled = this.props.scrolled ?? false;
+    const st = this.state;
+    const item = (id, v, vcls, title, latest, act, acls) => ({ id, v, vcls, title, latest, act, acls: acls || '' });
+    const LANES = [
+      { name: 'Code Review', you: 6, go: 1, run: 0, quiet: 1, more: 'and 5 more', items: [
+        item('4127', 'Waiting on you', 'v-you', 'Checkout: split a payment across two cards', 'Agent: review done, two findings left in the refund path', 'Open thread', 'pri'),
+        item('4190', 'Waiting on you · 1 day', 'v-you', 'Catalog: migrate to the new image pipeline', 'Sam: can we keep the old thumbnails for a week?', 'Reply'),
+        item('4215', 'Can move', 'v-go', 'Order archive: date the retired table', 'PR #871 merged, ready for QA', 'Move to Testing…'),
+      ] },
+      { name: 'Development In Progress', you: 5, go: 0, run: 2, quiet: 0, more: 'and 4 more', items: [
+        item('4244', 'Waiting on you', 'v-you', 'Cart: keep the basket when the session renews', 'Agent: plan ready, three steps, touches the session store', 'Approve plan', 'pri'),
+        item('4262', 'Waiting on you · 2 days', 'v-you', 'API docs: rate limits per plan', 'Agent asks: one table per plan, or one table?', 'Answer'),
+        item('4251', 'Agent working', 'v-run', 'Orders: page the order history query', 'Agent: running the end-to-end suite', 'Open thread'),
+      ] },
+      { name: 'Testing Failed', you: 5, go: 0, run: 0, quiet: 0, more: 'and 3 more', items: [
+        item('4203', 'Waiting on you', 'v-you', 'Quotes: recover missing prices from the supplier feed', 'QA: the price stays empty after a feed retry', 'Start fix thread', 'pri'),
+        item('4231', 'Waiting on you · 1 day', 'v-you', 'Importer: read an empty optional date as no value', 'QA: still fails for dates written day first', 'Start fix thread'),
+      ] },
+      { name: 'Needs Human', you: 8, go: 0, run: 0, quiet: 0, more: 'and 6 more', items: [
+        item('4209', 'Waiting on you · 1 day', 'v-you', 'Admin: name what a switch covers', 'Agent: blocked, the spec names two different defaults', 'Decide', 'pri'),
+        item('4277', 'Waiting on you · 3 days', 'v-you', 'Search: tolerate typos in product search', 'Agent: plan rejected twice, needs a call on how fuzzy', 'Open thread'),
+      ] },
+      { name: 'New', you: 7, go: 0, run: 0, quiet: 4, more: 'and 9 more', items: [
+        item('4280', 'Waiting on you', 'v-you', 'Checkout: show delivery dates per item', 'Nobody has picked this up', 'Start thread', 'pri'),
+        item('4283', 'Waiting on you', 'v-you', 'Accounts: export my orders as CSV', 'Nobody has picked this up', 'Start thread'),
+      ] },
+      { name: 'In Progress', you: 0, go: 0, run: 2, quiet: 0, more: '', items: [
+        item('4268', 'Agent working', 'v-run', 'Pricing: round VAT per line', 'Agent: writing tests for the rounding table', 'Open thread'),
+        item('4271', 'Agent working', 'v-run', 'Catalog: archive discontinued products', 'Agent: migrating three tables', 'Open thread'),
+      ] },
+      { name: 'On Hold', you: 0, go: 0, run: 0, quiet: 1, more: '', items: [
+        item('4150', 'Quiet', 'v-quiet', 'Payments: add a second payment provider', 'On hold until the contract is signed', 'Open'),
+      ] },
+      { name: 'To Do', you: 0, go: 0, run: 0, quiet: 6, more: 'and 4 more', items: [
+        item('4290', 'Quiet', 'v-quiet', 'Search: synonyms per locale', 'Not started', 'Start thread'),
+        item('4292', 'Quiet', 'v-quiet', 'Emails: plain-text order confirmation', 'Not started', 'Start thread'),
+      ] },
+    ];
+    const pipsOf = (l) => [
+      ...Array(l.you).fill({ c: 'p-you' }),
+      ...Array(l.go).fill({ c: 'p-go' }),
+      ...Array(l.run).fill({ c: 'p-run' }),
+      ...Array(l.quiet).fill({ c: 'p-quiet' }),
+    ];
+    const lanes = LANES.map((l, i) => {
+      const count = l.you + l.go + l.run + l.quiet;
+      const open = st.lane === i;
+      const sub = l.you > 0 ? l.you + ' wait on you' : l.run > 0 ? l.run + ' agents working' : 'Nothing for you';
+      const subCls = l.you > 0 ? 'you' : l.run > 0 ? 'run' : '';
+      return {
+        ...l, count, open, sub, subCls, pips: pipsOf(l),
+        cls: (l.you === 0 ? 'calm ' : '') + (open ? 'open' : ''),
+        pick: () => this.setState({ lane: open ? null : i, card: null }),
+      };
+    });
+    const lane = !scrolled && st.lane !== null ? lanes[st.lane] : null;
+    const popLeft = lane ? Math.min(16 + st.lane * 152, 1240 - 16 - 460) + 'px' : '16px';
+
+    const toggle = (card) => () => this.setState({ card: st.card === card ? null : card, lane: null });
+    const TABS = [
+      { key: 'you', label: 'Needs you', count: 82, dot: 'd-red' },
+      { key: 'wait', label: 'Waiting on others', count: 9, dot: 'd-amber' },
+      { key: 'ready', label: 'Ready to merge', count: 8, dot: 'd-green' },
+      { key: 'stale', label: 'Stale', count: 3, dot: 'd-gray' },
+      { key: 'all', label: 'Everything', count: 102, dot: '' },
+    ];
+    const tabs = TABS.map((t) => ({
+      ...t, on: st.tab === t.key, cls: st.tab === t.key ? 'on' : '',
+      pick: () => this.setState({ tab: t.key }),
+    }));
+
+    const row = (b, scope, subj, ab, repo, why, okW, failW, checks, shared, action, acls) => ({
+      b, mark: { you: 'g-you', wait: 'g-wait', ready: 'g-ready', stale: 'g-stale' }[b],
+      scope, subj, ab, repo, why, okW, failW, checks,
+      ccls: failW === 'w0' ? 't-muted' : 't-bad', shared, action, acls,
+    });
+    const ROWS = [
+      row('you', 'fix(cart):', 'keep the basket when the session renews', 'AB#4244', 'storefront #889', 'review requested 3 h ago', 'w60', 'w0', '12 passing', '', 'Review', 'n-you'),
+      row('you', 'feat(checkout):', 'split a payment across two cards', 'AB#4127', 'storefront #812', 'yours, 4 checks failing', 'w80', 'w20', '4 failing', 'shared ×2', 'Fix checks', 'n-you'),
+      row('you', 'perf(api):', 'page the order history query', 'AB#4251', 'storefront #893', 'review requested 5 h ago', 'w90', 'w10', '1 failing', '', 'Review', 'n-you'),
+      row('you', 'chore(catalog):', 'migrate to the new image pipeline', 'AB#4190', 'storefront #840', 'yours, conflicts with main', 'w90', 'w10', '1 failing', '', 'Resolve conflicts', 'n-you'),
+      row('you', 'fix(admin):', 'name what a switch covers', 'AB#4209', 'storefront #874', '2 new comments on yours', 'w100', 'w0', '114 passing', '', 'Reply to comments', 'n-you'),
+      row('you', '', 'Importer: read an empty optional date as no value', 'AB#4231', 'importer #131', 'review requested yesterday', 'w100', 'w0', '9 passing', '', 'Review', 'n-you'),
+      row('ready', 'feat(search):', 'tolerate typos in product search', 'AB#4240', 'storefront #884', 'approved, checks green', 'w100', 'w0', '31 passing', '', 'Merge', 'n-go'),
+      row('you', 'ci(e2e):', 'bound retries for the bulk import test', '', 'storefront #880', 'yours, 2 checks failing', 'w70', 'w30', '2 failing', 'shared', 'Fix checks', 'n-you'),
+      row('you', 'feat(quotes):', 'recover missing prices from the supplier feed', 'AB#4203', 'storefront #866', 'review requested 2 d ago', 'w80', 'w20', '3 failing', 'shared ×2', 'Review', 'n-you'),
+      row('wait', 'docs(database):', 'date the retired order archive table', 'AB#4215', 'storefront #871', 'waiting on @platform-team', 'w40', 'w0', '4 passing', '', 'Review · @platform-team', ''),
+      row('you', 'docs(api):', 'describe rate limits per plan', 'AB#4262', 'docs #58', 'review requested 6 h ago', 'w100', 'w0', '4 passing', '', 'Review', 'n-you'),
+      row('ready', 'chore(deps):', 'bump vitest to 4.1', '', 'storefront #901', 'dependency update, green', 'w100', 'w0', '31 passing', '', 'Approve', 'n-go'),
+      row('you', 'refactor(search):', 'one tokenizer for facets and queries', 'AB#4258', 'storefront #897', 'review requested 1 h ago', 'w100', 'w0', '22 passing', '', 'Review', 'n-you'),
+      row('wait', 'fix(pricing):', 'round VAT per line', 'AB#4268', 'storefront #886', 'waiting on Sam’s review', 'w100', 'w0', '31 passing', '', 'Nudge Sam', ''),
+      row('you', 'feat(accounts):', 'export my orders as CSV', 'AB#4283', 'storefront #903', 'review requested 40 min ago', 'w60', 'w0', '18 passing', '', 'Review', 'n-you'),
+      row('you', 'test(cart):', 'cover the renewed-session basket', '', 'storefront #904', 'review requested 2 h ago', 'w100', 'w0', '12 passing', '', 'Review', 'n-you'),
+      row('ready', 'fix(emails):', 'escape names in the order confirmation', 'AB#4292', 'storefront #898', 'approved, checks green', 'w100', 'w0', '31 passing', '', 'Merge', 'n-go'),
+      row('wait', 'feat(catalog):', 'archive discontinued products', 'AB#4271', 'storefront #899', 'waiting on @web-team', 'w70', 'w0', '20 passing', '', 'Review · @web-team', ''),
+      row('stale', 'spike:', 'server-side cart rendering', '', 'storefront #702', 'no activity for 19 days', 'w100', 'w0', '12 passing', '', 'Close?', ''),
+      row('you', 'chore(ci):', 'cache browser binaries between jobs', '', 'storefront #905', 'review requested 1 h ago', 'w100', 'w0', '8 passing', '', 'Review', 'n-you'),
+      row('you', 'fix(search):', 'keep the query when the filter resets', 'AB#4277', 'storefront #906', 'review requested 3 h ago', 'w90', 'w10', '1 failing', '', 'Review', 'n-you'),
+      row('stale', 'feat(admin):', 'bulk edit product tags', '', 'storefront #688', 'no activity for 24 days', 'w100', 'w0', '12 passing', '', 'Close?', ''),
+    ];
+    const filtered = st.tab === 'all' ? ROWS : ROWS.filter((r) => r.b === st.tab);
+    const rows = scrolled && st.tab === 'all' ? filtered.slice(4) : scrolled && st.tab === 'you' ? filtered.slice(3) : filtered;
+
+    return {
+      lanes, lane, popLeft,
+      showBand: !scrolled,
+      tabsCls: scrolled ? 'stuck' : '',
+      tabs, rows,
+      diskOpen: st.card === 'disk', ciOpen: st.card === 'ci', tasksOpen: st.card === 'tasks',
+      diskOn: st.card === 'disk' ? 'on' : '', ciOn: st.card === 'ci' ? 'on' : '', tasksOn: st.card === 'tasks' ? 'on' : '',
+      toggleDisk: toggle('disk'), toggleCi: toggle('ci'), toggleTasks: toggle('tasks'),
+      closeAll: () => this.setState({ lane: null, card: null }),
+    };
+  }
+}
+</script>
+</body>
+</html>

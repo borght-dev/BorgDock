@@ -132,7 +132,7 @@ live in the app (`src/BorgDock.Tauri/scripts/`) because they use its Playwright 
 
 ```json
 {
-  "slug": "focus-board",
+  "slug": "focus-list",
   "storyId": "main-window-mainwindow--rail-focus",
   "viewport": { "width": 1280, "height": 800 },
   "theme": "both",

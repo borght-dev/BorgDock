@@ -1,12 +1,11 @@
 import { expect, type Page, test } from '@playwright/test';
-import { getInvokeLog } from './helpers/mock-tauri';
 import { bootApp, seedMainWindow } from './helpers/test-utils';
 
 /**
- * Focus (docs/plans/ui-overhaul-workbench.md, phase 5): the count strip filters the list, List / Board is
- * saved to `ui.focusLayout`, the Board puts every PR in its computed column,
- * Merge on a ready card runs to "Merged" and bumps the "Merged today" tally,
- * and Review opens Quick Review.
+ * Focus (design/focus-overview/mockups.html): the tabs filter the list, the
+ * page scrolls as one with the toolbar and tabs held in place, Merge on a
+ * ready row runs to "Merged" and bumps the "Merged today" tally, and Review
+ * opens Quick Review.
  *
  * The seeded user is `test-user` (the happy-path `check_github_auth`).
  */
@@ -63,8 +62,8 @@ function makePr(spec: Spec): unknown {
   };
 }
 
-/** Where each PR belongs on the Board. */
-const COLUMNS = {
+/** Each PR's tab. */
+const BUCKETS = {
   you: [1, 2, 3],
   wait: [6, 7],
   ready: [4, 5],
@@ -130,91 +129,80 @@ async function bootFocus(page: Page) {
   return merges;
 }
 
-async function showBoard(page: Page) {
-  await page
-    .getByRole('group', { name: 'Focus layout' })
-    .getByRole('button', { name: 'Board' })
-    .click();
-  await expect(page.locator('[data-focus-board]')).toBeVisible();
-}
-
-function columnNumbers(page: Page, col: string) {
+function rowNumbers(page: Page) {
   return page
-    .locator(`[data-col="${col}"] .bd-fb-card`)
-    .evaluateAll((cards) => cards.map((c) => Number((c as HTMLElement).dataset.prNumber)));
+    .locator('.bd-focus-list .bd-wb-row')
+    .evaluateAll((rows) => rows.map((r) => Number((r as HTMLElement).dataset.prNumber)));
 }
 
-test('the count strip filters Focus, and the Board puts each PR in its column', async ({
-  page,
-}) => {
+test('the tabs filter Focus, and Everything resets it', async ({ page }) => {
   await bootFocus(page);
   const rows = page.locator('.bd-focus-list .bd-wb-row');
   await expect(rows).toHaveCount(PRS.length);
 
-  const strip = page.getByRole('group', { name: 'Filter Focus' });
-  await strip.getByRole('button', { name: /^Needs you/ }).click();
-  await expect(rows).toHaveCount(COLUMNS.you.length);
-  await strip.getByRole('button', { name: /^Ready to merge/ }).click();
-  await expect(rows).toHaveCount(COLUMNS.ready.length);
-  const readyRows = await rows.evaluateAll((els) =>
-    els.map((el) => Number((el as HTMLElement).dataset.prNumber)),
-  );
-  expect(readyRows.sort()).toEqual(COLUMNS.ready);
-  await expect(strip.getByRole('button', { name: /^Ready to merge/ })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await page.screenshot({ path: test.info().outputPath('focus-list-ready.png') });
-  await strip.getByRole('button', { name: /^Everything/ }).click();
-  await expect(rows).toHaveCount(PRS.length);
-
-  await showBoard(page);
-  for (const [col, numbers] of Object.entries(COLUMNS)) {
-    expect((await columnNumbers(page, col)).sort((a, b) => a - b)).toEqual(numbers);
+  const tabs = page.getByRole('tablist', { name: 'Filter Focus' });
+  for (const [bucket, label] of [
+    ['you', /^Needs you/],
+    ['wait', /^Waiting on others/],
+    ['ready', /^Ready to merge/],
+    ['stale', /^Stale/],
+  ] as const) {
+    await tabs.getByRole('tab', { name: label }).click();
+    // The rows FLIP to the new tab: wait for the numbers, not just the count.
+    await expect
+      .poll(async () => (await rowNumbers(page)).sort((a, b) => a - b))
+      .toEqual(BUCKETS[bucket]);
+    await expect(tabs.getByRole('tab', { name: label })).toHaveAttribute('aria-selected', 'true');
   }
-  await expect(page.locator('[data-col="stale"] .bd-fb-card--compact')).toHaveCount(2);
-  await page.screenshot({ path: test.info().outputPath('focus-board.png') });
-
-  // The layout is saved with the settings.
-  await expect
-    .poll(async () =>
-      (await getInvokeLog(page)).some(
-        (e) =>
-          e.cmd === 'save_settings' &&
-          (e.args as { settings?: { ui?: { focusLayout?: string } } }).settings?.ui
-            ?.focusLayout === 'board',
-      ),
-    )
-    .toBe(true);
+  await page.screenshot({ path: test.info().outputPath('focus-list-stale.png') });
+  await tabs.getByRole('tab', { name: /^Everything/ }).click();
+  await expect(rows).toHaveCount(PRS.length);
+  // The Board and its switch are gone.
+  await expect(page.getByRole('group', { name: 'Focus layout' })).toHaveCount(0);
 });
 
-test('Merge on a ready card completes and the Merged today tally increments', async ({
+test('the page scrolls as one: the toolbar and the tabs stay in view', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 420 });
+  await bootFocus(page);
+  const section = page.locator('.bd-focus-wb');
+  await section.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
+  await expect.poll(() => section.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  const top = await section.evaluate((el) => el.getBoundingClientRect().top);
+  const bar = await page.locator('.bd-focus-bar').boundingBox();
+  const tabs = await page.locator('.bd-focus-tabs').boundingBox();
+  expect(Math.round(bar!.y)).toBe(Math.round(top));
+  expect(Math.round(tabs!.y)).toBe(Math.round(bar!.y + bar!.height));
+  // The last row is reachable.
+  await expect(page.locator('.bd-focus-list .bd-wb-row').last()).toBeInViewport();
+  await page.screenshot({ path: test.info().outputPath('focus-scrolled.png') });
+});
+
+test('Merge on a ready row completes and the Merged today tally increments', async ({
   page,
 }) => {
   const merges = await bootFocus(page);
-  await showBoard(page);
   const tally = page.locator('[data-merged-today]');
   await expect(tally).toHaveAttribute('data-merged-today', '0');
 
-  const card = page.locator('.bd-fb-card[data-pr-number="4"]');
-  await card.getByRole('button', { name: 'Merge #4' }).click();
-  await expect(card.getByRole('button', { name: 'Merge #4' })).toHaveText('Merged');
-  await page.screenshot({ path: test.info().outputPath('focus-board-merged.png') });
-
-  await expect(card).toHaveCount(0);
+  const row = page.locator('.bd-wb-rowwrap', {
+    has: page.locator('.bd-wb-row[data-pr-number="4"]'),
+  });
+  // The row's action shows on hover.
+  await row.hover();
+  await row.locator('[data-row-action="merge"]').click();
   await expect(tally).toHaveAttribute('data-merged-today', '1');
   await expect(page.locator('.bd-focus-done__count')).toHaveText('1');
-  expect(await columnNumbers(page, 'ready')).toEqual([5]);
+  await expect(page.locator('.bd-wb-row[data-pr-number="4"]')).toHaveCount(0);
   expect(merges).toEqual(['PUT']);
 });
 
-test('Review on a card opens Quick Review for that PR', async ({ page }) => {
+test('Review on a row opens Quick Review for that PR', async ({ page }) => {
   await bootFocus(page);
-  await showBoard(page);
-  await page
-    .locator('.bd-fb-card[data-pr-number="2"]')
-    .getByRole('button', { name: 'Review #2' })
-    .click();
+  const row = page.locator('.bd-wb-rowwrap', {
+    has: page.locator('.bd-wb-row[data-pr-number="2"]'),
+  });
+  await row.hover();
+  await row.getByRole('button', { name: 'Review #2' }).click();
   const dialog = page.getByRole('dialog', { name: 'Quick Review' });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('article', { name: 'Pull request #2' })).toBeVisible();

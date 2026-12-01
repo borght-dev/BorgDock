@@ -4,6 +4,7 @@ import {
   type BriefFilter,
   briefing,
   groupByTarget,
+  laneHeadline,
   laneSummary,
   laneTone,
   matchesBrief,
@@ -83,6 +84,34 @@ describe('laneSummary', () => {
 
   it('is empty when nothing asks', () => {
     expect(laneSummary([overview(1, 'New', ['Not started', 'mute'])])).toBe('');
+  });
+});
+
+describe('laneHeadline', () => {
+  it('counts the most urgent tone in the lane', () => {
+    expect(
+      laneHeadline([
+        overview(1, 'Code Review', ['Ready for QA', 'ok']),
+        overview(2, 'Code Review', ['CI red', 'bad']),
+        overview(3, 'Code Review', ['Waiting on you', 'bad']),
+      ]),
+    ).toEqual({ text: '2 need you', tone: 'bad' });
+    expect(laneHeadline([overview(1, 'Code Review', ['Ready for QA', 'ok'])])).toEqual({
+      text: '1 can move',
+      tone: 'ok',
+    });
+    expect(laneHeadline([overview(1, 'In Progress', ['Agent on it', 'run'])])).toEqual({
+      text: '1 agent working',
+      tone: 'run',
+    });
+  });
+
+  it('says when nothing in the lane asks anything, or the lane is empty', () => {
+    expect(laneHeadline([overview(1, 'To Do', ['Not started', 'mute'])])).toEqual({
+      text: 'Nothing for you',
+      tone: null,
+    });
+    expect(laneHeadline([])).toEqual({ text: 'Empty', tone: null });
   });
 });
 

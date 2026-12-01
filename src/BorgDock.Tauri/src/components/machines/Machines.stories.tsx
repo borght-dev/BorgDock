@@ -30,7 +30,7 @@ import {
   machineWorktrees,
   mergedMachinePrs,
 } from './__fixtures__/machines-data';
-import { DiskFocusCard } from './DiskFocusCard';
+import { DiskSignal } from './DiskSignal';
 import { RailMachines } from './RailMachines';
 
 interface SceneProps {
@@ -161,31 +161,40 @@ function FocusHarness(scene: SceneProps) {
   return (
     <Window>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="bd-wb-head">
-          <h1 className="bd-wb-head__title">Focus</h1>
+        <header className="bd-focus-bar">
+          <div className="bd-focus-signals">
+            <DiskSignal />
+          </div>
         </header>
-        <DiskFocusCard />
       </div>
     </Window>
   );
 }
 
-/** Artboard B3: the Mac mini almost full, at the top of Focus. */
-export const FocusCard: StoryObj<typeof FocusHarness> = {
+const openSignal: StoryObj<typeof FocusHarness>['play'] = async ({ canvasElement }) => {
+  const pill = canvasElement.querySelector<HTMLButtonElement>('.bd-signal');
+  if (pill) await userEvent.click(pill);
+};
+
+/** Artboard B3, as Focus's pill: the Mac mini almost full. */
+export const FocusSignal: StoryObj<typeof FocusHarness> = {
   render: (args) => <FocusHarness {...args} />,
   args: { scene: 'critical' },
+  play: openSignal,
 };
 
 /** This machine low: Prune is offered beside the cleanup. */
-export const FocusCardThisMachine: StoryObj<typeof FocusHarness> = {
+export const FocusSignalThisMachine: StoryObj<typeof FocusHarness> = {
   render: (args) => <FocusHarness {...args} />,
   args: { scene: 'laptop-low' },
+  play: openSignal,
 };
 
-/** Two hosts at once, the critical one first. */
-export const FocusCardTwoHosts: StoryObj<typeof FocusHarness> = {
+/** Two hosts at once in one pill, the critical one first. */
+export const FocusSignalTwoHosts: StoryObj<typeof FocusHarness> = {
   render: (args) => <FocusHarness {...args} />,
   args: { scene: 'both-low' },
+  play: openSignal,
 };
 
 const LAUNCH_ITEM = 60201;

@@ -8,6 +8,8 @@ import {
   approveBlockOf,
   dependencyUpdateOf,
 } from '@/services/dependency-updates';
+import { focusKey } from '@/services/focus-bucket';
+import { bringBack, isSnoozedNow, snoozeUntilTomorrow } from '@/services/focus-later';
 import { sendOsNotification } from '@/services/notification';
 import {
   checkoutPrBranch,
@@ -16,12 +18,14 @@ import {
   rerunChecks,
   reviewPr,
 } from '@/services/pr-actions';
+import { isNeedsYou } from '@/services/pr-grouping';
 import { findRepoConfig } from '@/services/repo-lookup';
 import { requestT3Thread } from '@/services/t3-thread';
 import { openPrDetail } from '@/services/windows';
 import { useDependencyUpdatesStore } from '@/stores/dependency-updates-store';
 import { usePrStore } from '@/stores/pr-store';
 import { useSettingsStore } from '@/stores/settings-store';
+import { useUiStore } from '@/stores/ui-store';
 import type { PullRequestWithChecks } from '@/types';
 import { copyToClipboard } from '@/utils/clipboard';
 import { parseError } from '@/utils/parse-error';
@@ -120,6 +124,11 @@ export function PrContextMenu({ pr, position, onClose, onConfirmAction }: PrCont
 
   const { pullRequest, failedCheckNames, overallStatus } = pr;
   const username = usePrStore((s) => s.username);
+  const teams = usePrStore((s) => s.teams);
+  // Later lives on Focus: a PR that needs you waits until tomorrow.
+  const onFocus = useUiStore((s) => s.activeSection === 'focus');
+  const snoozed = useUiStore((s) => (s.focusSnoozes[focusKey(pr)] ?? 0) > Date.now());
+  const canSnooze = onFocus && pullRequest.state === 'open' && isNeedsYou(pr, username, teams);
   const isMine = pullRequest.authorLogin.toLowerCase() === username.toLowerCase();
   const owner = pullRequest.repoOwner;
   const repo = pullRequest.repoName;
@@ -168,6 +177,11 @@ export function PrContextMenu({ pr, position, onClose, onConfirmAction }: PrCont
 
   const handleWalkThrough = handleAction(async () => {
     reviewPr(pr);
+  });
+
+  const handleLater = handleAction(async () => {
+    if (isSnoozedNow(pr)) bringBack(pr);
+    else snoozeUntilTomorrow(pr);
   });
 
   const handleOpenInGitHub = handleAction(async () => {
@@ -309,6 +323,12 @@ export function PrContextMenu({ pr, position, onClose, onConfirmAction }: PrCont
           label={`Review ${pullRequest.authorLogin}'s PRs, oldest first`}
           onClick={handleAuthorRun}
           disabled={pullRequest.isDraft}
+        />
+      )}
+      {canSnooze && (
+        <MenuItem
+          label={snoozed ? 'Bring back to Needs you' : 'Later (snooze until tomorrow)'}
+          onClick={handleLater}
         />
       )}
       <Separator />

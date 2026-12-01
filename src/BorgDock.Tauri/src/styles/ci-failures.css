@@ -404,51 +404,28 @@
     color: var(--color-status-red);
   }
 
-  /* ── Focus card ────────────────────────────────────────── */
-  .bd-ci-fcard {
+  /* ── Focus's pill for shared failures (`CiFailuresSignal`) ── */
+  .bd-ci-signal {
     display: flex;
-    flex-shrink: 0;
     flex-direction: column;
     gap: 4px;
-    padding: 8px 16px 10px;
-    border-bottom: 1px solid var(--color-subtle-border);
-    font-size: 12px;
-  }
-  .bd-ci-fcard__summary {
-    font-weight: 600;
-    color: var(--color-warning-badge-fg);
-  }
-  .bd-ci-fcard__items {
-    display: flex;
-    flex-direction: column;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .bd-ci-fcard__item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
     min-width: 0;
-    padding: 4px 8px;
-    border-radius: var(--radius-sm);
   }
-  .bd-ci-fcard__item:hover {
-    background: var(--color-surface-hover);
+  .bd-ci-signal + .bd-ci-signal {
+    padding-top: 10px;
+    border-top: 1px solid var(--color-subtle-border);
   }
-  .bd-ci-fcard__why {
-    flex: none;
-    font-weight: 600;
-    color: var(--color-text-secondary);
-  }
-  .bd-ci-fcard__title {
-    flex: 1;
-    min-width: 0;
+  .bd-ci-signal__title {
     overflow: hidden;
+    font-weight: 500;
     color: var(--color-text-primary);
-    text-align: left;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .bd-ci-signal__why {
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--color-text-secondary);
   }
 
   /* ── PR list: filter chip and row marker ───────────────── */

@@ -305,19 +305,16 @@
   },
   {
     "slug": "focus-merge",
-    "storyId": {
-      "light": "focus-focusboard--board-light",
-      "dark": "focus-focusboard--board"
-    },
+    "storyId": "main-window-mainwindow--rail-focus",
     "viewport": {
       "width": 1000,
       "height": 640
     },
     "theme": "both",
     "delay": 2500,
-    "alt": "Merging from the Focus board: the card shows Merged, fades out and the Merged today count goes up",
+    "alt": "Merging from Focus: the row shows Merged, leaves the list and the Merged today count goes up",
     "page": "Focus",
-    "fallback": "focus-board",
+    "fallback": "focus-list",
     "steps": [
       {
         "do": "wait",
@@ -325,12 +322,12 @@
       },
       {
         "do": "hover",
-        "selector": "[data-card-action=\"merge\"]",
+        "selector": ".bd-wb-rowwrap:has(.bd-wb-row[data-pr-number=\"482\"])",
         "ms": 500
       },
       {
         "do": "click",
-        "selector": "[data-card-action=\"merge\"]",
+        "selector": ".bd-wb-rowwrap:has(.bd-wb-row[data-pr-number=\"482\"]) [data-row-action=\"merge\"]",
         "ms": 3200
       }
     ]
