@@ -1,0 +1,466 @@
+/*
+ * The walk's Checks tab (QuickReviewChecks): every check by workflow, each
+ * job a bar on one clock from the first job to now. The panel's width
+ * decides how wide the clock is (container queries), so widening the panel
+ * widens the bars. Design: the "Quick Review: Checks and Comments" canvas.
+ */
+.qr-ci {
+  --qr-ci-track: 48px;
+  --qr-ci-dur: 48px;
+  --qr-ci-grid: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+  container-type: inline-size;
+  display: grid;
+  gap: 14px;
+}
+@container (min-width: 420px) {
+  .qr-ci-runs {
+    --qr-ci-track: 120px;
+    --qr-ci-dur: 54px;
+  }
+}
+@container (min-width: 520px) {
+  .qr-ci-runs {
+    --qr-ci-track: 176px;
+  }
+}
+
+.qr-ci-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.qr-ci-head h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+/* Rerun, Fix and GitHub stay together; in a narrow panel they wrap as one. */
+.qr-ci-head__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.qr-ci-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 3px 0 0 22px;
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+}
+.qr-ci-meta code {
+  font-family: var(--font-code);
+  font-size: 11.5px;
+  color: var(--color-text-secondary);
+}
+.qr-ci-bar {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 3px;
+}
+.qr-ci-bar > i {
+  display: block;
+}
+.qr-ci-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 8px 0 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+}
+.qr-ci-legend > span::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+.qr-ci-legend [data-seg="failed"] {
+  font-weight: 600;
+  color: var(--color-error-badge-fg);
+}
+.qr-ci-legend [data-seg="running"] {
+  color: var(--color-warning-badge-fg);
+}
+.qr-ci-bar [data-seg="failed"],
+.qr-ci-legend [data-seg="failed"]::before {
+  background: var(--color-status-red);
+}
+.qr-ci-bar [data-seg="running"],
+.qr-ci-legend [data-seg="running"]::before {
+  background: var(--color-status-yellow);
+}
+.qr-ci-bar [data-seg="passed"],
+.qr-ci-legend [data-seg="passed"]::before {
+  background: var(--color-status-green);
+}
+.qr-ci-bar [data-seg="skipped"],
+.qr-ci-legend [data-seg="skipped"]::before {
+  background: var(--color-subtle-border);
+}
+
+/* What the merge waits for. */
+.qr-ci-gate {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--color-warning-badge-border);
+  border-radius: 8px;
+  background: var(--color-warning-badge-bg);
+  font-size: 12.5px;
+  color: var(--color-text-primary);
+}
+.qr-ci-gate > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--color-warning-badge-fg);
+}
+.qr-ci-gate b {
+  font-weight: 600;
+}
+.qr-ci-gate p {
+  margin: 2px 0 0;
+  color: var(--color-text-secondary);
+}
+.qr-ci-gate[data-ok] {
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+}
+.qr-ci-gate[data-ok] > svg {
+  margin: 0;
+  color: var(--color-status-green);
+}
+
+/* The workflows on one clock. */
+.qr-ci-runs {
+  overflow: hidden;
+  border: 1px solid var(--color-separator);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+.qr-ci-workflows,
+.qr-ci-jobs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.qr-ci-row {
+  display: grid;
+  grid-template-columns: 14px 16px minmax(0, 1fr) var(--qr-ci-track) var(--qr-ci-dur);
+  align-items: center;
+  column-gap: 6px;
+  padding: 0 8px;
+}
+.qr-ci-axis {
+  height: 30px;
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+}
+.qr-ci-axis__label {
+  grid-column: 1 / 4;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.qr-ci-scale {
+  position: relative;
+  height: 100%;
+}
+.qr-ci-scale > span {
+  position: absolute;
+  top: 50%;
+  display: none;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+.qr-ci-scale > [data-end] {
+  display: block;
+  right: 0;
+  transform: translate(0, -50%);
+}
+.qr-ci-scale > [data-end="now"] {
+  font-weight: 600;
+  color: var(--color-accent);
+}
+/* Tick labels only once the clock is wide enough to hold them. */
+@container (min-width: 420px) {
+  .qr-ci-scale > span {
+    display: block;
+  }
+}
+.qr-ci-wf {
+  width: 100%;
+  height: 36px;
+  border: 0;
+  border-top: 1px solid var(--color-separator);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.qr-ci-wf:hover:not([data-static]) {
+  background: var(--color-surface-hover);
+}
+.qr-ci-wf[data-static] {
+  cursor: default;
+}
+.qr-ci-wf:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+.qr-ci-chev {
+  color: var(--color-text-tertiary);
+  transition: transform var(--motion-fast) var(--ease-std);
+}
+.qr-ci-wf[aria-expanded="true"] .qr-ci-chev {
+  transform: rotate(90deg);
+}
+.qr-ci-name {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+/* The name keeps its width; the workflow's counts give way first. */
+.qr-ci-name > :first-child {
+  flex: 0 1 auto;
+  min-width: 3em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qr-ci-name b {
+  font-weight: 600;
+}
+.qr-ci-name > span:not(:first-child) {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11.5px;
+  color: var(--color-text-tertiary);
+}
+.qr-ci-req {
+  flex: none;
+  align-self: center;
+  padding: 0 5px;
+  border: 1px solid var(--color-strong-border);
+  border-radius: 4px;
+  font-size: 10px;
+  line-height: 15px;
+  color: var(--color-text-secondary);
+}
+.qr-ci-job > .qr-ci-row {
+  min-height: 30px;
+}
+.qr-ci-dur {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary);
+  text-align: right;
+  white-space: nowrap;
+}
+.qr-ci-dur[data-live] {
+  color: var(--color-warning-badge-fg);
+}
+.qr-ci-state[data-state="passed"] {
+  color: var(--color-status-green);
+}
+.qr-ci-state[data-state="failed"] {
+  color: var(--color-status-red);
+}
+.qr-ci-state[data-state="queued"] {
+  color: var(--color-status-yellow);
+}
+.qr-ci-state[data-state="skipped"] {
+  color: var(--color-text-tertiary);
+}
+.qr-ci-spin {
+  width: 12px;
+  height: 12px;
+  margin: 1px;
+  border: 2px solid color-mix(in srgb, var(--color-status-yellow) 30%, transparent);
+  border-top-color: var(--color-status-yellow);
+  border-radius: 50%;
+  animation: bd-checks-spin 0.9s linear infinite;
+}
+
+/* A job's bar: an outline while it waits for a runner, stripes while it runs. */
+.qr-ci-track {
+  position: relative;
+  height: 18px;
+  background-image: linear-gradient(to right, var(--qr-ci-grid) 1px, transparent 1px);
+  background-size: var(--qr-ci-tick, 100%) 100%;
+}
+.qr-ci-track[data-live]::after {
+  content: "";
+  position: absolute;
+  top: -7px;
+  right: 0;
+  bottom: -7px;
+  width: 1px;
+  background: color-mix(in srgb, var(--color-accent) 45%, transparent);
+}
+.qr-ci-track > i {
+  position: absolute;
+  top: 6px;
+  height: 6px;
+  min-width: 2px;
+  border-radius: 3px;
+}
+.qr-ci-track > [data-bar="passed"] {
+  background: var(--color-status-green);
+  opacity: 0.75;
+}
+.qr-ci-track > [data-bar="failed"] {
+  background: var(--color-status-red);
+}
+.qr-ci-track > [data-bar="running"] {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--color-status-yellow) 0 4px,
+    color-mix(in srgb, var(--color-status-yellow) 40%, transparent) 4px 8px
+  );
+  background-size: 11.31px 11.31px;
+  animation: qr-ci-stripes 0.9s linear infinite;
+}
+.qr-ci-track > [data-bar="waiting"] {
+  top: 5px;
+  height: 8px;
+  border: 1px dashed var(--color-status-yellow);
+  background: none;
+}
+.qr-ci-track > [data-bar^="span-"] {
+  top: 7px;
+  height: 4px;
+  opacity: 0.5;
+}
+.qr-ci-track > [data-bar="span-failed"] {
+  background: var(--color-status-red);
+}
+.qr-ci-track > :is([data-bar="span-running"], [data-bar="span-queued"]) {
+  background: var(--color-status-yellow);
+}
+.qr-ci-track > [data-bar="span-passed"] {
+  background: var(--color-status-green);
+}
+@keyframes qr-ci-stripes {
+  to {
+    background-position: 11.31px 0;
+  }
+}
+
+/* A job's detail lines up with its name. */
+.qr-ci-detail {
+  padding: 0 8px 12px 50px;
+}
+.qr-ci-detail
+  :is(.bd-checks-card__step, .bd-checks-card__why, .bd-checks-card__more, .bd-checks-card__shared) {
+  margin-left: 0;
+}
+.qr-ci-detail .bd-checks-card__step {
+  margin-top: 0;
+  font-size: 12px;
+}
+.qr-ci-step {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.qr-ci-step b {
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+.qr-ci-steps {
+  display: flex;
+  gap: 3px;
+  max-width: 100%;
+  margin-top: 6px;
+}
+.qr-ci-steps > i {
+  flex: 1 1 0;
+  min-width: 4px;
+  max-width: 18px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-subtle-border);
+}
+.qr-ci-steps > [data-step="done"] {
+  background: var(--color-status-green);
+}
+.qr-ci-steps > [data-step="now"] {
+  background: var(--color-status-yellow);
+}
+.qr-ci-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.qr-ci-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--color-strong-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  font: inherit;
+  font-size: 12px;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+.qr-ci-skipped {
+  display: grid;
+  gap: 8px;
+  padding: 0 8px 12px 50px;
+}
+.qr-ci-skipped b {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+.qr-ci-skipped ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.qr-ci-skipped li {
+  padding: 0 7px;
+  border: 1px dashed var(--color-strong-border);
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--color-text-tertiary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qr-ci-spin,
+  .qr-ci-track > [data-bar="running"] {
+    animation: none;
+  }
+  .qr-ci-chev {
+    transition: none;
+  }
+}

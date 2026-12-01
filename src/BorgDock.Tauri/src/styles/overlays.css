@@ -64,6 +64,10 @@
     font-size: 11px;
     color: var(--color-text-muted);
   }
+  .bd-menu__check {
+    flex: none;
+    color: var(--color-accent);
+  }
 
   .bd-modal.bd-sheet--wide {
     max-width: 720px;

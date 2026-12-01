@@ -11,7 +11,7 @@ import { useQuickReviewStore } from '@/stores/quick-review-store';
 import { useReviewGuideStore } from '@/stores/review-guide-store';
 import { resetRiskAssessments } from '@/stores/risk-assessment-store';
 import { useSettingsStore } from '@/stores/settings-store';
-import type { PullRequestFileChange, RepoSettings } from '@/types';
+import type { CheckRun, PullRequestFileChange, RepoSettings } from '@/types';
 import type { ClaudeReviewComment } from '@/types/claude-review';
 import prBoardImage from '../../../../../site/public/screens/pr-board-dark@2x.png?inline';
 import prTableImage from '../../../../../site/public/screens/pr-table-dark@2x.png?inline';
@@ -484,7 +484,7 @@ export const ScreenshotComments: Story = {
   play: async ({ canvasElement }) => {
     const canvas = await openFiles(canvasElement);
     await userEvent.click(await canvas.findByRole('tab', { name: /Comments/ }));
-    await userEvent.click(await canvas.findByRole('button', { name: /PR author/ }));
+    await userEvent.click(await canvas.findByRole('button', { name: /^Humans/ }));
     await waitFor(() => expect(canvas.getByAltText('Browser verification')).toBeVisible());
   },
 };
@@ -1680,5 +1680,271 @@ export const ChecksOnHoverCard: Story = {
   beforeEach: startRedChecks,
   play: async ({ canvasElement }) => {
     await hoverCiChip(canvasElement);
+  },
+};
+
+/** The red PR's checks as the commit reports them, timed from now: two failed, one running, one queued. */
+function redCheckRuns(): CheckRun[] {
+  const now = Date.now();
+  const at = (minutesAgo: number) => new Date(now - minutesAgo * 60_000).toISOString();
+  const url = (id: number) => `https://github.com/acme/shop/actions/runs/9100/job/${id}`;
+  const done = (
+    id: number,
+    name: string,
+    workflowName: string,
+    from: number,
+    to: number,
+    conclusion = 'success',
+  ): CheckRun => ({
+    id,
+    name,
+    workflowName,
+    status: 'completed',
+    conclusion,
+    startedAt: at(from),
+    completedAt: at(to),
+    htmlUrl: url(id),
+    checkSuiteId: 1,
+  });
+  return [
+    done(501, 'test (ubuntu-latest, node 22)', 'CI', 17.5, 4.1, 'failure'),
+    done(502, 'build-api', 'Backend', 17.6, 15.5, 'failure'),
+    done(600, 'lint', 'CI', 17.6, 16.4),
+    done(601, 'typecheck', 'CI', 17.6, 15.9),
+    done(602, 'test (windows)', 'CI', 17.5, 6.2),
+    done(603, 'build-web', 'CI', 17.6, 14.8),
+    done(604, 'storybook', 'CI', 17.6, 13.9),
+    done(605, 'unit (api)', 'Backend', 15.4, 11.8),
+    done(606, 'unit (mobile)', 'CI', 17.6, 12.7),
+    done(607, 'contract tests', 'Backend', 15.4, 12.9),
+    done(608, 'migrations', 'Backend', 15.4, 14.6),
+    done(609, 'bundle size', 'CI', 14.7, 13.8),
+    done(610, 'a11y', 'CI', 13.8, 11.2),
+    done(611, 'docs', 'Docs', 17.4, 16.8),
+    done(612, 'i18n', 'CI', 17.6, 17.1),
+    done(613, 'sql lint', 'Backend', 17.6, 16.9),
+    {
+      id: 801,
+      name: 'e2e (chromium)',
+      workflowName: 'E2E',
+      status: 'in_progress',
+      startedAt: at(7),
+      htmlUrl: url(801),
+      checkSuiteId: 2,
+    },
+    {
+      id: 802,
+      name: 'e2e (webkit)',
+      workflowName: 'E2E',
+      status: 'queued',
+      startedAt: at(1.2),
+      htmlUrl: url(802),
+      checkSuiteId: 2,
+    },
+    done(701, 'deploy-preview', 'Deploy preview', 17.6, 17.6, 'skipped'),
+    done(702, 'visual-regression', 'CI', 17.6, 17.6, 'skipped'),
+    done(703, 'release', 'Release', 17.6, 17.6, 'skipped'),
+  ];
+}
+
+/** The jobs read for the running E2E run: the chromium job's steps, after a long wait for a runner. */
+function redRunJobs() {
+  const now = Date.now();
+  const at = (minutesAgo: number) => new Date(now - minutesAgo * 60_000).toISOString();
+  const names = [
+    'Set up job',
+    'Check out',
+    'Install',
+    'Build app',
+    'Seed database',
+    'Run Playwright',
+    'Upload report',
+    'Post report',
+    'Complete job',
+  ];
+  return {
+    jobs: [
+      {
+        id: 801,
+        run_id: 9100,
+        head_sha: 'a41f9c2d77e0',
+        name: 'e2e (chromium)',
+        status: 'in_progress',
+        conclusion: null,
+        created_at: at(15.6),
+        started_at: at(7),
+        steps: names.map((name, i) => ({
+          name,
+          number: i + 1,
+          status: i < 5 ? 'completed' : i === 5 ? 'in_progress' : 'queued',
+          conclusion: i < 5 ? 'success' : null,
+        })),
+      },
+    ],
+  };
+}
+
+const checksTabDecorator: Decorator = (Story) => {
+  const control = getControl();
+  control.githubResponses.getCheckRunsForRef = redCheckRuns();
+  control.githubResponses.getRepositoryObject = (path) =>
+    path.includes('actions/runs/9100/jobs') ? redRunJobs() : Promise.reject(new Error(path));
+  control.githubResponses.getReviewReadiness = {
+    checks: [
+      { name: 'build-api', state: 'failure' },
+      { name: 'lint', state: 'success' },
+      { name: 'CI gate', state: 'missing' },
+    ],
+    complete: true,
+    warnings: [],
+  };
+  return <Story />;
+};
+
+async function openChecksTab(canvasElement: HTMLElement) {
+  await continueReviewing(canvasElement);
+  const canvas = within(canvasElement);
+  const chip = await canvas.findByRole('button', { name: 'CI 2 failing' });
+  await userEvent.click(chip);
+  // Leave the chip, or its hover card covers the panel.
+  await userEvent.unhover(chip);
+  await canvas.findByText('2 failing, 2 still running');
+  await canvas.findByText('Run Playwright');
+  return canvas;
+}
+
+/** The walk's Checks tab, panel widened: every workflow on one clock, why the red ones failed. */
+export const ChecksTabWide: Story = {
+  decorators: [checksTabDecorator, redChecksDecorator],
+  beforeEach: () => {
+    localStorage.setItem('borgdock-quick-review-side-width', '600');
+    startRedChecks();
+    return () => localStorage.removeItem('borgdock-quick-review-side-width');
+  },
+  play: async ({ canvasElement }) => {
+    await openChecksTab(canvasElement);
+  },
+};
+
+/** The same tab at the panel's default width: the clock shrinks to a column. */
+export const ChecksTabNarrow: Story = {
+  decorators: [checksTabDecorator, redChecksDecorator],
+  beforeEach: startRedChecks,
+  play: async ({ canvasElement }) => {
+    await openChecksTab(canvasElement);
+  },
+};
+
+/** Who wrote what: people, an agent posting from a normal account, review bots and a workflow. */
+function commentsByKind(): ClaudeReviewComment[] {
+  const comment = (
+    id: string,
+    author: string,
+    minutesAgo: number,
+    body: string,
+    extra: Partial<ClaudeReviewComment> = {},
+  ): ClaudeReviewComment => ({
+    id,
+    author,
+    body,
+    createdAt: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
+    htmlUrl: `${pr.pullRequest.htmlUrl}#issuecomment-${id}`,
+    severity: 'unknown',
+    ...extra,
+  });
+  return [
+    comment(
+      '1',
+      'github-actions[bot]',
+      9,
+      'E2E Test Results: 1 failed, 412 passed. Failed: **orders › saving does not approve**.',
+    ),
+    comment(
+      '2',
+      'vera_acme',
+      14,
+      'Pushed review-head: approval now runs after the save commits, as CodeRabbit pointed out.',
+    ),
+    comment(
+      '3',
+      'coderabbitai[bot]',
+      31,
+      '**Potential issue.** An approval that fails after the save leaves the order saved but unapproved, with no message to the user.',
+      { filePath: 'src/orders/SaveOrderHandler.cs', lineNumber: 44 },
+    ),
+    comment(
+      '4',
+      'mbrown',
+      52,
+      'This waits on a fixed timeout. Poll for the button instead; it is flaky on CI.',
+      { filePath: 'src/orders/OrderActions.test.tsx', lineNumber: 1 },
+    ),
+    comment(
+      '5',
+      'coderabbitai[bot]',
+      63,
+      '**Walkthrough.** Adds Save & Approve next to Save for people who may approve. 6 files changed.',
+    ),
+    comment('6', 'github-actions[bot]', 66, 'Preview deployed to pr-3668.preview.example.com.'),
+  ];
+}
+
+const commentsTabDecorator: Decorator = (Story) => {
+  const control = getControl();
+  control.githubResponses.getAllComments = commentsByKind();
+  control.githubResponses.getReviews = [
+    {
+      id: 7,
+      state: 'CHANGES_REQUESTED',
+      body: 'Should a failed approval roll the save back? The ticket reads like it should.',
+      submitted_at: new Date(Date.now() - 38 * 60_000).toISOString(),
+      user: { login: 'asmith' },
+    },
+    {
+      id: 8,
+      state: 'COMMENTED',
+      body: 'The handler is sound. Two nits: ApproveAfterSave reads like a command, and the tests repeat the request builder.',
+      submitted_at: new Date(Date.now() - 44 * 60_000).toISOString(),
+      user: { login: 'claude[bot]' },
+    },
+  ];
+  return <Story />;
+};
+
+function startCommentsTab(kinds: string[], sort = 'newest') {
+  const settings = useSettingsStore.getState().settings;
+  useSettingsStore.setState({
+    settings: { ...settings, commentAuthors: { agents: ['vera_acme'], bots: [] } },
+  });
+  localStorage.setItem('borgdock-quick-review-side-width', '560');
+  localStorage.setItem('borgdock-quick-review-comment-kinds', JSON.stringify(kinds));
+  localStorage.setItem('borgdock-quick-review-comment-sort', sort);
+  return () => {
+    useSettingsStore.setState({ settings });
+    for (const key of ['side-width', 'comment-kinds', 'comment-sort'])
+      localStorage.removeItem(`borgdock-quick-review-${key}`);
+  };
+}
+
+/** The walk's Comments tab, panel widened, on humans and agents: bots and workflows filtered out. */
+export const CommentsByKind: Story = {
+  decorators: [commentsTabDecorator],
+  beforeEach: () => startCommentsTab(['human', 'agent']),
+  play: async ({ canvasElement }) => {
+    const canvas = await openFiles(canvasElement);
+    await userEvent.click(await canvas.findByRole('tab', { name: /Comments/ }));
+    await canvas.findByText(/Pushed review-head/);
+  },
+};
+
+/** Sorted by file: the open file's comments first, then other files, then the rest. */
+export const CommentsByFile: Story = {
+  decorators: [commentsTabDecorator],
+  beforeEach: () => startCommentsTab([], 'file'),
+  play: async ({ canvasElement }) => {
+    const canvas = await openFiles(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: /SaveOrderHandler.cs/ }));
+    await userEvent.click(await canvas.findByRole('tab', { name: /Comments/ }));
+    await canvas.findByText('This file');
   },
 };

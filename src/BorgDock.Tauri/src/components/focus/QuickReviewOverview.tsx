@@ -4,7 +4,7 @@ import { PrDescription } from '@/components/shared/PrDescription';
 import type { useReviewReadiness } from '@/hooks/useReviewReadiness';
 import { reviewProgress } from '@/services/quick-review';
 import type { PullRequest, PullRequestWithChecks, WorkItem } from '@/types';
-import { QuickReviewChecks } from './QuickReviewChecks';
+import { QuickReviewChecksSummary } from './QuickReviewChecksSummary';
 import { QuickReviewFolders } from './QuickReviewFolders';
 
 function plural(n: number, one: string, many = `${one}s`) {
@@ -73,7 +73,7 @@ export function QuickReviewOverview({
             </div>
           </section>
         )}
-        <QuickReviewChecks pr={pr} readiness={readiness} />
+        <QuickReviewChecksSummary pr={pr} readiness={readiness} />
         <QuickReviewFolders
           files={files}
           failed={filesFailed}

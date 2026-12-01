@@ -39,6 +39,8 @@ pub struct AppSettings {
     #[serde(default)]
     pub ci_failures: CiFailureSettings,
     #[serde(default)]
+    pub comment_authors: CommentAuthorSettings,
+    #[serde(default)]
     pub repo_priority: std::collections::HashMap<String, String>,
     /// A folder a sync client shares between machines; the notes vault is
     /// `BorgDock Notes` inside it. Absent: this machine only.
@@ -864,6 +866,18 @@ impl Default for SqlServerConnection {
 #[serde(rename_all = "camelCase")]
 pub struct PrDetailSettings {}
 
+/// GitHub accounts whose comments Quick Review files under Agents or Bots:
+/// GitHub can't tell an agent's account from a person's.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[cfg_attr(test, derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct CommentAuthorSettings {
+    #[serde(default)]
+    pub agents: Vec<String>,
+    #[serde(default)]
+    pub bots: Vec<String>,
+}
+
 #[cfg(test)]
 mod redesign_field_tests {
     use super::*;
@@ -872,6 +886,8 @@ mod redesign_field_tests {
     fn missing_fields_get_defaults() {
         let s: AppSettings = serde_json::from_str("{}").expect("empty object should parse");
         assert_eq!(s.azure_dev_ops.link_match_by, "branch");
+        assert!(s.comment_authors.agents.is_empty());
+        assert!(s.comment_authors.bots.is_empty());
         assert!(s.azure_dev_ops.show_work_item_state_on_pr_card);
         assert!(!s.azure_dev_ops.update_pr_status_when_wi_done);
         assert_eq!(s.ui.quick_review_hotkey, "");

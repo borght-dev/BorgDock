@@ -24,6 +24,16 @@ export async function getCheckRunsForRef(
   return r ?? [];
 }
 
+/** Every check on the commit, for Quick Review's Checks tab: the same answer as `getCheckRunsForRef`. */
+export async function getCheckSummaryForRef(
+  client: unknown,
+  owner: string,
+  repo: string,
+  ref: string,
+): Promise<CheckRun[]> {
+  return getCheckRunsForRef(client, owner, repo, ref);
+}
+
 /** Job log evidence for the Checks tab's "First failure" excerpt. Stories set `githubResponses.readJobEvidence`. */
 export async function readJobEvidence(
   _client: unknown,

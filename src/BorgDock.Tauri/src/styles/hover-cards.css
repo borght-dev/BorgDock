@@ -594,6 +594,17 @@
     color: var(--color-accent);
     overflow-wrap: anywhere;
   }
+  .bd-checks-card__loc--link {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+  }
+  .bd-checks-card__loc--link:hover {
+    text-decoration: underline;
+  }
   .bd-checks-card__code {
     margin-right: 4px;
     padding: 0 4px;
