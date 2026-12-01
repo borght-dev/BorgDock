@@ -4,6 +4,35 @@ import type { Release } from '@/types/whats-new';
 
 export const RELEASES: Release[] = [
   {
+    "version": "4.20.0",
+    "date": "2026-12-01",
+    "summary": "See what reviewers said, right on the line and Comments come together as threads.",
+    "highlights": [
+      {
+        "kind": "new",
+        "title": "See what reviewers said, right on the line",
+        "description": "The comments already on a pull request now show up in Quick Review's diff, under the line they are about, in Unified and Split view. Open threads are shown in full and resolved ones fold to one line. Comments on code that has since changed wait in a strip above the file. The file list counts each file's threads, and `T` takes you to the next open thread (`Shift+T` goes back), across files. Reply, resolve or open a thread on GitHub without leaving the review.",
+        "hero": {
+          "src": "/whats-new/4.20.0/threads-in-walk.png",
+          "alt": "An open thread under its line in the Quick Review diff, with a resolved one folded below it"
+        },
+        "keyboard": "Shift+T"
+      },
+      {
+        "kind": "new",
+        "title": "Comments come together as threads",
+        "description": "The Comments tab now keeps a reply with the comment it answers, and shows which file and line a thread is on, the code itself, and whether it is open, resolved or outdated. Switch between All, On code and General, and resolved threads stay out of the way until you want them. Click a thread's place to jump to it in the diff.",
+        "hero": {
+          "src": "/whats-new/4.20.0/comments-as-threads.png",
+          "alt": "The Comments tab with an open thread, its code and the author's reply"
+        },
+        "keyboard": null
+      }
+    ],
+    "alsoFixed": [],
+    "autoOpenEligible": true
+  },
+  {
     "version": "4.19.0",
     "date": "2026-12-01",
     "summary": "See what your checks are doing, job by job, Read the comments that matter, Focus fits on one page, and more.",
