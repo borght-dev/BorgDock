@@ -1,0 +1,22 @@
+[
+  {
+    "slug": "threads-in-walk",
+    "storyId": "focus-quick-review--threads-in-walk",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "selector": ".qr-dialog",
+    "delay": 9000
+  },
+  {
+    "slug": "comments-as-threads",
+    "storyId": "focus-quick-review--comments-as-threads",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "selector": ".qr-dialog",
+    "delay": 9000
+  }
+]

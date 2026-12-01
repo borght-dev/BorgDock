@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.20.0 — 2026-12-01
+
+### New Features
+
+- **See what reviewers said, right on the line** — The comments already on a pull request now show up in Quick Review's diff, under the line they are about, in Unified and Split view. Open threads are shown in full and resolved ones fold to one line. Comments on code that has since changed wait in a strip above the file. The file list counts each file's threads, and `T` takes you to the next open thread (`Shift+T` goes back), across files. Reply, resolve or open a thread on GitHub without leaving the review. ![An open thread under its line in the Quick Review diff, with a resolved one folded below it](whats-new/4.20.0/threads-in-walk.png)
+- **Comments come together as threads** — The Comments tab now keeps a reply with the comment it answers, and shows which file and line a thread is on, the code itself, and whether it is open, resolved or outdated. Switch between All, On code and General, and resolved threads stay out of the way until you want them. Click a thread's place to jump to it in the diff. ![The Comments tab with an open thread, its code and the author's reply](whats-new/4.20.0/comments-as-threads.png)
+
 ## 4.19.0 — 2026-12-01
 
 ### New Features
