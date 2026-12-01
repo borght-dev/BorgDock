@@ -15,6 +15,8 @@ const toc = [
   { id: 'guide', label: 'Review Guide' },
   { id: 'walk', label: 'File by file' },
   { id: 'risk', label: 'Regression risk' },
+  { id: 'checks', label: 'Checks' },
+  { id: 'comments', label: 'Comments' },
   { id: 'own', label: 'Your own PR' },
   { id: 'proof', label: 'Proof' },
   { id: 'images', label: 'Images' },
@@ -130,8 +132,36 @@ const keyGroups = [
 
       <Job id="risk" eyebrow="Regression risk" title="See what could break" reverse reading>
         <p>The assessment lists risks, the evidence for each and how much of the change the agent read. Open a cited line to see the code. A new commit marks the assessment outdated.</p>
-        <p>Hover the CI chip for the failing test and its log. The Checks panel shows whether the same failure affects other pull requests.</p>
         <Capture slot="media" slug="regression-risk-walk" />
+      </Job>
+
+      <Job id="checks" eyebrow="Checks" title="See what your checks are doing, job by job" reading>
+        <p>
+          Hover the CI chip for the failing test and its log. Click it and the Checks tab lays out every
+          job of the commit by workflow, on one timeline from the first job to now.
+        </p>
+        <p>
+          A failing job tells you why: the test, the error, what was expected and what came back. Open
+          its file right there in the review. A running job shows the step it is on, and a job stuck
+          waiting for a runner stands out.
+        </p>
+        <p>
+          When the merge is blocked, the tab names the required checks it is waiting for. Drag the
+          panel's left edge to give it more room.
+        </p>
+        <Capture slot="media" slug="quick-review-checks-tab" />
+      </Job>
+
+      <Job id="comments" eyebrow="Comments" title="Read the comments that matter" reverse reading>
+        <p>
+          Filter the Comments tab by Humans, Agents, Bots and GitHub Actions, or combine them. Sort
+          newest first, oldest first or by file, with the file you are reading first.
+        </p>
+        <p>
+          Tell BorgDock which accounts your agents post from in Settings → Agents → Comment authors, or
+          right-click a comment to move its author.
+        </p>
+        <Capture slot="media" slug="quick-review-comments" />
       </Job>
 
       <Job id="own" eyebrow="Your own pull request" title="Walk through your change before asking for review" reading>

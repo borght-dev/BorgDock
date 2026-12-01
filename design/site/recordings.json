@@ -322,7 +322,7 @@
       },
       {
         "do": "hover",
-        "selector": ".bd-wb-rowwrap:has(.bd-wb-row[data-pr-number=\"482\"])",
+        "selector": ".bd-wb-rowwrap:has(.bd-wb-row[data-pr-number=\"482\"]) .bd-wb-row__title",
         "ms": 500
       },
       {

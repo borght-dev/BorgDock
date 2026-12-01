@@ -40,6 +40,19 @@
     "title": "Your work at a glance"
   },
   {
+    "slug": "changes-pushed",
+    "storyId": "main-window-mainwindow--rail-focus-changes-pushed",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "theme": "both",
+    "delay": 3000,
+    "alt": "Focus with a colleague's pull request back in Your turn: the author pushed after you requested changes, so it says Changes pushed and the next step is Re-review",
+    "page": "Focus",
+    "title": "Changes pushed"
+  },
+  {
     "slug": "dispatch-briefing",
     "storyId": "main-window-mainwindow--rail-dispatch-states",
     "viewport": {
@@ -934,6 +947,32 @@
     "alt": "The checks card under the CI chip in Quick Review",
     "title": "See why CI failed without leaving Quick Review",
     "page": "Quick review"
+  },
+  {
+    "slug": "quick-review-checks-tab",
+    "storyId": "focus-quick-review--checks-tab-wide",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "theme": "both",
+    "delay": 9000,
+    "alt": "Quick Review's Checks tab: every job of the commit by workflow on one timeline, the two failing jobs with the test and error that broke them, and the required checks the merge waits for",
+    "page": "Quick review",
+    "title": "Checks job by job"
+  },
+  {
+    "slug": "quick-review-comments",
+    "storyId": "focus-quick-review--comments-by-kind",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "theme": "both",
+    "delay": 7000,
+    "alt": "Quick Review's Comments tab filtered to Humans and Agents, with bots and GitHub Actions left out",
+    "page": "Quick review",
+    "title": "Comments by who wrote them"
   },
   {
     "slug": "regression-risk",
