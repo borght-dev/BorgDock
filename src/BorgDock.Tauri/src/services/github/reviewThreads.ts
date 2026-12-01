@@ -12,14 +12,20 @@ export const REVIEW_THREADS_QUERY = /* GraphQL */ `
             id
             isResolved
             resolvedBy { login }
+            isOutdated
             path
             line
+            originalLine
+            diffSide
             comments(first: 50) {
               nodes {
                 id
                 databaseId
                 author { login __typename }
                 body
+                bodyHTML
+                url
+                diffHunk
                 createdAt
               }
             }
@@ -34,6 +40,14 @@ const RESOLVE_MUTATION = /* GraphQL */ `
   mutation ResolveThread($threadId: ID!) {
     resolveReviewThread(input: { threadId: $threadId }) {
       thread { id isResolved }
+    }
+  }
+`;
+
+const REPLY_MUTATION = /* GraphQL */ `
+  mutation ReplyToThread($threadId: ID!, $body: String!) {
+    addPullRequestReviewThreadReply(input: { pullRequestReviewThreadId: $threadId, body: $body }) {
+      comment { id }
     }
   }
 `;
@@ -55,14 +69,20 @@ interface QueryResponse {
           id: string;
           isResolved: boolean;
           resolvedBy: { login: string } | null;
+          isOutdated?: boolean;
           path: string;
           line: number | null;
+          originalLine?: number | null;
+          diffSide?: 'LEFT' | 'RIGHT' | null;
           comments: {
             nodes: Array<{
               id: string;
               databaseId: number;
               author: { login: string; __typename: string } | null;
               body: string;
+              bodyHTML?: string;
+              url?: string;
+              diffHunk?: string;
               createdAt: string;
             }>;
           };
@@ -74,6 +94,48 @@ interface QueryResponse {
 
 const SNIPPET_RADIUS = 2;
 
+type Side = 'LEFT' | 'RIGHT';
+type NumberedLine = ReviewThreadSnippetLine & { old: number | null };
+
+/** A diff's lines, numbered: the new side's number, or the old side's for a removed line. */
+function numberedLines(patch: string): NumberedLine[] {
+  const lines: NumberedLine[] = [];
+  let oldLine = 0;
+  let newLine = 0;
+  for (const raw of patch.split('\n')) {
+    if (raw.startsWith('@@')) {
+      const m = raw.match(/-(\d+)(?:,\d+)? \+(\d+)/);
+      if (m?.[1] && m[2]) {
+        oldLine = Number.parseInt(m[1], 10) - 1;
+        newLine = Number.parseInt(m[2], 10) - 1;
+      }
+      continue;
+    }
+    if (raw.startsWith('\\')) continue; // "\ No newline at end of file"
+    const marker: '+' | '-' | ' ' = raw.startsWith('+') ? '+' : raw.startsWith('-') ? '-' : ' ';
+    if (marker !== '+') oldLine += 1;
+    if (marker !== '-') newLine += 1;
+    lines.push({
+      lineNumber: marker === '-' ? oldLine : newLine,
+      old: marker === '+' ? null : oldLine,
+      marker,
+      text: raw.slice(1),
+      isAnchor: false,
+    });
+  }
+  return lines;
+}
+
+function isAnchorOf(line: NumberedLine, at: number, side: Side): boolean {
+  return side === 'LEFT'
+    ? line.marker !== '+' && line.old === at
+    : line.marker !== '-' && line.lineNumber === at;
+}
+
+function snippetLines(lines: NumberedLine[], anchorIdx: number): ReviewThreadSnippetLine[] {
+  return lines.map(({ old: _old, ...line }, i) => ({ ...line, isAnchor: i === anchorIdx }));
+}
+
 /**
  * Walk a unified diff patch and return up to ~5 lines of context around the anchor.
  * Returns just `[{ anchor }]` if patch is unavailable.
@@ -81,42 +143,41 @@ const SNIPPET_RADIUS = 2;
 export function buildSnippetFromPatch(
   patch: string | undefined,
   anchorLine: number,
+  side: Side = 'RIGHT',
 ): ReviewThreadSnippetLine[] {
-  if (!patch) {
-    return [{ lineNumber: anchorLine, marker: ' ', text: '', isAnchor: true }];
-  }
+  return (
+    snippetFromPatch(patch, anchorLine, side) ?? [
+      { lineNumber: anchorLine, marker: ' ', text: '', isAnchor: true },
+    ]
+  );
+}
 
-  const lines: ReviewThreadSnippetLine[] = [];
-  let newLine = 0;
-
-  for (const raw of patch.split('\n')) {
-    if (raw.startsWith('@@')) {
-      const m = raw.match(/\+(\d+)/);
-      if (m && m[1]) newLine = parseInt(m[1], 10) - 1;
-      continue;
-    }
-    const marker: '+' | '-' | ' ' = raw.startsWith('+') ? '+' : raw.startsWith('-') ? '-' : ' ';
-    const text = raw.slice(1);
-    let lineNumber: number | null = null;
-    if (marker === '+' || marker === ' ') {
-      newLine += 1;
-      lineNumber = newLine;
-    }
-    lines.push({
-      lineNumber,
-      marker,
-      text,
-      isAnchor: lineNumber === anchorLine,
-    });
-  }
-
-  const anchorIdx = lines.findIndex((l) => l.isAnchor);
-  if (anchorIdx === -1) {
-    return [{ lineNumber: anchorLine, marker: ' ', text: '', isAnchor: true }];
-  }
+function snippetFromPatch(
+  patch: string | undefined,
+  anchorLine: number,
+  side: Side,
+): ReviewThreadSnippetLine[] | null {
+  if (!patch || !anchorLine) return null;
+  const lines = numberedLines(patch);
+  const anchorIdx = lines.findIndex((l) => isAnchorOf(l, anchorLine, side));
+  if (anchorIdx === -1) return null;
   const start = Math.max(0, anchorIdx - SNIPPET_RADIUS);
   const end = Math.min(lines.length, anchorIdx + SNIPPET_RADIUS + 1);
-  return lines.slice(start, end);
+  return snippetLines(lines.slice(start, end), anchorIdx - start);
+}
+
+/**
+ * The code a comment was left on, from its `diffHunk`. GitHub ends that hunk
+ * at the commented line, so it still shows the code after later commits
+ * changed it (an outdated thread) and for a thread on a removed line.
+ */
+export function snippetFromDiffHunk(
+  diffHunk: string | undefined,
+): ReviewThreadSnippetLine[] | null {
+  if (!diffHunk) return null;
+  const lines = numberedLines(diffHunk).slice(-(SNIPPET_RADIUS + 1));
+  if (lines.length === 0) return null;
+  return snippetLines(lines, lines.length - 1);
 }
 
 function isBotLogin(author: { login: string; __typename: string } | null): boolean {
@@ -155,14 +216,21 @@ export async function getReviewThreads(
     const page = data.repository.pullRequest.reviewThreads;
     for (const node of page.nodes) {
       const line = node.line ?? 0;
-      const patch = filePatches.get(node.path);
+      const side: Side = node.diffSide === 'LEFT' ? 'LEFT' : 'RIGHT';
+      const first = node.comments.nodes[0];
       all.push({
         id: node.id,
         filePath: node.path,
         line,
+        side,
+        ...(node.originalLine ? { originalLine: node.originalLine } : {}),
+        isOutdated: !!node.isOutdated || node.line === null,
         isResolved: node.isResolved,
         resolvedBy: node.resolvedBy?.login ?? undefined,
-        snippet: buildSnippetFromPatch(patch, line),
+        snippet: snippetFromPatch(filePatches.get(node.path), line, side) ??
+          snippetFromDiffHunk(first?.diffHunk) ?? [
+            { lineNumber: line || null, marker: ' ', text: '', isAnchor: true },
+          ],
         comments: node.comments.nodes.map(
           (c): ReviewThreadComment => ({
             id: c.id,
@@ -170,6 +238,8 @@ export async function getReviewThreads(
             author: c.author?.login ?? '',
             authorIsBot: isBotLogin(c.author),
             body: c.body,
+            ...(c.bodyHTML ? { bodyHtml: c.bodyHTML } : {}),
+            ...(c.url ? { url: c.url } : {}),
             createdAt: c.createdAt,
             severity: mapSeverity(c.body),
           }),
@@ -189,4 +259,13 @@ export async function resolveReviewThread(client: GitHubClient, threadId: string
 
 export async function unresolveReviewThread(client: GitHubClient, threadId: string): Promise<void> {
   await client.graphql(UNRESOLVE_MUTATION, { threadId });
+}
+
+/** Posts a reply in the thread right away; it does not wait for a review. */
+export async function replyToReviewThread(
+  client: GitHubClient,
+  threadId: string,
+  body: string,
+): Promise<void> {
+  await client.graphql(REPLY_MUTATION, { threadId, body });
 }

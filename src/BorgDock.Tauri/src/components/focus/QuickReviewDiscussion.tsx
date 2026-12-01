@@ -12,8 +12,9 @@ import { useState } from 'react';
 import { CommentItem } from '@/components/pr-detail/CommentItem';
 import { ReviewItem } from '@/components/pr-detail/ReviewItem';
 import { ContextMenu, Menu } from '@/components/shared/Menu';
-import { Button, Chip, IconButton } from '@/components/shared/primitives';
+import { Button, Chip, IconButton, Seg2, Toggle } from '@/components/shared/primitives';
 import { type PrConversation, usePrConversation } from '@/hooks/usePrConversation';
+import { type PrReviewThreads, usePrReviewThreads } from '@/hooks/usePrReviewThreads';
 import {
   AUTHOR_KIND_LABEL,
   AUTHOR_KINDS,
@@ -23,16 +24,21 @@ import {
   moveAccount,
 } from '@/services/comment-authors';
 import { useSettingsStore } from '@/stores/settings-store';
-import type { PullRequest } from '@/types';
+import type { PullRequest, ReviewThread } from '@/types';
+import { fileName, QuickReviewThread, type ThreadContext } from './QuickReviewThread';
 import {
   arrangeComments,
+  COMMENT_SCOPES,
   COMMENT_SORTS,
   type CommentRow,
+  type CommentScope,
   type CommentSort,
 } from './quick-review-comments';
 
 const KINDS_KEY = 'borgdock-quick-review-comment-kinds';
 const SORT_KEY = 'borgdock-quick-review-comment-sort';
+const SCOPE_KEY = 'borgdock-quick-review-comment-scope';
+const RESOLVED_KEY = 'borgdock-quick-review-comment-resolved';
 
 const KIND_ICON: Record<AuthorKind, LucideIcon> = {
   human: User,
@@ -72,20 +78,39 @@ function readSort(): CommentSort {
   }
 }
 
+function readScope(): CommentScope {
+  try {
+    const saved = localStorage.getItem(SCOPE_KEY);
+    return COMMENT_SCOPES.find((scope) => scope.id === saved)?.id ?? 'all';
+  } catch {
+    return 'all';
+  }
+}
+
+function readShowResolved(): boolean {
+  try {
+    return localStorage.getItem(RESOLVED_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
 function remember(key: string, value: string) {
   try {
     localStorage.setItem(key, value);
   } catch {}
 }
 
-function fileName(path: string): string {
-  return path.split('/').pop() ?? path;
-}
-
 interface Props {
   pr: PullRequest;
   enabled: boolean;
   conversation?: PrConversation;
+  /** The PR's review threads; read here when not given. */
+  threads?: PrReviewThreads;
+  /** Opens a thread's file in the walk, on its line. */
+  onOpenThread?: (thread: ReviewThread) => void;
+  /** The thread last jumped to, marked in the list. */
+  focusedThreadId?: string | null;
   /** The file the walk shows: its comments lead when sorted by file. */
   openFile?: string | null;
   /** The walk's file order, for sorting by file. */
@@ -101,18 +126,40 @@ export function QuickReviewDiscussion({
   openFile,
   fileOrder,
   onOpenFile,
+  threads,
+  onOpenThread,
+  focusedThreadId = null,
 }: Props) {
   const own = usePrConversation(pr, enabled && !conversation);
-  const { items, errors, loading, reload } = conversation ?? own;
+  const ownThreads = usePrReviewThreads(pr, enabled && !threads);
+  const review = threads ?? ownThreads;
+  const { items, errors: conversationErrors, loading: conversationLoading } = conversation ?? own;
+  // Until the threads are read (or when they fail), inline comments are listed one by one.
+  const threadList =
+    review.error || (review.loading && review.threads.length === 0) ? null : review.threads;
+  const errors = review.error
+    ? [...conversationErrors, `Review threads: ${review.error}`]
+    : conversationErrors;
+  const loading = conversationLoading || (review.loading && review.threads.length === 0);
+  const reload = () => {
+    (conversation ?? own).reload();
+    review.reload();
+  };
   const authors = useSettingsStore((s) => s.settings.commentAuthors);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
   const [kinds, setKinds] = useState(readKinds);
   const [sort, setSort] = useState(readSort);
   const [account, setAccount] = useState<string | null>(null);
+  const [scope, setScope] = useState(readScope);
+  const [showResolved, setShowResolved] = useState(readShowResolved);
   const [menu, setMenu] = useState<{ at: { x: number; y: number }; login: string } | null>(null);
   const [openError, setOpenError] = useState('');
   const kindOf = (login: string) => authorKindOf(login, authors);
-  const view = arrangeComments(items, { kinds, account, sort, kindOf, openFile, fileOrder });
+  const view = arrangeComments(
+    items,
+    { kinds, account, sort, kindOf, openFile, fileOrder, scope, showResolved },
+    threadList,
+  );
   const sortChoice = COMMENT_SORTS.find((choice) => choice.id === sort)!;
   const prAuthor = pr.authorLogin.toLowerCase();
 
@@ -129,6 +176,25 @@ export function QuickReviewDiscussion({
     remember(SORT_KEY, next);
   }
 
+  function chooseScope(next: CommentScope) {
+    setScope(next);
+    remember(SCOPE_KEY, next);
+  }
+
+  function chooseShowResolved(next: boolean) {
+    setShowResolved(next);
+    remember(RESOLVED_KEY, String(next));
+  }
+
+  const threadContext: ThreadContext = {
+    prAuthor,
+    kindOf,
+    actions: review,
+    onAuthorMenu: (at, login) => {
+      if (movableKinds(login).length > 0) setMenu({ at, login });
+    },
+  };
+
   function openOnGitHub(url: string | undefined) {
     setOpenError('');
     if (url && /^https?:\/\//i.test(url))
@@ -136,6 +202,7 @@ export function QuickReviewDiscussion({
   }
 
   const menuKind = menu ? kindOf(menu.login) : null;
+  const resolvedCount = (threadList ?? []).filter((t) => t.isResolved).length;
 
   return (
     <section className="qr-discussion" aria-label="PR comments">
@@ -206,6 +273,28 @@ export function QuickReviewDiscussion({
             ))}
           </div>
         )}
+        <div className="qr-comment-scope">
+          <Seg2
+            size="sm"
+            ariaLabel="Show comments on"
+            value={scope}
+            onChange={chooseScope}
+            options={COMMENT_SCOPES.map((choice) => ({
+              value: choice.id,
+              label: `${choice.label} ${view.scopes[choice.id]}`,
+            }))}
+          />
+          {threadList && (
+            <span className="qr-comment-resolved">
+              <Toggle
+                on={showResolved}
+                onChange={chooseShowResolved}
+                ariaLabel="Show resolved threads"
+              />
+              Resolved ({resolvedCount})
+            </span>
+          )}
+        </div>
       </div>
       {loading && <p role="status">Loading comments…</p>}
       {errors.length > 0 && (
@@ -219,8 +308,16 @@ export function QuickReviewDiscussion({
       {openError && <p role="alert">{openError}</p>}
       {!loading && !errors.length && view.shown === 0 && (
         <div className="qr-muted qr-comment-empty">
-          {items.length === 0 ? (
+          {items.length === 0 && !threadList?.length ? (
             <p>No comments yet.</p>
+          ) : kinds.size === 0 ? (
+            <p>
+              {view.hiddenResolved > 0
+                ? 'Only resolved threads here.'
+                : scope === 'code'
+                  ? 'No comments on code.'
+                  : 'No general comments.'}
+            </p>
           ) : (
             <>
               <p>
@@ -249,6 +346,15 @@ export function QuickReviewDiscussion({
               {row.file && <code title={row.file}>{fileName(row.file)}</code>}
               <span>{row.count}</span>
             </h4>
+          ) : row.type === 'thread' ? (
+            <QuickReviewThread
+              key={row.id}
+              thread={row.thread}
+              context={threadContext}
+              variant="card"
+              focused={row.thread.id === focusedThreadId}
+              onShowInFile={onOpenThread ? () => onOpenThread(row.thread) : undefined}
+            />
           ) : (
             <CommentArticle
               key={row.id}
@@ -259,6 +365,17 @@ export function QuickReviewDiscussion({
               onMenu={(at) => setMenu({ at, login: row.item.author })}
             />
           ),
+        )}
+        {view.hiddenResolved > 0 && (
+          <div className="qr-comment-hidden">
+            <span>
+              {view.hiddenResolved} resolved {view.hiddenResolved === 1 ? 'thread' : 'threads'}{' '}
+              hidden
+            </span>
+            <Button variant="ghost" size="sm" onClick={() => chooseShowResolved(true)}>
+              Show
+            </Button>
+          </div>
         )}
       </div>
       {menu && menuKind && (

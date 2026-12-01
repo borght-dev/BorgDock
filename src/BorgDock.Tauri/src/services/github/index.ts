@@ -30,6 +30,8 @@ export {
 export {
   buildSnippetFromPatch,
   getReviewThreads,
+  replyToReviewThread,
   resolveReviewThread,
+  snippetFromDiffHunk,
   unresolveReviewThread,
 } from './reviewThreads';

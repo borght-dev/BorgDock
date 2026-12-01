@@ -20,25 +20,31 @@ export async function getReviewThreads(
   return r ?? [];
 }
 
-export async function resolveReviewThread(
-  _client: unknown,
-  _threadId: string,
-): Promise<void> {
+export async function resolveReviewThread(_client: unknown, _threadId: string): Promise<void> {
   getControl().invocations.push({ command: 'github.resolveReviewThread', args: { _threadId } });
 }
 
-export async function unresolveReviewThread(
-  _client: unknown,
-  _threadId: string,
-): Promise<void> {
+export async function unresolveReviewThread(_client: unknown, _threadId: string): Promise<void> {
   getControl().invocations.push({ command: 'github.unresolveReviewThread', args: { _threadId } });
 }
 
+export async function replyToReviewThread(
+  _client: unknown,
+  threadId: string,
+  body: string,
+): Promise<void> {
+  getControl().invocations.push({
+    command: 'github.replyToReviewThread',
+    args: { threadId, body },
+  });
+}
+
+export function snippetFromDiffHunk(): null {
+  return null;
+}
+
 /** Re-exported so the barrel's named export resolves correctly. */
-export function buildSnippetFromPatch(
-  patch: string | undefined,
-  line: number,
-): string {
+export function buildSnippetFromPatch(patch: string | undefined, line: number): string {
   if (!patch) return '';
   const lines = patch.split('\n');
   return lines[line] ?? '';

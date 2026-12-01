@@ -2,11 +2,23 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAllComments, getReviews } from '@/services/github/reviews';
+import {
+  getReviewThreads,
+  replyToReviewThread,
+  resolveReviewThread,
+} from '@/services/github/reviewThreads';
 import { useSettingsStore } from '@/stores/settings-store';
+import type { ReviewThread } from '@/types';
 import { QuickReviewDiscussion } from '../QuickReviewDiscussion';
 import { makePr } from './helpers';
 
 vi.mock('@/services/github/reviews', () => ({ getAllComments: vi.fn(), getReviews: vi.fn() }));
+vi.mock('@/services/github/reviewThreads', () => ({
+  getReviewThreads: vi.fn(),
+  replyToReviewThread: vi.fn(),
+  resolveReviewThread: vi.fn(),
+  unresolveReviewThread: vi.fn(),
+}));
 const client = vi.hoisted(() => ({ account: 'reviewer' }));
 vi.mock('@/services/github/singleton', () => ({ getClientForRepo: () => client }));
 vi.mock('@tauri-apps/plugin-opener', () => ({ openUrl: vi.fn() }));
@@ -72,8 +84,42 @@ beforeEach(() => {
     },
   ]);
   vi.mocked(openUrl).mockResolvedValue(undefined);
+  vi.mocked(getReviewThreads).mockResolvedValue([]);
+  vi.mocked(replyToReviewThread).mockResolvedValue(undefined);
+  vi.mocked(resolveReviewThread).mockResolvedValue(undefined);
 });
 afterEach(cleanup);
+
+/** The thread GitHub keeps for the inline comment (REST id 1), with the author's reply. */
+function orderThread(change: Partial<ReviewThread> = {}): ReviewThread {
+  return {
+    id: 'PRRT_order',
+    filePath: 'src/order.ts',
+    line: 10,
+    side: 'RIGHT',
+    isResolved: false,
+    snippet: [{ lineNumber: 10, marker: '+', text: 'save(order);', isAnchor: true }],
+    comments: [
+      {
+        id: 'PRRC_1',
+        databaseId: 1,
+        author: 'coderabbitai[bot]',
+        authorIsBot: true,
+        body: 'Please handle errors.',
+        createdAt: '2026-09-09T11:00:00Z',
+      },
+      {
+        id: 'PRRC_9',
+        databaseId: 9,
+        author: 'author',
+        authorIsBot: false,
+        body: 'Handled in the next commit.',
+        createdAt: '2026-09-09T13:00:00Z',
+      },
+    ],
+    ...change,
+  };
+}
 
 describe('Quick Review comments', () => {
   it('loads on demand, newest first, and files each comment under who wrote it', async () => {
@@ -228,6 +274,77 @@ describe('Quick Review comments', () => {
     fireEvent.click(chip('Humans'));
     expect(screen.getByText('No comments from humans.')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Show everyone' }));
+    expect(screen.getByText('Please handle errors.')).toBeVisible();
+  });
+
+  it('lists an inline comment in its thread, with its code, status and replies', async () => {
+    vi.mocked(getReviewThreads).mockResolvedValue([orderThread()]);
+    const onOpenThread = vi.fn();
+    render(<QuickReviewDiscussion pr={pr} enabled onOpenThread={onOpenThread} />);
+    const thread = await screen.findByRole('region', { name: 'Open thread on order.ts:10' });
+    expect(within(thread).getByText('save(order);')).toBeInTheDocument();
+    expect(within(thread).getByText('Handled in the next commit.')).toBeVisible();
+    expect(within(thread).getByText('PR author')).toBeVisible();
+    // The comment is in the thread, not listed again on its own.
+    expect(screen.getAllByText('Please handle errors.')).toHaveLength(1);
+    // Newest first goes by a thread's latest reply.
+    expect(names()[0]).toBe('Comment by coderabbitai[bot]');
+    fireEvent.click(within(thread).getByRole('button', { name: 'Show in file' }));
+    expect(onOpenThread).toHaveBeenCalledWith(expect.objectContaining({ id: 'PRRT_order' }));
+  });
+
+  it('shows only code or only general comments', async () => {
+    vi.mocked(getReviewThreads).mockResolvedValue([orderThread()]);
+    render(<QuickReviewDiscussion pr={pr} enabled />);
+    await screen.findByRole('region', { name: 'Open thread on order.ts:10' });
+    const scope = screen.getByRole('group', { name: 'Show comments on' });
+    expect(within(scope).getByRole('button', { name: 'All 4' })).toBeVisible();
+    fireEvent.click(within(scope).getByRole('button', { name: 'On code 1' }));
+    expect(screen.queryByText('Browser proof')).not.toBeInTheDocument();
+    expect(screen.getByText('Please handle errors.')).toBeVisible();
+    fireEvent.click(within(scope).getByRole('button', { name: 'General 3' }));
+    expect(screen.queryByText('Please handle errors.')).not.toBeInTheDocument();
+    expect(screen.getByText('Browser proof')).toBeVisible();
+  });
+
+  it('hides resolved threads behind a count until asked', async () => {
+    vi.mocked(getReviewThreads).mockResolvedValue([orderThread({ isResolved: true })]);
+    render(<QuickReviewDiscussion pr={pr} enabled />);
+    await screen.findByText('1 resolved thread hidden');
+    expect(screen.queryByText('Please handle errors.')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+    expect(
+      await screen.findByRole('region', { name: 'Resolved thread on order.ts:10' }),
+    ).toBeVisible();
+    expect(screen.getByRole('switch', { name: 'Show resolved threads' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+  });
+
+  it('replies and resolves on GitHub right away, then reads the threads again', async () => {
+    vi.mocked(getReviewThreads).mockResolvedValue([orderThread()]);
+    render(<QuickReviewDiscussion pr={pr} enabled />);
+    const thread = await screen.findByRole('region', { name: 'Open thread on order.ts:10' });
+    fireEvent.click(within(thread).getByRole('button', { name: 'Reply' }));
+    fireEvent.change(within(thread).getByRole('textbox', { name: 'Reply' }), {
+      target: { value: 'Thanks!' },
+    });
+    fireEvent.click(within(thread).getAllByRole('button', { name: 'Reply' }).at(-1)!);
+    await waitFor(() =>
+      expect(replyToReviewThread).toHaveBeenCalledWith(client, 'PRRT_order', 'Thanks!'),
+    );
+    await waitFor(() => expect(getReviewThreads).toHaveBeenCalledTimes(2));
+
+    fireEvent.click(within(thread).getByRole('button', { name: 'Resolve' }));
+    await waitFor(() => expect(resolveReviewThread).toHaveBeenCalledWith(client, 'PRRT_order'));
+  });
+
+  it('lists inline comments one by one when the threads fail to load', async () => {
+    vi.mocked(getReviewThreads).mockRejectedValue(new Error('GraphQL down'));
+    render(<QuickReviewDiscussion pr={pr} enabled />);
+    await screen.findByText('Review threads: GraphQL down');
+    expect(screen.getByText('order.ts:10')).toHaveAttribute('title', 'src/order.ts');
     expect(screen.getByText('Please handle errors.')).toBeVisible();
   });
 });

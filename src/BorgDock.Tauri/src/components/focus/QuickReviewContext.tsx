@@ -43,7 +43,8 @@ interface Props {
   /** Opens the panel on `tab`. */
   onTab: (tab: ContextTab) => void;
   onToggle: () => void;
-  counts: Partial<Record<ContextTab, number>>;
+  /** A number, or a word for what matters (`3 open`); the folded rail shows its number. */
+  counts: Partial<Record<ContextTab, number | string>>;
   checks: CheckBarState;
   /** The open tab's content. */
   children: ReactNode;
@@ -88,7 +89,7 @@ export function QuickReviewContext({
               onClick={() => onTab(id)}
             >
               {ICON[id](checks)}
-              {!!count && <b>{count}</b>}
+              {!!count && <b>{typeof count === 'string' ? Number.parseInt(count, 10) : count}</b>}
             </button>
           );
         })}

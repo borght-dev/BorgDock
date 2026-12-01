@@ -101,6 +101,21 @@ export async function bootApp(
       // The polling loop POSTs one PollOpenPrs GraphQL query per repo per
       // cycle — answer with a well-formed empty repository so cycles no-op
       // (PR data is seeded via mock IPC / test-seed, not the network).
+      if (url.endsWith('/graphql') && route.request().postData()?.includes('ReviewThreads')) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            data: {
+              repository: {
+                pullRequest: {
+                  reviewThreads: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] },
+                },
+              },
+            },
+          }),
+        });
+      }
       if (url.endsWith('/graphql')) {
         return route.fulfill({
           status: 200,

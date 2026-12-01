@@ -5,12 +5,13 @@ import type { GitHubClient } from '@/services/github/client';
 import { enableAutoMerge, submitReview } from '@/services/github/mutations';
 import { getPRFiles, getPRReviewDetails } from '@/services/github/pulls';
 import { getAllComments, getReviews } from '@/services/github/reviews';
+import { getReviewThreads } from '@/services/github/reviewThreads';
 import { loadCachedReviewSnapshot } from '@/services/quick-review';
 import { useQuickReviewStore } from '@/stores/quick-review-store';
 import { resetRiskAssessments } from '@/stores/risk-assessment-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useToastStore } from '@/stores/toast-store';
-import type { PullRequestWithChecks } from '@/types';
+import type { PullRequestWithChecks, ReviewThread } from '@/types';
 import { QuickReviewOverlay } from '../QuickReviewOverlay';
 import { makePr, resetSeq } from './helpers';
 
@@ -22,6 +23,12 @@ vi.mock('@/services/github/mutations', () => ({
 vi.mock('@/services/github/reviews', () => ({
   getAllComments: vi.fn().mockResolvedValue([]),
   getReviews: vi.fn().mockResolvedValue([]),
+}));
+vi.mock('@/services/github/reviewThreads', () => ({
+  getReviewThreads: vi.fn().mockResolvedValue([]),
+  replyToReviewThread: vi.fn(),
+  resolveReviewThread: vi.fn(),
+  unresolveReviewThread: vi.fn(),
 }));
 let mockClient = vi.hoisted(() => ({
   account: 'reviewer',
@@ -118,6 +125,7 @@ beforeEach(() => {
   vi.mocked(getPRReviewDetails).mockResolvedValue({ pr: pr.pullRequest, baseSha: 'base' });
   vi.mocked(getPRFiles).mockResolvedValue(files);
   vi.mocked(submitReview).mockResolvedValue(undefined);
+  vi.mocked(getReviewThreads).mockResolvedValue([]);
 });
 afterEach(() => {
   cleanup();
@@ -1253,5 +1261,73 @@ describe('Walking through my own PR', () => {
         { commit_id: pr.pullRequest.headSha, comments: [] },
       ),
     );
+  });
+});
+
+describe('Quick review threads already on the PR', () => {
+  function thread(id: string, filePath: string, change: Partial<ReviewThread>): ReviewThread {
+    return {
+      id,
+      filePath,
+      line: 10,
+      side: 'RIGHT',
+      isResolved: false,
+      snippet: [],
+      comments: [
+        {
+          id: `C-${id}`,
+          databaseId: id.length,
+          author: 'mbrown',
+          authorIsBot: false,
+          body: `About ${id}.`,
+          createdAt: '2026-11-30T10:00:00Z',
+        },
+      ],
+      ...change,
+    };
+  }
+  const threads = [
+    thread('first', 'src/Service.cs', { line: 10 }),
+    thread('second', 'src/Service.cs', { line: 11, isResolved: true, resolvedBy: 'author' }),
+    thread('gone', 'src/Service.cs', { line: 0, originalLine: 3, isOutdated: true }),
+    thread('test', 'src/service.test.ts', { line: 1 }),
+  ];
+
+  it('shows them under their lines, counts them, and T goes from one open thread to the next', async () => {
+    vi.mocked(getReviewThreads).mockResolvedValue(threads);
+    await start();
+    press('Enter');
+    const open = await screen.findByRole('region', { name: 'Open thread on Service.cs:10' });
+    expect(within(open).getByText('About first.')).toBeVisible();
+    expect(screen.getByText(/Resolved by author · 1 comment/)).toBeVisible();
+    expect(screen.queryByText('About second.')).toBeNull();
+    expect(screen.getByText('1 outdated thread on code this PR has since changed')).toBeVisible();
+    expect(
+      screen.getByRole('button', {
+        name: 'Threads on this file: 1 open · 1 outdated · 1 resolved. Next open thread',
+      }),
+    ).toHaveTextContent('1 open');
+    const tree = screen.getByRole('navigation', { name: 'Review path' });
+    expect(within(tree).getAllByRole('img', { name: '1 open thread' })).toHaveLength(2);
+    expect(screen.getByRole('tab', { name: /Comments/ })).toHaveTextContent('2 open');
+
+    press('t');
+    expect(currentFile()).toBe('src/Service.cs');
+    await waitFor(() => expect(open).toHaveAttribute('data-focused', 'true'));
+    press('t');
+    expect(currentFile()).toBe('src/service.test.ts');
+    await screen.findByRole('region', { name: 'Open thread on service.test.ts:1' });
+    fireEvent.keyDown(document, { key: 'T', shiftKey: true });
+    expect(currentFile()).toBe('src/Service.cs');
+  });
+
+  it('opens a thread from the Comments tab in its file', async () => {
+    vi.mocked(getReviewThreads).mockResolvedValue(threads);
+    await start();
+    press('Enter');
+    fireEvent.click(screen.getByRole('tab', { name: /Comments/ }));
+    const card = await screen.findByRole('region', { name: 'Open thread on service.test.ts:1' });
+    fireEvent.click(within(card).getByRole('button', { name: 'Show in file' }));
+    expect(currentFile()).toBe('src/service.test.ts');
   });
 });

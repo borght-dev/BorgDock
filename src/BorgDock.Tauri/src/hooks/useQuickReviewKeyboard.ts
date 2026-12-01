@@ -13,8 +13,9 @@ import { useQuickReviewStore } from '@/stores/quick-review-store';
  *   lines, `e` switches a Markdown, HTML or SVG file between its rendered
  *   page and its diff, `d` opens the description, `]` folds the context
  *   panel, `1`–`4` pick its tab, `s` switches between changes since the last
- *   review and all files, `r` request changes, `c` comment, `Escape` back to
- *   the card. Once every file is reviewed: `Enter` / `a` approve.
+ *   review and all files, `r` request changes, `c` comment, `t` / `Shift+T`
+ *   the next / previous open review thread, `Escape` back to the card. Once
+ *   every file is reviewed: `Enter` / `a` approve.
  * - Anywhere: `i` opens the first proof image or recording, `z` takes back
  *   an approval while its Undo toast is up.
  */
@@ -44,6 +45,8 @@ export type QuickReviewKey =
   | 'r'
   | 'c'
   | 'o'
+  | 't'
+  | 'T'
   | 'z';
 
 export type QuickReviewKeymap = Partial<Record<QuickReviewKey, () => void>>;
@@ -75,7 +78,13 @@ export function useQuickReviewKeyboard(keymap?: QuickReviewKeymap) {
       const target = event.target;
       if (target instanceof HTMLElement && target.closest('[data-detail-dialog]')) return;
       if (target instanceof HTMLElement && target.closest(TYPING)) return;
-      const key = (event.key.length === 1 ? event.key.toLowerCase() : event.key) as QuickReviewKey;
+      // Letters ignore Shift, unless the keymap gives the capital its own action (`T`).
+      const typed = event.key as QuickReviewKey;
+      const key = (
+        event.key.length === 1 && !(event.shiftKey && map[typed])
+          ? event.key.toLowerCase()
+          : event.key
+      ) as QuickReviewKey;
       if (key === 'Enter' && target instanceof HTMLElement && target.closest(ACTIVATABLE)) return;
       const action = map[key];
       if (!action) return;

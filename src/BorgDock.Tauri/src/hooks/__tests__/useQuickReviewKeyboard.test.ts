@@ -52,6 +52,18 @@ describe('Quick review keyboard', () => {
     expect(press('x').defaultPrevented).toBe(false);
   });
 
+  it('gives Shift+T its own action while plain T goes to the next thread', () => {
+    const keys: QuickReviewKeymap = { t: vi.fn(), T: vi.fn(), v: vi.fn() };
+    renderHook(() => useQuickReviewKeyboard(keys));
+    press('t');
+    press('T', { shiftKey: true });
+    // Without a capital in the keymap Shift still means the letter.
+    press('V', { shiftKey: true });
+    expect(keys.t).toHaveBeenCalledTimes(1);
+    expect(keys.T).toHaveBeenCalledTimes(1);
+    expect(keys.v).toHaveBeenCalledTimes(1);
+  });
+
   it('runs the card keys: arrows decide, Enter opens the files, Esc closes', () => {
     const keys: QuickReviewKeymap = {
       ArrowRight: vi.fn(),
