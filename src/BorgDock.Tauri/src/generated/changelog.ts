@@ -4,6 +4,58 @@ import type { Release } from '@/types/whats-new';
 
 export const RELEASES: Release[] = [
   {
+    "version": "4.19.0",
+    "date": "2026-12-01",
+    "summary": "See what your checks are doing, job by job, Read the comments that matter, Focus fits on one page, and more.",
+    "highlights": [
+      {
+        "kind": "new",
+        "title": "See what your checks are doing, job by job",
+        "description": "Click the CI pill in Quick Review and the Checks tab now lays out every job of the commit by workflow, on one timeline from the first job to now. A failing job tells you why: the test, the error, what was expected and what came back, and the file, which you can open right there in the review. A running job shows the step it is on, and a job stuck waiting for a runner stands out. When the merge is blocked, the tab names the required checks it is waiting for. Drag the panel's left edge to give it more room.",
+        "hero": {
+          "src": "/whats-new/4.19.0/quick-review-checks.png",
+          "alt": "The Checks tab with two failing jobs, the reason for each and the required checks that block the merge"
+        },
+        "keyboard": null
+      },
+      {
+        "kind": "new",
+        "title": "Read the comments that matter",
+        "description": "Filter Quick Review's comments by Humans, Agents, Bots and GitHub Actions, combine them, and sort newest first, oldest first or by file with the file you are reading first. Tell BorgDock which accounts your agents post from in Settings → Agents → Comment authors, or right-click a comment to move its author.",
+        "hero": {
+          "src": "/whats-new/4.19.0/quick-review-comments.png",
+          "alt": "The Comments tab showing only humans and agents"
+        },
+        "keyboard": null
+      },
+      {
+        "kind": "new",
+        "title": "Focus fits on one page",
+        "description": "Focus now scrolls as one page with its toolbar and tabs staying put, so your pull requests get the room instead of a few rows in a box. Anything else that wants you, like an AI account out of usage, a low disk, shared CI failures on your PRs or today's tasks, is a pill in the toolbar, and Dispatch shows a tile per state. Focus is a list now: the board is gone, and Later moved to a row's right-click menu, with Undo.",
+        "hero": {
+          "src": "/whats-new/4.19.0/focus.png",
+          "alt": "Focus with the Dispatch tiles above the pull requests"
+        },
+        "keyboard": null
+      },
+      {
+        "kind": "new",
+        "title": "Know when it's your turn again",
+        "description": "You request changes, the author pushes a fix but never asks you again. The PR now moves to Your turn with a Changes pushed chip and Re-review as the next step, and Activity tells you once. Merges, bot commits and rebases that changed nothing don't count.",
+        "hero": {
+          "src": "/whats-new/4.19.0/changes-pushed.png",
+          "alt": "A pull request on Focus marked Changes pushed"
+        },
+        "keyboard": null
+      }
+    ],
+    "alsoFixed": [
+      "The shared CI failures count on Focus counts only failures on the latest commit of your open pull requests, instead of every PR a failure ever touched.",
+      "A reviewer who replied in a thread after requesting changes no longer shows as having only commented."
+    ],
+    "autoOpenEligible": true
+  },
+  {
     "version": "4.18.0",
     "date": "2026-11-29",
     "summary": "Find notes by their properties and Connect notes on a canvas.",
