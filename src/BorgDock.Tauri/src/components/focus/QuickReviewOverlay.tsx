@@ -10,6 +10,7 @@ import {
   GitCommitHorizontal,
   History,
   Maximize2,
+  MessageSquare,
   Minimize2,
   Square,
   UserRound,
@@ -41,6 +42,7 @@ import { ImageViewer } from '@/components/shared/ImageViewer';
 import { Button, checkBarSummary, IconButton, Seg2 } from '@/components/shared/primitives';
 import { usePrConversation } from '@/hooks/usePrConversation';
 import { usePrefetchReviewSnapshot } from '@/hooks/usePrefetchReviewSnapshot';
+import { usePrReviewThreads } from '@/hooks/usePrReviewThreads';
 import { useQuickReviewDocument } from '@/hooks/useQuickReviewDocument';
 import { type QuickReviewKeymap, useQuickReviewKeyboard } from '@/hooks/useQuickReviewKeyboard';
 import { useResizableWidth } from '@/hooks/useResizableWidth';
@@ -51,6 +53,8 @@ import { useRunFit } from '@/hooks/useRunFit';
 import { useWorkItemLinks } from '@/hooks/useWorkItemLinks';
 import { authorCandidates, type RunFit } from '@/services/author-run';
 import { nextFromAuthor, readRunReports, startAuthorRun } from '@/services/author-run-session';
+import { authorKindOf } from '@/services/comment-authors';
+import { parsePatch } from '@/services/diff-parser';
 import { useE2eStore } from '@/services/e2e/load';
 import { isImagePath } from '@/services/github/images';
 import { postComment } from '@/services/github/mutations';
@@ -72,6 +76,15 @@ import { guideEntryFor, guideGroups } from '@/services/review-guide';
 import { classifyNoise } from '@/services/review-noise';
 import { firstProofMedia, type ProofImage } from '@/services/review-proof';
 import { reviewVerb } from '@/services/review-since';
+import {
+  countsByFile,
+  countThreads,
+  lineAnchor,
+  openThreadOrder,
+  placeThreads,
+  shownAnchors,
+  stepThread,
+} from '@/services/review-threads';
 import type { RiskCitation, RiskReason } from '@/services/risk-assessment';
 import { useCiFailuresStore } from '@/stores/ci-failures-store';
 import { usePrStore } from '@/stores/pr-store';
@@ -80,7 +93,7 @@ import { ensureReviewGuide, guideKey, useReviewGuideStore } from '@/stores/revie
 import { ensureRiskAssessment, useRiskView } from '@/stores/risk-assessment-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { toastError } from '@/stores/toast-store';
-import type { DiffLine, PullRequest, PullRequestWithChecks } from '@/types';
+import type { DiffLine, PullRequest, PullRequestWithChecks, ReviewThread } from '@/types';
 import { motionMs, motionOK } from '@/utils/motion';
 import { formatAgo } from '@/utils/relative-time';
 import {
@@ -114,6 +127,11 @@ import {
   riskTagsByPath,
 } from './QuickReviewRisk';
 import { QuickReviewSummary } from './QuickReviewSummary';
+import {
+  QuickReviewThread,
+  QuickReviewThreadsElsewhere,
+  type ThreadContext,
+} from './QuickReviewThread';
 import { holdApproval, undoHeldApproval, useHeldApproval } from './quick-review-approval';
 import './quick-review.css';
 
@@ -735,6 +753,7 @@ function QuickReviewWorkspace({
   const [endNotice, setEndNotice] = useState('');
   const [commentsPopup, setCommentsPopup] = useState(false);
   const mainRef = useRef<HTMLDivElement>(null);
+  const threadsStripRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const walkRef = useRef<HTMLElement>(null);
   // The context panel's left edge widens it; the file list gives way to it.
@@ -774,6 +793,18 @@ function QuickReviewWorkspace({
   const mergeOffer = mergeOfferFor(fit, !!detail.autoMergeEnabled);
   const client = getClientForRepo(detail.repoOwner, detail.repoName);
   const conversation = usePrConversation(detail, true);
+  const loadedThreads = usePrReviewThreads(detail, true);
+  /** The PR's review threads; a reply also reloads the comments the card counts. */
+  const reviewThreads = {
+    ...loadedThreads,
+    reply: async (threadId: string, body: string) => {
+      await loadedThreads.reply(threadId, body);
+      conversation.reload();
+    },
+  };
+  /** The thread `T` or a thread's place on the Comments tab last went to. `at` counts the jumps. */
+  const [threadFocus, setThreadFocus] = useState<{ id: string; at: number } | null>(null);
+  const commentAuthors = useSettingsStore((s) => s.settings.commentAuthors);
   const proofs = proofsFor(detail);
   const links = useWorkItemLinks(detail);
   const workItems = new Map(links.workItems.map((item) => [item.id, item]));
@@ -889,6 +920,32 @@ function QuickReviewWorkspace({
     list.push(comment);
     commentsByLine.set(key, list);
   }
+  // Review threads already on the PR: under their lines when the diff shows them, else above it.
+  const fileThreadList =
+    file && !commitsView ? reviewThreads.threads.filter((t) => t.filePath === file.filename) : [];
+  const fileThreads = placeThreads(
+    fileThreadList,
+    file && !richDiffVisible
+      ? shownAnchors(
+          (file.hunks?.length ? file.hunks : parsePatch(file.patch ?? '')).flatMap((h) => h.lines),
+        )
+      : null,
+    !!sinceFile,
+  );
+  const fileThreadCounts = countThreads(fileThreadList);
+  const threadSummary = [
+    fileThreadCounts.open && `${fileThreadCounts.open} open`,
+    fileThreadCounts.outdated && `${fileThreadCounts.outdated} outdated`,
+    fileThreadCounts.resolved && `${fileThreadCounts.resolved} resolved`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const threadCounts = countThreads(reviewThreads.threads);
+  const threadContext: ThreadContext = {
+    prAuthor: detail.authorLogin,
+    kindOf: (login) => authorKindOf(login, commentAuthors),
+    actions: reviewThreads,
+  };
   const busy = state === 'submitting';
   const ready = !!snapshot && !loading && !loadError && !stale;
   const allReviewed = ready && progress.left === 0;
@@ -957,6 +1014,25 @@ function QuickReviewWorkspace({
     });
     return () => cancelAnimationFrame(frame);
   }, [riskTarget, mode, riskTargetFile]);
+
+  // A thread jumped to (T, or its place on the Comments tab) comes into view:
+  // under its line in the diff, or in the strip of threads above it.
+  const threadFocusFile = file?.filename;
+  const threadsRead = loadedThreads.threads.length;
+  useEffect(() => {
+    // Once the thread's file is on screen and the threads are read.
+    if (!threadFocus || mode !== 'walk' || !threadsRead || !threadFocusFile) return;
+    const selector = `[data-thread-id="${CSS.escape(threadFocus.id)}"]`;
+    const frame = requestAnimationFrame(() => {
+      const inDiff = mainRef.current?.querySelector<HTMLElement>(selector);
+      if (inDiff) inDiff.scrollIntoView?.({ block: 'center' });
+      else
+        threadsStripRef.current
+          ?.querySelector<HTMLElement>(selector)
+          ?.scrollIntoView?.({ block: 'nearest' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [threadFocus, mode, threadFocusFile, threadsRead]);
 
   // A guide written while you read in folders reorders the tree: start it
   // at its first file not reviewed yet. A cached guide keeps your place.
@@ -1032,6 +1108,43 @@ function QuickReviewWorkspace({
     if (!paths.includes(path)) return;
     if (sinceScoped && !changed?.has(path)) setScope('all');
     go(path);
+  }
+  /** The walk's files first, then the PR's other files: the order `T` goes through threads. */
+  const threadFileOrder = [
+    ...walkFiles.map((f) => f.filename),
+    ...paths.filter((path) => !walkFiles.some((f) => f.filename === path)),
+  ];
+  /** Opens a thread's file in the walk and scrolls to the thread. */
+  function showThread(thread: ReviewThread) {
+    if (!ready || !paths.includes(thread.filePath)) return;
+    // Commits order shows commits, not the file.
+    if (order === 'commits') setOrder('folders');
+    openFileFromContext(thread.filePath);
+    setMode('walk');
+    update((d) => ({ ...d, walked: true }));
+    setThreadFocus((before) => ({ id: thread.id, at: (before?.at ?? 0) + 1 }));
+  }
+  /** `T` / `Shift+T`: the next or previous open thread, from the one last jumped to in this file. */
+  function stepThreads(delta: 1 | -1) {
+    const focused = reviewThreads.threads.find((t) => t.id === threadFocus?.id);
+    const next = stepThread(
+      openThreadOrder(reviewThreads.threads, threadFileOrder),
+      {
+        threadId: focused && focused.filePath === prFile?.filename ? focused.id : null,
+        path: prFile?.filename ?? null,
+        fileOrder: threadFileOrder,
+      },
+      delta,
+    );
+    if (next) showThread(next);
+    else
+      setNotice(
+        threadCounts.open === 0
+          ? 'No open threads on this PR.'
+          : delta === 1
+            ? 'No open threads after this one.'
+            : 'No open threads before this one.',
+      );
   }
   function openWalk() {
     if (!ready || files.length === 0) return;
@@ -1321,6 +1434,7 @@ function QuickReviewWorkspace({
           '2': () => openContext('checks'),
           '3': () => openContext('work'),
           '4': () => openContext('comments'),
+          ...(commitsView ? {} : { t: () => stepThreads(1), T: () => stepThreads(-1) }),
           z: undoHeldApproval,
           ...(changed ? { s: () => chooseScope(scope === 'since' ? 'all' : 'since') } : {}),
           // Commenting and asking for changes need no file marked.
@@ -1582,6 +1696,7 @@ function QuickReviewWorkspace({
             ['D', 'description'],
             [']', 'context panel'],
             ['1–4', 'panel tab'],
+            ...(threadCounts.open > 0 && !commitsView ? [['T', 'next thread'] as const] : []),
             ...(proofMedia ? [['I', 'first proof'] as const] : []),
             ...(renderKind ? [['E', renderedVisible ? 'diff' : 'rendered'] as const] : []),
             ...(richDiffVisible ? [] : [['W', 'wrap lines'] as const]),
@@ -1650,6 +1765,9 @@ function QuickReviewWorkspace({
         openFile={prFile?.filename ?? null}
         fileOrder={walkFiles.map((f) => f.filename)}
         onOpenFile={openFileFromContext}
+        threads={reviewThreads}
+        onOpenThread={showThread}
+        focusedThreadId={threadFocus?.id ?? null}
       />
     ),
   };
@@ -1676,7 +1794,12 @@ function QuickReviewWorkspace({
     <fieldset className="qr-workspace" disabled={busy} aria-busy={busy} data-mode={mode}>
       {commentsPopup && (
         <DetailDialog title="PR comments" onClose={() => setCommentsPopup(false)}>
-          <QuickReviewDiscussion pr={detail} enabled conversation={conversation} />
+          <QuickReviewDiscussion
+            pr={detail}
+            enabled
+            conversation={conversation}
+            threads={reviewThreads}
+          />
         </DetailDialog>
       )}
       {proofViewer && <ImageViewer images={proofViewer} onClose={() => setProofViewer(null)} />}
@@ -1862,6 +1985,7 @@ function QuickReviewWorkspace({
                 doneWord={own ? 'read' : 'reviewed'}
                 progress={walkProgress}
                 riskTags={riskTags}
+                threads={countsByFile(reviewThreads.threads)}
                 changed={changed ?? undefined}
                 unchanged={
                   sinceScoped && since
@@ -1918,6 +2042,30 @@ function QuickReviewWorkspace({
                     <span className="qr-muted qr-pane__count">
                       {fileIndex + 1} of {walkFiles.length}
                     </span>
+                    {fileThreadCounts.total > 0 &&
+                      (fileThreadCounts.open > 0 ? (
+                        <button
+                          type="button"
+                          className="qr-pane__threads"
+                          data-open="true"
+                          title={`${threadSummary}. Next open thread: T, previous: Shift+T`}
+                          aria-label={`Threads on this file: ${threadSummary}. Next open thread`}
+                          aria-keyshortcuts="T"
+                          onClick={() => stepThreads(1)}
+                        >
+                          <MessageSquare size={12} strokeWidth={2.25} aria-hidden="true" />
+                          {fileThreadCounts.open} open
+                        </button>
+                      ) : (
+                        <span
+                          className="qr-pane__threads"
+                          title={threadSummary}
+                          aria-label={`Threads on this file: ${threadSummary}`}
+                        >
+                          <MessageSquare size={12} strokeWidth={2.25} aria-hidden="true" />
+                          {fileThreadCounts.total}
+                        </span>
+                      ))}
                   </>
                 ) : (
                   <span className="qr-muted">
@@ -2039,6 +2187,17 @@ function QuickReviewWorkspace({
                   {renderFailure}
                 </div>
               )}
+              {!commitsView && (
+                <div ref={threadsStripRef} className="qr-threads-strip">
+                  <QuickReviewThreadsElsewhere
+                    key={file?.filename}
+                    threads={fileThreads.elsewhere}
+                    context={threadContext}
+                    focusedId={threadFocus?.id ?? null}
+                    noLines={richDiffVisible}
+                  />
+                </div>
+              )}
               <div
                 className="qr-main"
                 ref={mainRef}
@@ -2130,11 +2289,12 @@ function QuickReviewWorkspace({
                           openedFolds,
                           toggleFold,
                           (hunk) =>
-                            inlineDrafts &&
                             hunk.lines.some((line) => {
-                              const anchor = reviewLineAnchor(line);
+                              const key = lineAnchor(line);
                               return (
-                                !!anchor && commentsByLine.has(`${anchor.side}:${anchor.line}`)
+                                !!key &&
+                                (fileThreads.byLine.has(key) ||
+                                  (inlineDrafts && commentsByLine.has(key)))
                               );
                             }),
                         )}
@@ -2152,10 +2312,21 @@ function QuickReviewWorkspace({
                             ? commentsByLine.get(`${anchor.side}:${anchor.line}`)
                             : undefined;
                           const marks = riskMarksFor(line);
-                          if (!marks && !drafts?.length) return null;
+                          const key = lineAnchor(line);
+                          const threads = key ? fileThreads.byLine.get(key) : undefined;
+                          if (!marks && !drafts?.length && !threads?.length) return null;
                           return (
                             <>
                               {marks && <RiskLineMark reasons={marks} />}
+                              {threads?.map((thread) => (
+                                <QuickReviewThread
+                                  key={thread.id}
+                                  thread={thread}
+                                  context={threadContext}
+                                  variant="diff"
+                                  focused={thread.id === threadFocus?.id}
+                                />
+                              ))}
                               {drafts?.map(commentView)}
                             </>
                           );
@@ -2206,7 +2377,13 @@ function QuickReviewWorkspace({
               counts={{
                 proof: proofCount(proofs),
                 work: links.workItemIds.length,
-                comments: conversation.items.length,
+                comments:
+                  threadCounts.open > 0
+                    ? `${threadCounts.open} open`
+                    : loadedThreads.error || loadedThreads.loading
+                      ? conversation.items.length
+                      : conversation.items.filter((item) => !item.filePath).length +
+                        threadCounts.total,
               }}
             >
               {contextContent[contextTab]}

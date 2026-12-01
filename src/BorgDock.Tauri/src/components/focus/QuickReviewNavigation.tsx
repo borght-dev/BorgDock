@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { MessageSquare } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/shared/primitives';
 import {
@@ -8,6 +9,7 @@ import {
   type ReviewProgress,
 } from '@/services/quick-review';
 import type { FileNoise } from '@/services/review-noise';
+import type { ThreadCounts } from '@/services/review-threads';
 import type { RiskReason } from '@/services/risk-assessment';
 import { RiskTreeTags } from './QuickReviewRisk';
 
@@ -32,6 +34,8 @@ interface Props {
   doneWord?: 'reviewed' | 'read';
   /** The regression risk's reasons that cite each file, tagged beside it. */
   riskTags?: ReadonlyMap<string, readonly RiskReason[]>;
+  /** Each file's review threads: a count beside it, amber while one is open. */
+  threads?: ReadonlyMap<string, ThreadCounts>;
 }
 
 /** Characters a long file name keeps at its end when it is cut in the middle. */
@@ -71,6 +75,7 @@ export function QuickReviewNavigation({
   header,
   noise,
   riskTags,
+  threads,
   doneWord = 'reviewed',
 }: Props) {
   const [open, setOpen] = useState(false);
@@ -142,6 +147,7 @@ export function QuickReviewNavigation({
                 const isDone = reviewed.has(file.filename);
                 const current = currentPath === file.filename;
                 const name = file.filename.split('/').pop() ?? file.filename;
+                const talk = threads?.get(file.filename);
                 const mechanical = noise?.get(file.filename)?.mechanical
                   ? noise.get(file.filename)?.label
                   : null;
@@ -178,6 +184,26 @@ export function QuickReviewNavigation({
                       <FileName name={name} />
                       <span className="qr-delta">
                         <RiskTreeTags reasons={riskTags?.get(file.filename) ?? []} />
+                        {talk && (
+                          <span
+                            className="qr-tree-threads"
+                            data-open={talk.open > 0 || undefined}
+                            role="img"
+                            aria-label={
+                              talk.open > 0
+                                ? `${talk.open} open ${talk.open === 1 ? 'thread' : 'threads'}`
+                                : `${talk.total} ${talk.total === 1 ? 'thread' : 'threads'}, none open`
+                            }
+                            title={
+                              talk.open > 0
+                                ? `${talk.open} open of ${talk.total} ${talk.total === 1 ? 'thread' : 'threads'}`
+                                : `${talk.total} ${talk.total === 1 ? 'thread' : 'threads'}, none open`
+                            }
+                          >
+                            <MessageSquare size={10} strokeWidth={2.5} aria-hidden="true" />
+                            {talk.open || talk.total}
+                          </span>
+                        )}
                         {commented.has(file.filename) && (
                           <span className="qr-has-draft" role="img" aria-label="Has draft comment">
                             •

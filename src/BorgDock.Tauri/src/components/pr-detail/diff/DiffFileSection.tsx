@@ -382,6 +382,7 @@ export const DiffFileSection = forwardRef<HTMLDivElement, DiffFileSectionProps>(
                       onUnresolve={onUnresolve}
                       onReply={onReply}
                       highlightLine={highlightLine ?? null}
+                      renderLineAttachment={renderLineAttachment}
                     />
                   );
                 })

@@ -11,7 +11,7 @@ import { useQuickReviewStore } from '@/stores/quick-review-store';
 import { useReviewGuideStore } from '@/stores/review-guide-store';
 import { resetRiskAssessments } from '@/stores/risk-assessment-store';
 import { useSettingsStore } from '@/stores/settings-store';
-import type { CheckRun, PullRequestFileChange, RepoSettings } from '@/types';
+import type { CheckRun, PullRequestFileChange, RepoSettings, ReviewThread } from '@/types';
 import type { ClaudeReviewComment } from '@/types/claude-review';
 import prBoardImage from '../../../../../site/public/screens/pr-board-dark@2x.png?inline';
 import prTableImage from '../../../../../site/public/screens/pr-table-dark@2x.png?inline';
@@ -1889,9 +1889,128 @@ function commentsByKind(): ClaudeReviewComment[] {
   ];
 }
 
+/**
+ * The review threads behind `commentsByKind`'s inline comments (REST ids 3 and 4), plus a
+ * resolved one and an outdated one: design/inline-comments frames A1 and B1.
+ */
+function reviewThreads(): ReviewThread[] {
+  const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
+  const comment = (
+    databaseId: number,
+    author: string,
+    minutesAgo: number,
+    body: string,
+  ): ReviewThread['comments'][number] => ({
+    id: `PRRC_${databaseId}`,
+    databaseId,
+    author,
+    authorIsBot: author.endsWith('[bot]'),
+    body,
+    createdAt: at(minutesAgo),
+    url: `${pr.pullRequest.htmlUrl}#discussion_r${databaseId}`,
+  });
+  return [
+    {
+      id: 'PRRT_save',
+      filePath: 'src/orders/SaveOrderHandler.cs',
+      line: 44,
+      side: 'RIGHT',
+      isResolved: false,
+      snippet: [
+        { lineNumber: 43, marker: '+', text: '', isAnchor: false },
+        { lineNumber: 44, marker: ' ', text: '    await orders.Save(order);', isAnchor: true },
+      ],
+      comments: [
+        comment(
+          3,
+          'coderabbitai[bot]',
+          31,
+          '**Potential issue.** An approval that fails after the save leaves the order saved but unapproved, with no message to the user.',
+        ),
+        comment(
+          30,
+          'mvisser',
+          12,
+          'Good catch. The approval now runs in the same transaction; a failure rolls the save back.',
+        ),
+      ],
+    },
+    {
+      id: 'PRRT_approve',
+      filePath: 'src/orders/SaveOrderHandler.cs',
+      line: 47,
+      side: 'RIGHT',
+      isResolved: true,
+      resolvedBy: 'mvisser',
+      snippet: [
+        { lineNumber: 46, marker: '+', text: '    if (request.ApproveAfterSave)', isAnchor: false },
+        {
+          lineNumber: 47,
+          marker: '+',
+          text: '        await approvals.Approve(order.Id);',
+          isAnchor: true,
+        },
+      ],
+      comments: [
+        comment(
+          31,
+          'claude[bot]',
+          50,
+          'Approve takes the order, not its id, everywhere else in this service.',
+        ),
+        comment(32, 'mvisser', 40, 'It takes the id since #3602; the other callers are older.'),
+        comment(33, 'claude[bot]', 39, 'Right, missed that. Fine as it is.'),
+      ],
+    },
+    {
+      id: 'PRRT_request',
+      filePath: 'src/orders/SaveOrderRequest.cs',
+      line: 0,
+      originalLine: 12,
+      side: 'RIGHT',
+      isOutdated: true,
+      isResolved: false,
+      snippet: [
+        { lineNumber: 11, marker: ' ', text: '{', isAnchor: false },
+        {
+          lineNumber: 12,
+          marker: '+',
+          text: '    public bool Approve { get; init; }',
+          isAnchor: true,
+        },
+      ],
+      comments: [comment(34, 'asmith', 70, 'Name it for when it happens: ApproveAfterSave?')],
+    },
+    {
+      id: 'PRRT_test',
+      filePath: 'src/orders/OrderActions.test.tsx',
+      line: 1,
+      side: 'RIGHT',
+      isResolved: false,
+      snippet: [
+        {
+          lineNumber: 1,
+          marker: '+',
+          text: 'expect(save).toHaveBeenCalledWith(true);',
+          isAnchor: true,
+        },
+      ],
+      comments: [
+        comment(
+          4,
+          'mbrown',
+          52,
+          'This waits on a fixed timeout. Poll for the button instead; it is flaky on CI.',
+        ),
+      ],
+    },
+  ];
+}
+
 const commentsTabDecorator: Decorator = (Story) => {
   const control = getControl();
   control.githubResponses.getAllComments = commentsByKind();
+  control.githubResponses.getReviewThreads = reviewThreads();
   control.githubResponses.getReviews = [
     {
       id: 7,
@@ -1921,7 +2040,13 @@ function startCommentsTab(kinds: string[], sort = 'newest') {
   localStorage.setItem('borgdock-quick-review-comment-sort', sort);
   return () => {
     useSettingsStore.setState({ settings });
-    for (const key of ['side-width', 'comment-kinds', 'comment-sort'])
+    for (const key of [
+      'side-width',
+      'comment-kinds',
+      'comment-sort',
+      'comment-scope',
+      'comment-resolved',
+    ])
       localStorage.removeItem(`borgdock-quick-review-${key}`);
   };
 }
@@ -1934,6 +2059,34 @@ export const CommentsByKind: Story = {
     const canvas = await openFiles(canvasElement);
     await userEvent.click(await canvas.findByRole('tab', { name: /Comments/ }));
     await canvas.findByText(/Pushed review-head/);
+  },
+};
+
+/** design/inline-comments frame A1: the threads already on the PR, under their lines in the walk. */
+export const ThreadsInWalk: Story = {
+  decorators: [commentsTabDecorator],
+  beforeEach: () => {
+    const restore = startCommentsTab([]);
+    // The panel at its default width: the diff gets the room.
+    localStorage.removeItem('borgdock-quick-review-side-width');
+    return restore;
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = await openFiles(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: /SaveOrderHandler.cs/ }));
+    await canvas.findByText('Open thread · 2 comments');
+    await canvas.findByText(/Resolved by mvisser/);
+  },
+};
+
+/** design/inline-comments frame B1: inline comments as threads, with their code and status. */
+export const CommentsAsThreads: Story = {
+  decorators: [commentsTabDecorator],
+  beforeEach: () => startCommentsTab([]),
+  play: async ({ canvasElement }) => {
+    const canvas = await openFiles(canvasElement);
+    await userEvent.click(await canvas.findByRole('tab', { name: /Comments/ }));
+    await canvas.findByRole('region', { name: 'Open thread on SaveOrderHandler.cs:44' });
   },
 };
 

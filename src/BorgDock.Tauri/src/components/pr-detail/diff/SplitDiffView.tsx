@@ -1,5 +1,5 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useMemo, useRef } from 'react';
+import { Fragment, type ReactNode, useMemo, useRef } from 'react';
 import { computeInlineChanges, findLinePairs } from '@/services/diff-parser';
 import type { DiffHunk, DiffLine, HighlightSpan, InlineChange, ReviewThread } from '@/types';
 import { DiffLineContent } from './DiffLineContent';
@@ -19,6 +19,8 @@ interface SplitDiffViewProps {
   onUnresolve?: (id: string) => void;
   onReply?: (id: string, body: string) => void;
   highlightLine?: number | null;
+  /** Drawn under a line across both sides (Quick Review's threads and risk marks). */
+  renderLineAttachment?: (line: DiffLine) => ReactNode;
 }
 
 interface SplitRow {
@@ -43,10 +45,12 @@ export function SplitDiffView({
   onUnresolve: _onUnresolve,
   onReply: _onReply,
   highlightLine: _highlightLine,
+  renderLineAttachment,
 }: SplitDiffViewProps) {
   const rows = useMemo(() => buildSplitRows(hunks), [hunks]);
 
-  if (rows.length > VIRTUALIZE_THRESHOLD) {
+  // Attachments sit between rows, which the virtual list can't measure.
+  if (rows.length > VIRTUALIZE_THRESHOLD && !renderLineAttachment) {
     return <VirtualSplitDiff rows={rows} syntaxHighlights={syntaxHighlights} />;
   }
 
@@ -133,64 +137,82 @@ export function SplitDiffView({
                 : 'context'
             : undefined;
 
+          // A context line is the same line on both sides: attach it once.
+          const attachments = renderLineAttachment
+            ? [
+                row.left && renderLineAttachment(row.left),
+                row.right && row.right !== row.left && renderLineAttachment(row.right),
+              ].filter(Boolean)
+            : [];
+
           return (
-            <tr key={i}>
-              {/* Left side */}
-              {/* style: line-type-driven gutter bg + userSelect CSS property */}
-              <td
-                className="select-none text-right pr-1 text-[12px] text-[var(--color-diff-line-number)] border-r border-[var(--color-diff-border)]"
-                style={{ backgroundColor: leftGutterBg, userSelect: 'none' }}
-              >
-                {row.left?.oldLineNumber ?? ''}
-              </td>
-              {/* style: line-type-driven cell bg + padding:0/overflow reset — cannot use className for per-row tokens */}
-              <td
-                className="border-r border-[var(--color-diff-border)]"
-                data-line-kind={leftKind}
-                style={{ backgroundColor: leftBg, padding: 0, overflow: 'hidden' }}
-              >
-                <div className="pl-2 whitespace-pre overflow-x-auto">
-                  {row.left && (
-                    <DiffLineContent
-                      content={row.left.content}
-                      inlineChanges={row.leftInline}
-                      syntaxSpans={
-                        row.leftOrigIdx !== undefined
-                          ? syntaxHighlights?.get(row.leftOrigIdx)
-                          : undefined
-                      }
-                    />
-                  )}
-                </div>
-              </td>
-              {/* Right side */}
-              {/* style: line-type-driven gutter bg + userSelect CSS property */}
-              <td
-                className="select-none text-right pr-1 text-[12px] text-[var(--color-diff-line-number)] border-r border-[var(--color-diff-border)]"
-                style={{ backgroundColor: rightGutterBg, userSelect: 'none' }}
-              >
-                {row.right?.newLineNumber ?? ''}
-              </td>
-              {/* style: line-type-driven cell bg + padding:0/overflow reset — cannot use className for per-row tokens */}
-              <td
-                data-line-kind={rightKind}
-                style={{ backgroundColor: rightBg, padding: 0, overflow: 'hidden' }}
-              >
-                <div className="pl-2 whitespace-pre overflow-x-auto">
-                  {row.right && (
-                    <DiffLineContent
-                      content={row.right.content}
-                      inlineChanges={row.rightInline}
-                      syntaxSpans={
-                        row.rightOrigIdx !== undefined
-                          ? syntaxHighlights?.get(row.rightOrigIdx)
-                          : undefined
-                      }
-                    />
-                  )}
-                </div>
-              </td>
-            </tr>
+            <Fragment key={i}>
+              <tr>
+                {/* Left side */}
+                {/* style: line-type-driven gutter bg + userSelect CSS property */}
+                <td
+                  className="select-none text-right pr-1 text-[12px] text-[var(--color-diff-line-number)] border-r border-[var(--color-diff-border)]"
+                  style={{ backgroundColor: leftGutterBg, userSelect: 'none' }}
+                >
+                  {row.left?.oldLineNumber ?? ''}
+                </td>
+                {/* style: line-type-driven cell bg + padding:0/overflow reset — cannot use className for per-row tokens */}
+                <td
+                  className="border-r border-[var(--color-diff-border)]"
+                  data-line-kind={leftKind}
+                  style={{ backgroundColor: leftBg, padding: 0, overflow: 'hidden' }}
+                >
+                  <div className="pl-2 whitespace-pre overflow-x-auto">
+                    {row.left && (
+                      <DiffLineContent
+                        content={row.left.content}
+                        inlineChanges={row.leftInline}
+                        syntaxSpans={
+                          row.leftOrigIdx !== undefined
+                            ? syntaxHighlights?.get(row.leftOrigIdx)
+                            : undefined
+                        }
+                      />
+                    )}
+                  </div>
+                </td>
+                {/* Right side */}
+                {/* style: line-type-driven gutter bg + userSelect CSS property */}
+                <td
+                  className="select-none text-right pr-1 text-[12px] text-[var(--color-diff-line-number)] border-r border-[var(--color-diff-border)]"
+                  style={{ backgroundColor: rightGutterBg, userSelect: 'none' }}
+                >
+                  {row.right?.newLineNumber ?? ''}
+                </td>
+                {/* style: line-type-driven cell bg + padding:0/overflow reset — cannot use className for per-row tokens */}
+                <td
+                  data-line-kind={rightKind}
+                  style={{ backgroundColor: rightBg, padding: 0, overflow: 'hidden' }}
+                >
+                  <div className="pl-2 whitespace-pre overflow-x-auto">
+                    {row.right && (
+                      <DiffLineContent
+                        content={row.right.content}
+                        inlineChanges={row.rightInline}
+                        syntaxSpans={
+                          row.rightOrigIdx !== undefined
+                            ? syntaxHighlights?.get(row.rightOrigIdx)
+                            : undefined
+                        }
+                      />
+                    )}
+                  </div>
+                </td>
+              </tr>
+              {attachments.map((attachment, j) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: at most one per side, in a fixed order.
+                <tr key={j}>
+                  <td colSpan={4} className="p-0 whitespace-normal">
+                    {attachment}
+                  </td>
+                </tr>
+              ))}
+            </Fragment>
           );
         })}
       </tbody>

@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Inline comments in Quick Review</title>
+<style>
+  :root { --ink: #17181c; --mut: #5d6069; --faint: #8a8d96; --line: #ececf0; --acc: #4f46e5; --acc-bg: #eef0ff; --acc-bd: #d9dcff; --ok: #1a7f37; --ok-bg: #eaf7ee; --ok-bd: #c9ead3; --warn: #8a5a00; --warn-bg: #fff6db; --warn-bd: #f3e2a6; --mk: #e11d48; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--foreground, var(--ink)); font: 13px/1.45 "Segoe UI", system-ui, sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 20px; }
+  .lead, .sec > p, .legend { color: var(--foreground, var(--ink)); opacity: .86; }
+  .lead { margin: 0 0 24px; max-width: 900px; }
+  .fitbox { width: 100%; }
+  .row > .fitbox { flex: 0 1 460px; }
+  .sec { margin-bottom: 36px; }
+  .sec h2 { margin: 0 0 2px; font-size: 16px; }
+  .sec h2 .rec { margin-left: 8px; padding: 1px 8px; border-radius: 10px; background: var(--ok-bg); color: var(--ok); font-size: 11.5px; font-weight: 600; vertical-align: 2px; }
+  .sec > p { margin: 0 0 12px; max-width: 900px; color: var(--mut); }
+  .row { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+  .legend { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; max-width: 900px; }
+  .legend li { display: grid; grid-template-columns: 24px 1fr; gap: 6px; }
+  .n { width: 18px; height: 18px; border-radius: 50%; background: var(--mk); color: #fff; font-size: 11px; font-weight: 600; display: inline-grid; place-items: center; }
+  .mk { position: absolute; z-index: 5; width: 24px; height: 24px; border-radius: 50%; background: var(--mk); color: #fff; font: 600 13px/24px system-ui; text-align: center; box-shadow: 0 0 0 4px rgba(225,29,72,.2); }
+  .decide { margin-top: 12px; max-width: 900px; padding: 10px 12px; border: 1px solid var(--acc-bd); border-radius: 9px; background: #fafaff; }
+  .decide b { color: #3730a3; }
+
+  .app { position: relative; background: #fff; border: 1px solid #dcdce2; border-radius: 12px; box-shadow: 0 8px 28px rgba(20,20,40,.12); overflow: hidden; }
+  code, .mono { font-family: "Cascadia Mono", Consolas, monospace; }
+  .i { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; vertical-align: -2px; }
+
+  /* walk */
+  .walk { width: 1060px; height: 640px; display: grid; grid-template-columns: 250px 1fr; }
+  .tree { border-right: 1px solid var(--line); background: #fcfcfd; padding: 12px 10px; }
+  .fold { padding: 8px 8px 3px; color: #7a7d86; font-size: 11.5px; }
+  .file { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 7px; font-size: 12.5px; }
+  .file.cur { background: var(--acc-bg); color: #1e1b4b; font-weight: 500; }
+  .file .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ck { width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid #c4c6ce; flex: none; }
+  .ck.on { background: var(--ok); border-color: var(--ok); }
+  .cb { display: inline-flex; align-items: center; gap: 3px; padding: 0 6px; height: 18px; border-radius: 9px; font-size: 11px; font-weight: 500; }
+  .cb.open { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-bd); }
+  .cb.done { background: #f1f1f5; color: #7a7d86; border: 1px solid #e3e3e8; }
+  .cb .i { width: 11px; height: 11px; }
+  .pane { min-width: 0; display: flex; flex-direction: column; }
+  .ph { height: 42px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid var(--line); }
+  .ph .path { font-size: 12px; }
+  .ph .path b { font-weight: 600; }
+  .sp { flex: 1; }
+  .nav { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px 2px 9px; border: 1px solid var(--warn-bd); background: var(--warn-bg); color: var(--warn); border-radius: 8px; font-size: 12px; white-space: nowrap; }
+  .nav button { all: unset; width: 22px; height: 20px; display: grid; place-items: center; border-radius: 5px; color: var(--warn); }
+  .kbd { display: inline-block; min-width: 16px; padding: 0 4px; border: 1px solid #d7d7de; border-bottom-width: 2px; border-radius: 4px; background: #fff; color: #4a4d55; font: 500 10.5px/15px system-ui; text-align: center; }
+  .markbtn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid #d7d7de; border-radius: 7px; font-size: 12px; }
+  .diff { flex: 1; overflow: hidden; font-size: 12px; line-height: 20px; }
+  .hunk { padding: 2px 14px; background: #f5f6fb; color: #6e7180; font-family: "Cascadia Mono", Consolas, monospace; }
+  .ln { display: grid; grid-template-columns: 22px 40px 40px 18px 1fr; font-family: "Cascadia Mono", Consolas, monospace; }
+  .ln > span:nth-child(2), .ln > span:nth-child(3) { padding-right: 8px; text-align: right; color: #a3a6af; }
+  .ln > span:nth-child(4) { color: #a3a6af; }
+  .ln .c { white-space: pre; overflow: hidden; }
+  .ln.a { background: #eaf7ee; } .ln.a > span:nth-child(-n+4) { background: #d8f0e0; color: #4f7f5e; }
+  .ln.d { background: #fdeef0; } .ln.d > span:nth-child(-n+4) { background: #f9d9de; color: #9b4250; }
+  .ln.anchor { box-shadow: inset 3px 0 0 #d97706; }
+  .gut { display: grid; place-items: center; color: #d97706; }
+  .gut .i { width: 13px; height: 13px; }
+  .gut.res { color: #a3a6af; }
+  .k { color: #8250df; } .s { color: #0a3069; } .f { color: #6639ba; } .cm { color: #6e7781; }
+
+  .thread { margin: 4px 14px 8px 120px; border: 1px solid #e6e1d3; border-left: 3px solid #d97706; border-radius: 9px; background: #fff; font-family: "Segoe UI", system-ui, sans-serif; }
+  .thread .th { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); background: #fffcf3; font-size: 11.5px; color: var(--warn); font-weight: 600; }
+  .thread .th .sp { flex: 1; }
+  .btn { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 6px; color: #3b3d44; font-size: 12px; font-weight: 500; }
+  .btn.line { border: 1px solid #d7d7de; background: #fff; }
+  .cm-row { display: grid; grid-template-columns: 22px 1fr; gap: 8px; padding: 8px 10px; }
+  .cm-row + .cm-row { border-top: 1px solid #f2f2f5; }
+  .cm-row.reply { padding-left: 22px; }
+  .av { width: 22px; height: 22px; border-radius: 50%; background: #dfe3ff; color: #3730a3; font-size: 9.5px; font-weight: 600; display: grid; place-items: center; }
+  .av.bot { background: #eef6ee; color: #1a7f37; }
+  .av.me { background: #ffe6ef; color: #9d174d; }
+  .who { display: flex; align-items: center; gap: 6px; font-size: 11.5px; }
+  .who b { font-weight: 600; }
+  .who .t { margin-left: auto; color: var(--faint); font-size: 11px; }
+  .tag { padding: 0 6px; border-radius: 8px; font-size: 10.5px; font-weight: 500; background: #f1f1f5; color: #5d6069; }
+  .tag.agent { background: #f3edff; color: #6d28d9; }
+  .tag.own { background: var(--acc-bg); color: #3730a3; }
+  .body { font-size: 12.5px; color: #2f3138; margin-top: 2px; }
+  .body code { font-size: 11.5px; padding: 0 3px; border-radius: 4px; background: #f3f3f6; }
+  .tf { display: flex; gap: 6px; padding: 6px 10px; border-top: 1px solid var(--line); }
+  .folded { margin: 2px 14px 6px 120px; display: flex; align-items: center; gap: 8px; padding: 5px 10px; border: 1px solid #e3e3e8; border-radius: 8px; background: #fafafb; color: #6e7180; font-size: 12px; font-family: "Segoe UI", system-ui, sans-serif; }
+  .folded .q { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #4a4d55; }
+  .folded a { color: var(--acc); font-weight: 500; }
+  .outdated { display: flex; align-items: center; gap: 8px; padding: 7px 14px; background: #f7f7fa; border-bottom: 1px solid var(--line); color: #5d6069; font-size: 12px; }
+  .outdated a { color: var(--acc); font-weight: 500; }
+  .draft { margin: 4px 14px 8px 120px; padding: 8px 10px; border: 1px dashed var(--acc-bd); border-radius: 9px; background: #fafaff; font-size: 12px; color: #3b3d44; font-family: "Segoe UI", system-ui, sans-serif; }
+  .draft .dh { color: #6e7180; font-size: 11px; margin-bottom: 2px; }
+  .pop { position: absolute; z-index: 4; width: 300px; padding: 8px 10px; border: 1px solid #e3e3e8; border-radius: 9px; background: #fff; box-shadow: 0 8px 24px rgba(20,20,40,.16); font-size: 12px; }
+
+  /* comments tab */
+  .side { width: 460px; height: 760px; display: flex; flex-direction: column; background: #fcfcfd; }
+  .tabs { display: flex; gap: 2px; padding: 6px 8px 0 10px; border-bottom: 1px solid var(--line); background: #fff; }
+  .tab { padding: 7px 8px 8px; border-bottom: 2px solid transparent; color: #5d6069; font-size: 12px; }
+  .tab.on { color: var(--ink); border-color: var(--acc); font-weight: 500; }
+  .tab .c { margin-left: 4px; padding: 0 5px; border-radius: 8px; background: #ececf2; font-size: 10.5px; }
+  .tab .c.open { background: var(--warn-bg); color: var(--warn); }
+  .tb { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: #fff; }
+  .tbr { display: flex; align-items: center; gap: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 12px; border: 1px solid #e3e3e8; background: #fff; color: #3b3d44; font-size: 11.5px; }
+  .chip .ct { color: var(--faint); }
+  .chip.on { background: var(--acc-bg); border-color: var(--acc-bd); color: #312e81; }
+  .seg { display: inline-flex; border: 1px solid #e3e3e8; border-radius: 7px; overflow: hidden; background: #fff; }
+  .seg span { padding: 3px 9px; font-size: 11.5px; color: #5d6069; border-right: 1px solid #e3e3e8; }
+  .seg span:last-child { border-right: 0; }
+  .seg span.on { background: #f1f1f5; color: var(--ink); font-weight: 500; }
+  .seg .ct { color: var(--faint); margin-left: 3px; }
+  .tog { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: #5d6069; }
+  .sw { width: 24px; height: 14px; border-radius: 7px; background: #d7d7de; position: relative; }
+  .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+  .list { flex: 1; overflow: hidden; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
+  .grp { display: flex; align-items: center; gap: 6px; margin-top: 2px; color: #7a7d86; font-size: 11.5px; font-weight: 600; }
+  .grp code { color: #3b3d44; font-weight: 500; }
+  .card { border: 1px solid #e3e3e8; border-radius: 10px; background: #fff; overflow: hidden; }
+  .card.open { border-left: 3px solid #d97706; }
+  .ch { display: flex; align-items: center; gap: 6px; padding: 7px 10px; font-size: 11.5px; color: #5d6069; }
+  .loc { all: unset; color: var(--acc); font: 500 11.5px "Cascadia Mono", Consolas, monospace; cursor: pointer; }
+  .st { padding: 0 7px; border-radius: 8px; font-size: 10.5px; font-weight: 600; }
+  .st.open { background: var(--warn-bg); color: var(--warn); }
+  .st.res { background: var(--ok-bg); color: var(--ok); }
+  .st.out { background: #f1f1f5; color: #6e7180; }
+  .snip { margin: 0 10px 4px; border: 1px solid #f0f0f3; border-radius: 6px; font: 11px/17px "Cascadia Mono", Consolas, monospace; overflow: hidden; }
+  .snip div { display: grid; grid-template-columns: 30px 14px 1fr; white-space: pre; color: #3b3d44; }
+  .snip div > span:first-child { text-align: right; padding-right: 6px; color: #a3a6af; }
+  .snip div > span:nth-child(2) { color: #a3a6af; }
+  .snip .a { background: #f1faf3; }
+  .snip .hl { background: #fff4d6; box-shadow: inset 2px 0 0 #d97706; }
+  .more { padding: 2px 10px 2px 40px; color: var(--acc); font-size: 11.5px; font-weight: 500; }
+  .gen { padding: 8px 10px; }
+  .crow { display: flex; align-items: center; gap: 8px; padding: 7px 10px; font-size: 12px; }
+  .crow + .crow { border-top: 1px solid #f2f2f5; }
+  .crow .q { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #3b3d44; }
+  .crow .rc { color: var(--faint); font-size: 11px; white-space: nowrap; }
+  .crow.res .q { color: #8a8d96; }
+  .foldline { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px dashed #d7d7de; border-radius: 9px; color: #6e7180; font-size: 12px; }
+  .foldline a { margin-left: auto; color: var(--acc); font-weight: 500; }
+</style>
+</head>
+<body>
+<h1>Inline comments in Quick Review</h1>
+<p class="lead">Two changes: the walk's diff shows the review threads already on the PR, and the Comments tab groups inline comments into threads with their status. Made-up data (the <code>acme</code> shop). Pick one layout for each; the decisions at the end of each section are my defaults.</p>
+
+<!-- ============ A1 ============ -->
+<section class="sec">
+  <h2>A1 · Threads open under their line <span class="rec">Recommended</span></h2>
+  <p>Open threads are expanded where they sit in the diff. Resolved threads fold to one line. Threads on code the PR has since changed (outdated) sit at the top of the file, folded.</p>
+  <div class="app walk">
+    <span class="mk" style="left: 214px; top: 70px">1</span>
+    <span class="mk" style="left: 646px; top: 8px">2</span>
+    <span class="mk" style="left: 252px; top: 50px">3</span>
+    <span class="mk" style="left: 1020px; top: 200px">4</span>
+    <span class="mk" style="left: 1020px; top: 470px">5</span>
+    <span class="mk" style="left: 1020px; top: 544px">6</span>
+    <aside class="tree">
+      <div class="fold">src/checkout</div>
+      <div class="file done"><span class="ck on"></span><span class="nm">cart-total.ts</span><span class="cb done"><svg class="i" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>1</span></div>
+      <div class="file cur"><span class="ck"></span><span class="nm">payment-client.ts</span><span class="cb open"><svg class="i" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>2</span></div>
+      <div class="file"><span class="ck"></span><span class="nm">retry.ts</span></div>
+      <div class="fold">src/checkout/__tests__</div>
+      <div class="file"><span class="ck"></span><span class="nm">payment-client.test.ts</span><span class="cb open"><svg class="i" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>1</span></div>
+      <div class="fold">docs</div>
+      <div class="file"><span class="ck"></span><span class="nm">payments.md</span></div>
+    </aside>
+    <div class="pane">
+      <div class="ph">
+        <span class="path">src/checkout/<b>payment-client.ts</b></span>
+        <span class="sp"></span>
+        <span class="nav">2 open · 1 resolved <button title="Previous thread">‹</button><button title="Next thread">›</button></span>
+        <span class="kbd">T</span>
+        <span class="markbtn">Mark reviewed <span class="kbd">V</span></span>
+      </div>
+      <div class="outdated"><svg class="i" viewBox="0 0 24 24"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg> 1 outdated thread on code this PR has since changed · <a>Show</a></div>
+      <div class="diff">
+        <div class="hunk">@@ -38,12 +38,18 @@ export class PaymentClient {</div>
+        <div class="ln"><span></span><span>38</span><span>38</span><span></span><span class="c">  <span class="k">async</span> <span class="f">charge</span>(order: Order): Promise&lt;Receipt&gt; {</span></div>
+        <div class="ln d"><span></span><span>39</span><span></span><span>-</span><span class="c">    <span class="k">const</span> res = <span class="k">await</span> fetch(<span class="k">this</span>.url, { method: <span class="s">'POST'</span> });</span></div>
+        <div class="ln a"><span></span><span></span><span>39</span><span>+</span><span class="c">    <span class="k">const</span> res = <span class="k">await</span> <span class="f">withRetry</span>(() =&gt; fetch(<span class="k">this</span>.url, {</span></div>
+        <div class="ln a"><span></span><span></span><span>40</span><span>+</span><span class="c">      method: <span class="s">'POST'</span>, body: JSON.<span class="f">stringify</span>(order),</span></div>
+        <div class="ln a"><span></span><span></span><span>41</span><span>+</span><span class="c">    }), { attempts: <span class="k">5</span> });</span></div>
+        <div class="ln a anchor"><span class="gut"><svg class="i" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><span></span><span>42</span><span>+</span><span class="c">    <span class="k">if</span> (!res.ok) <span class="k">throw new</span> <span class="f">PaymentError</span>(res.status);</span></div>
+        <div class="thread">
+          <div class="th">Open thread · 2 comments<span class="sp"></span><span class="btn">Reply</span><span class="btn">Resolve</span><span class="btn">GitHub</span></div>
+          <div class="cm-row"><span class="av">MJ</span><div><div class="who"><b>mjansen</b><span class="t">3h ago</span></div><div class="body">Retrying a <code>POST</code> that charges a card can double-charge when the first call timed out after the server took it. Send an idempotency key with the order id?</div></div></div>
+          <div class="cm-row reply"><span class="av">LV</span><div><div class="who"><b>lvos</b><span class="tag own">PR author</span><span class="t">1h ago</span></div><div class="body">Good catch. The gateway takes <code>Idempotency-Key</code>; I'll add it.</div></div></div>
+        </div>
+        <div class="ln a"><span></span><span></span><span>43</span><span>+</span><span class="c">    <span class="k">return</span> res.<span class="f">json</span>();</span></div>
+        <div class="ln"><span></span><span>41</span><span>44</span><span></span><span class="c">  }</span></div>
+        <div class="hunk">@@ -55,6 +58,9 @@ export class PaymentClient {</div>
+        <div class="ln a"><span class="gut res"><svg class="i" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><span></span><span>58</span><span>+</span><span class="c">  <span class="k">private</span> timeoutMs = <span class="k">8000</span>;</span></div>
+        <div class="folded"><svg class="i" viewBox="0 0 24 24" style="color:#1a7f37"><path d="M20 6 9 17l-5-5"/></svg> Resolved by lvos · 3 comments · <span class="q">acme-review-bot: "Hard-coded timeout; read it from config like the other clients do."</span><a>Show</a></div>
+        <div class="ln a"><span class="gut" style="color:#4f46e5"><svg class="i" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><span></span><span>59</span><span>+</span><span class="c">  <span class="k">private</span> attempts = <span class="k">5</span>;</span></div>
+        <div class="draft"><div class="dh">Your draft · posts with your review</div>Five attempts at 8 s each is 40 s on the checkout page. Three?</div>
+      </div>
+    </div>
+  </div>
+  <ol class="legend">
+    <li><span class="n">1</span><span>The tree shows a comment count per file: amber while a thread is open, grey when every thread is resolved. That is how you find which files people talked about.</span></li>
+    <li><span class="n">2</span><span>The file header counts its threads; ‹ › and <span class="kbd">T</span> / <span class="kbd">Shift</span>+<span class="kbd">T</span> jump to the next or previous open thread, moving on to the next file with one when this file has none left.</span></li>
+    <li><span class="n">3</span><span>Outdated threads (their line is no longer in the diff) sit folded at the top of the file. Show lists them with the code they were left on.</span></li>
+    <li><span class="n">4</span><span>An open thread sits under its line, with the line marked in the gutter. Reply, Resolve and GitHub act right away, as in the PR window's Files tab; a reply is not held for your review.</span></li>
+    <li><span class="n">5</span><span>A resolved thread is one line; Show opens it in place.</span></li>
+    <li><span class="n">6</span><span>Your own draft comments keep their look (dashed, "posts with your review"), so they never read as someone else's thread.</span></li>
+  </ol>
+</section>
+
+<!-- ============ A2 ============ -->
+<section class="sec">
+  <h2>A2 · Markers only, a thread opens on click</h2>
+  <p>The diff stays as compact as today. Lines with a thread get a marker in the gutter; hovering shows the first comment, clicking opens the thread as in A1. The tree counts and the <span class="kbd">T</span> navigation are the same.</p>
+  <div class="app walk" style="height: 330px; grid-template-columns: 1fr">
+    <div class="pane">
+      <div class="ph">
+        <span class="path">src/checkout/<b>payment-client.ts</b></span>
+        <span class="sp"></span>
+        <span class="nav">2 open · 1 resolved <button>‹</button><button>›</button></span>
+        <span class="kbd">T</span>
+      </div>
+      <div class="diff" style="position: relative">
+        <div class="hunk">@@ -38,12 +38,18 @@ export class PaymentClient {</div>
+        <div class="ln"><span></span><span>38</span><span>38</span><span></span><span class="c">  <span class="k">async</span> <span class="f">charge</span>(order: Order): Promise&lt;Receipt&gt; {</span></div>
+        <div class="ln a"><span></span><span></span><span>39</span><span>+</span><span class="c">    <span class="k">const</span> res = <span class="k">await</span> <span class="f">withRetry</span>(() =&gt; fetch(<span class="k">this</span>.url, {</span></div>
+        <div class="ln a"><span></span><span></span><span>40</span><span>+</span><span class="c">      method: <span class="s">'POST'</span>, body: JSON.<span class="f">stringify</span>(order),</span></div>
+        <div class="ln a"><span></span><span></span><span>41</span><span>+</span><span class="c">    }), { attempts: <span class="k">5</span> });</span></div>
+        <div class="ln a anchor"><span class="gut"><span class="cb open" style="height:16px;padding:0 4px">2</span></span><span></span><span>42</span><span>+</span><span class="c">    <span class="k">if</span> (!res.ok) <span class="k">throw new</span> <span class="f">PaymentError</span>(res.status);</span></div>
+        <div class="pop" style="left: 30px; top: 146px"><div class="who"><b>mjansen</b><span class="t">3h ago · 1 reply</span></div><div class="body">Retrying a <code>POST</code> that charges a card can double-charge when the first call timed out…</div><div style="margin-top:6px;color:#4f46e5;font-weight:500">Click to open the thread</div></div>
+        <div class="ln a"><span></span><span></span><span>43</span><span>+</span><span class="c">    <span class="k">return</span> res.<span class="f">json</span>();</span></div>
+        <div class="ln"><span></span><span>41</span><span>44</span><span></span><span class="c">  }</span></div>
+        <div class="hunk">@@ -55,6 +58,9 @@ export class PaymentClient {</div>
+        <div class="ln a"><span class="gut res"><span class="cb done" style="height:16px;padding:0 4px">3</span></span><span></span><span>58</span><span>+</span><span class="c">  <span class="k">private</span> timeoutMs = <span class="k">8000</span>;</span></div>
+        <div class="ln a"><span></span><span></span><span>59</span><span>+</span><span class="c">  <span class="k">private</span> attempts = <span class="k">5</span>;</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="decide"><b>Why A1:</b> the problem is that comments are hard to find. A2 keeps them one click away on every line, and a two-line marker is easy to scroll past. A1 costs vertical space only where someone actually commented.</div>
+</section>
+
+<!-- ============ B1 ============ -->
+<section class="sec">
+  <h2>B1 · Comments tab: inline comments as threads <span class="rec">Recommended</span></h2>
+  <p>Replies stay with the comment they answer, each thread shows the code it is on and whether it is open, resolved or outdated. A new switch picks General or On code; resolved threads are hidden behind a count.</p>
+  <div class="row">
+    <div class="app side" style="position: relative; height: 680px">
+      <span class="mk" style="left: 418px; top: 4px">1</span>
+      <span class="mk" style="left: 262px; top: 101px">2</span>
+      <span class="mk" style="left: 418px; top: 160px">3</span>
+      <span class="mk" style="left: 418px; top: 392px">4</span>
+      <span class="mk" style="left: 300px; top: 636px">5</span>
+      <div class="tabs"><span class="tab">Guide</span><span class="tab">Risk</span><span class="tab">Checks</span><span class="tab on">Comments<span class="c open">3 open</span></span><span class="tab">Work item</span></div>
+      <div class="tb">
+        <div class="tbr"><span class="chip on">Humans <span class="ct">6</span></span><span class="chip">Agents <span class="ct">2</span></span><span class="chip">Bots <span class="ct">4</span></span><span class="chip">Actions <span class="ct">1</span></span><span class="sp" style="flex:1"></span><span class="chip">↕ Newest</span></div>
+        <div class="tbr"><span class="seg"><span class="on">All<span class="ct">9</span></span><span>On code<span class="ct">5</span></span><span>General<span class="ct">4</span></span></span><span class="sp" style="flex:1"></span><span class="tog"><span class="sw"></span>Resolved (2)</span></div>
+      </div>
+      <div class="list">
+        <div class="card open">
+          <div class="ch"><button class="loc">payment-client.ts:42</button><span class="st open">Open</span><span style="flex:1"></span><span class="btn">Show in file</span></div>
+          <div class="snip">
+            <div class="a"><span>41</span><span>+</span><span>    }), { attempts: 5 });</span></div>
+            <div class="hl"><span>42</span><span>+</span><span>    if (!res.ok) throw new PaymentError(…</span></div>
+          </div>
+          <div class="cm-row"><span class="av">MJ</span><div><div class="who"><b>mjansen</b><span class="t">3h ago</span></div><div class="body">Retrying a <code>POST</code> that charges a card can double-charge when the first call timed out after the server took it. Send an idempotency key?</div></div></div>
+          <div class="cm-row reply"><span class="av">LV</span><div><div class="who"><b>lvos</b><span class="tag own">PR author</span><span class="t">1h ago</span></div><div class="body">Good catch, I'll add <code>Idempotency-Key</code>.</div></div></div>
+          <div class="tf"><span class="btn line">Reply</span><span class="btn line">Resolve</span><span style="flex:1"></span><span class="btn">GitHub</span></div>
+        </div>
+        <div class="card">
+          <div class="gen"><div class="who"><span class="av" style="width:20px;height:20px">TS</span><b>tsmit</b><span class="tag">Review · Commented</span><span class="t">4h ago</span></div><div class="body" style="margin-top:4px">Looks fine overall. Two questions inline about the retry.</div></div>
+        </div>
+        <div class="card open">
+          <div class="ch"><button class="loc">payment-client.test.ts:17</button><span class="st open">Open</span><span style="flex:1"></span><span class="btn">Show in file</span></div>
+          <div class="snip"><div class="hl"><span>17</span><span>+</span><span>  it.skip('retries on 503', async () =&gt; {</span></div></div>
+          <div class="cm-row"><span class="av">MJ</span><div><div class="who"><b>mjansen</b><span class="t">3h ago</span></div><div class="body">Why skipped? This is the one test for the new path.</div></div></div>
+          <div class="tf"><span class="btn line">Reply</span><span class="btn line">Resolve</span><span style="flex:1"></span><span class="btn">GitHub</span></div>
+        </div>
+        <div class="foldline"><svg class="i" viewBox="0 0 24 24" style="color:#1a7f37"><path d="M20 6 9 17l-5-5"/></svg>2 resolved threads hidden<a>Show</a></div>
+      </div>
+    </div>
+    <ol class="legend" style="flex: 1; min-width: 300px; margin: 0">
+      <li><span class="n">1</span><span>The tab counts open threads, so you see there is talk before opening it.</span></li>
+      <li><span class="n">2</span><span>The author chips and sort stay. New: All · On code · General, and a Resolved switch (off by default, remembered like the chips). A thread counts for the kind of whoever started it.</span></li>
+      <li><span class="n">3</span><span>A thread card: where it is (opens the file in the walk at that line), its status, two lines of the code it is on, the comments in order with replies indented. Long threads show the first comment and the last two, with "N more" between.</span></li>
+      <li><span class="n">4</span><span>General comments and reviews look as today.</span></li>
+      <li><span class="n">5</span><span>Resolved threads fold into one line at the end. "By file" sort keeps its file groups, now with threads in them.</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ B2 ============ -->
+<section class="sec">
+  <h2>B2 · Comments tab: compact thread rows</h2>
+  <p>Same grouping and switch as B1, but each thread is one line until you open it. More fits on screen; you read less without clicking.</p>
+  <div class="app side" style="height: 420px">
+    <div class="tabs"><span class="tab">Guide</span><span class="tab">Risk</span><span class="tab">Checks</span><span class="tab on">Comments<span class="c open">3 open</span></span><span class="tab">Work item</span></div>
+    <div class="tb"><div class="tbr"><span class="seg"><span>All<span class="ct">9</span></span><span class="on">On code<span class="ct">5</span></span><span>General<span class="ct">4</span></span></span><span style="flex:1"></span><span class="tog"><span class="sw" style="background:#4f46e5"></span>Resolved (2)</span></div></div>
+    <div class="list" style="gap: 6px">
+      <div class="grp"><code>payment-client.ts</code> · 3</div>
+      <div class="card">
+        <div class="crow"><span class="st open">Open</span><button class="loc">:42</button><span class="q">mjansen: Retrying a POST that charges a card can double-charge…</span><span class="rc">2</span></div>
+        <div class="crow res"><span class="st res">Resolved</span><button class="loc">:58</button><span class="q">acme-review-bot: Hard-coded timeout; read it from config…</span><span class="rc">3</span></div>
+        <div class="crow res"><span class="st out">Outdated</span><button class="loc">:31</button><span class="q">tsmit: This import is unused now.</span><span class="rc">1</span></div>
+      </div>
+      <div class="grp"><code>payment-client.test.ts</code> · 1</div>
+      <div class="card"><div class="crow"><span class="st open">Open</span><button class="loc">:17</button><span class="q">mjansen: Why skipped? This is the one test for the new path.</span><span class="rc">1</span></div></div>
+      <div class="grp"><code>cart-total.ts</code> · 1</div>
+      <div class="card"><div class="crow"><span class="st open">Open</span><button class="loc">:8</button><span class="q">acme-agent: Rounding happens before the discount here, so…</span><span class="rc">1</span></div></div>
+    </div>
+  </div>
+  <div class="decide"><b>Why B1:</b> the Comments tab is where you go to read what people said; making each thread a click away again is close to today's problem. B2 suits a PR with dozens of bot threads, and B1's Resolved switch plus the kind chips already cut that down.</div>
+</section>
+
+<section class="sec">
+  <h2>Left out on purpose</h2>
+  <p>Starting a new thread from the walk stays as today (a draft that posts with your review). Suggestions (<code>```suggestion</code> blocks) render as plain code; applying them is a separate job. The PR window's Discussion tab is unchanged.</p>
+</section>
+<script>
+  // Shrink each mock window to the page width; the mockups are drawn at app size.
+  for (const app of document.querySelectorAll('.app')) {
+    const box = document.createElement('div');
+    box.className = 'fitbox';
+    app.replaceWith(box);
+    box.append(app);
+  }
+  function fit() {
+    for (const box of document.querySelectorAll('.fitbox')) {
+      const app = box.firstElementChild;
+      app.style.zoom = 1;
+      app.style.zoom = Math.min(1, box.clientWidth / app.offsetWidth);
+    }
+  }
+  fit();
+  addEventListener('resize', fit);
+</script>
+</body>
+</html>
