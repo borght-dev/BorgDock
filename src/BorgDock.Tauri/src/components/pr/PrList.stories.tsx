@@ -538,6 +538,10 @@ export const QueueMarks: Story = {
   globals: { theme: 'light' },
 };
 
+export const QueueMarksDark: Story = {
+  args: { queued: [2, 0, 5, 1] },
+};
+
 /** A click on a row's circle puts the PR at the end of the queue. */
 export const QueueAddOne: Story = {
   args: { queued: [2, 0] },

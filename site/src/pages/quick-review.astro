@@ -11,6 +11,7 @@ import { quickReviewVideo } from '~/data/media';
 
 const toc = [
   { id: 'start', label: 'Start' },
+  { id: 'before', label: 'Before you approve' },
   { id: 'in-view', label: 'The pull request in view' },
   { id: 'guide', label: 'Review Guide' },
   { id: 'walk', label: 'File by file' },
@@ -31,6 +32,7 @@ const keyGroups = [
     keys: [
       ['V', 'Mark the file reviewed and open the next one'],
       ['N / P', 'Next or previous file'],
+      ['T / Shift+T', 'Next or previous open comment thread'],
       ['J / K', 'Scroll the diff'],
       ['D', 'Open or close the whole description'],
       [']', 'Fold the panel beside the diff into a rail'],
@@ -54,7 +56,12 @@ const keyGroups = [
   },
   {
     name: 'In the main window',
-    keys: [['Shift+R', 'Start Quick review on every pull request waiting for your review']],
+    keys: [
+      ['Shift+R', 'Start Quick review on every pull request waiting for your review'],
+      ['Q', 'Put the selected pull request in your review queue, or take it out'],
+      ['Alt+↑ / Alt+↓', 'Move the selected pull request up or down your queue'],
+      ['Shift+J / Shift+K', "Next or previous pull request in your queue, from a pull request's page"],
+    ],
   },
 ];
 ---
@@ -85,13 +92,31 @@ const keyGroups = [
         </p>
         <p>
           Each one opens on its description, screenshots included, next to the linked work item, its
-          checks and how many files are left. Review files starts the walk. Review later sends it to
-          the back of the line.
+          checks and how many files are left. Review files starts the walk. Review later moves on to
+          the next one; in a queue run the pull request stays in your queue.
+        </p>
+        <p>
+          Want your own order? Line up a review queue on the Pull requests list and press Review in
+          this order.
         </p>
         <Capture slot="media" slug="quick-review-overview" />
       </Job>
 
-      <Job id="in-view" eyebrow="The pull request in view" title="Keep the pull request above the code" reverse reading>
+      <Job id="before" eyebrow="Before you approve" title="Know what to look at before you approve" reverse reading>
+        <p>
+          Each review card opens with a short list of what needs a look first, worst on top: a required check
+          that never ran on the latest commit, failing or running checks, conflicts or the pull request
+          it is stacked on, open threads, proof and the linked work items.
+        </p>
+        <p>
+          Every row has a button that takes you to the answer. Below the list sits the same panel you
+          get in the walk, with a Files tab for the folders and your progress. Press 1 to 5 to switch
+          tabs.
+        </p>
+        <Capture slot="media" slug="quick-review-before-you-approve" />
+      </Job>
+
+      <Job id="in-view" eyebrow="The pull request in view" title="Keep the pull request above the code" reading>
         <p>
           The pull request stays at the top while you read its files: who opened it, the branch, CI,
           conflicts, the linked work item and its labels in their GitHub colours.
@@ -107,7 +132,7 @@ const keyGroups = [
         <Capture slot="media" slug="quick-review-walk" />
       </Job>
 
-      <Job id="guide" eyebrow="Review Guide" title="Open the chapter you want to check" reading>
+      <Job id="guide" eyebrow="Review Guide" title="Open the chapter you want to check" reverse reading>
         <p>The guide groups related files into chapters and explains what to check in each. Pick a chapter to open its first diff.</p>
         <p>In this sample pull request, Refund total pairs the calculation with its tests. Press V after reading the calculation to move straight to the test cases.</p>
         <Recording slot="media" slug="review-guide" />
@@ -155,18 +180,27 @@ const keyGroups = [
 
       <Job id="comments" eyebrow="Comments" title="Read the comments that matter" reverse reading>
         <p>
-          Filter the Comments tab by Humans, Agents, Bots and GitHub Actions, or combine them. Sort
+          Comments on the code show up in the diff, under the line they are about, in Unified and Split
+          view. Open threads show in full, resolved ones fold to one line, and comments on code that has
+          since changed wait above the file. Press T for the next open thread and Shift+T to go back.
+          Reply, resolve or open a thread on GitHub without leaving the review.
+        </p>
+        <p>
+          The Comments tab keeps replies with the comment they answer and splits them into All, On
+          code and General; click a thread's place to open its file in the walk. Filter by Humans,
+          Agents, Bots and Actions, or combine them. Sort
           newest first, oldest first or by file, with the file you are reading first.
         </p>
         <p>
           Tell BorgDock which accounts your agents post from in Settings → Agents → Comment authors, or
           right-click a comment to move its author.
         </p>
-        <Capture slot="media" slug="quick-review-comments" />
+        <Capture slot="media" slug="quick-review-threads" />
       </Job>
 
       <Job id="own" eyebrow="Your own pull request" title="Walk through your change before asking for review" reading>
         <p>Choose Walk through on your pull request. Check the guide, what could break and the files, then press Done to finish privately or post your line notes as a comment.</p>
+        <p>Merged and closed pull requests offer Walk through too, to catch up on a change that already landed. As on your own, Done finishes privately and Post comment sends your line notes.</p>
         <Capture slot="media" slug="own-pr-walk-through" />
       </Job>
 
