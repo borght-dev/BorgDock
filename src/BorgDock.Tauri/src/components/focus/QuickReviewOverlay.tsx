@@ -59,7 +59,7 @@ import { useE2eStore } from '@/services/e2e/load';
 import { isImagePath } from '@/services/github/images';
 import { postComment } from '@/services/github/mutations';
 import { getClientForRepo } from '@/services/github/singleton';
-import { isMyPr } from '@/services/pr-grouping';
+import { isWalkThrough } from '@/services/pr-grouping';
 import type { ApprovalMerge } from '@/services/pr-review';
 import {
   isGeneratedPath,
@@ -408,7 +408,7 @@ export function QuickReviewOverlay() {
 
   const current = queue[index];
   const complete = state === 'complete';
-  const walkingOwn = !complete && !!current && isMyPr(current, username);
+  const walkingOwn = !complete && !!current && isWalkThrough(current, username);
   const reviewedKeys = new Set([
     ...Object.keys(activity),
     ...handledInRun.current,
@@ -787,8 +787,8 @@ function QuickReviewWorkspace({
   const walkPhase = usePresence(mode === 'walk', motionMs('--motion-push', 260));
 
   const detail = snapshot?.pr ?? pr.pullRequest;
-  /** My own PR: walked through like a review, but never approved or blocked. */
-  const own = usePrStore((s) => isMyPr(pr, s.username));
+  /** My own PR, or a merged or closed one: walked through like a review, never approved or blocked. */
+  const own = usePrStore((s) => isWalkThrough(pr, s.username));
   const fit = useRunFit(pr);
   const mergeOffer = mergeOfferFor(fit, !!detail.autoMergeEnabled);
   const client = getClientForRepo(detail.repoOwner, detail.repoName);

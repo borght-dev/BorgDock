@@ -101,6 +101,8 @@ export interface RawReview {
 // Phase 11 — github service responses
 export type GithubResponses = {
   getRepositoryObject?: (path: string) => unknown | Promise<unknown>;
+  /** Answers `client.graphql(query, variables)`: the PR list's GitHub search. */
+  graphql?: (query: string, variables?: Record<string, unknown>) => unknown | Promise<unknown>;
   getReviewReadiness?: import('../../src/services/github/review-readiness').ReviewReadiness;
   getPRReviewDetails?:
     | { pr: PullRequest; baseSha: string }

@@ -24,6 +24,7 @@ import { useQuickReviewStore } from '@/stores/quick-review-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useUiStore } from '@/stores/ui-store';
 import type { PrDensity, PullRequestWithChecks } from '@/types';
+import { getControl } from '../../../.storybook/mocks/control';
 import {
   FIXTURE_ME,
   listPr,
@@ -355,6 +356,79 @@ export const AfterMyApproval: Story = {
     await waitFor(() => expect(canvas.getByRole('button', { name: 'Merge' })).toBeTruthy());
     expect(canvas.queryByRole('button', { name: 'Review #42' })).toBeNull();
   },
+};
+
+/** A pull request as GitHub's search answers it (`services/github/search.ts`). */
+function searchHit(
+  number: number,
+  title: string,
+  repo: string,
+  author: string,
+  mergedDaysAgo: number,
+) {
+  const mergedAt = new Date(Date.now() - mergedDaysAgo * 86_400_000).toISOString();
+  const [owner, name] = repo.split('/');
+  return {
+    number,
+    title,
+    body: '',
+    url: `https://github.com/${repo}/pull/${number}`,
+    state: 'MERGED',
+    isDraft: false,
+    mergeable: 'UNKNOWN',
+    createdAt: mergedAt,
+    updatedAt: mergedAt,
+    closedAt: mergedAt,
+    mergedAt,
+    additions: 120,
+    deletions: 340,
+    changedFiles: 14,
+    author: { login: author, avatarUrl: '' },
+    baseRefName: 'main',
+    headRefName: `refactor/pr-${number}`,
+    headRefOid: `sha${number}`,
+    labels: { nodes: [] },
+    reviewRequests: { nodes: [] },
+    commits: { totalCount: 3, nodes: [{ commit: { statusCheckRollup: null } }] },
+    latestReviews: { nodes: [{ state: 'APPROVED', author: { login: 'sasha' } }] },
+    comments: { totalCount: 2 },
+    reviewThreads: { totalCount: 1 },
+    repository: { owner: { login: owner }, name },
+  };
+}
+
+/**
+ * A search nothing in the list matches: GitHub is asked, and its merged PRs
+ * show under "On GitHub".
+ */
+export const GitHubSearch: Story = {
+  args: { query: 'rule globs' },
+  decorators: [
+    (Story) => {
+      // In a decorator: the mock control resets after `beforeEach`.
+      useSettingsStore.setState((s) => ({
+        settings: {
+          ...s.settings,
+          repos: ['shop-api', 'shop-web'].map((name) => ({
+            owner: 'acme',
+            name,
+            enabled: true,
+            worktreeBasePath: '',
+            worktreeSubfolder: '.worktrees',
+          })),
+        },
+      }));
+      getControl().githubResponses.graphql = () => ({
+        search: {
+          nodes: [
+            searchHit(7566, 'Narrow rule globs and trim the rules', 'acme/shop-api', 'vera', 1),
+            searchHit(7480, 'Rule globs for the web folder', 'acme/shop-web', FIXTURE_ME, 9),
+          ],
+        },
+      });
+      return Story();
+    },
+  ],
 };
 
 /** 60 recently closed PRs: that list virtualizes and crossfades instead of FLIPping. */

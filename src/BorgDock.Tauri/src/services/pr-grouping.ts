@@ -8,6 +8,19 @@ export function isMyPr(pr: PullRequestWithChecks, username: string): boolean {
   return username !== '' && pr.pullRequest.authorLogin.toLowerCase() === username.toLowerCase();
 }
 
+/** Merged or closed: there is nothing left to approve, only to read. */
+export function isClosedPr(pr: PullRequestWithChecks): boolean {
+  return pr.pullRequest.state !== 'open' || !!pr.pullRequest.mergedAt;
+}
+
+/**
+ * Quick Review walks it through without a verdict: my own PR (GitHub refuses
+ * the author's), or one that is merged or closed.
+ */
+export function isWalkThrough(pr: PullRequestWithChecks, username: string): boolean {
+  return isMyPr(pr, username) || isClosedPr(pr);
+}
+
 export function isFailing(pr: PullRequestWithChecks): boolean {
   return pr.overallStatus === 'red';
 }

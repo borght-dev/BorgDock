@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { flipMock } = vi.hoisted(() => ({
+const { flipMock, searchMock } = vi.hoisted(() => ({
+  searchMock: vi.fn(),
   // Runs the mutation like flip() does, without measuring anything.
   flipMock: vi.fn(
     (
@@ -26,6 +27,10 @@ vi.mock('@/utils/tauri-persist', () => ({
 vi.mock('@/services/github/singleton', () => ({
   getClient: vi.fn(() => null),
   getClientForRepo: vi.fn(() => null),
+}));
+vi.mock('@/services/github/search', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/github/search')>()),
+  searchPullRequests: searchMock,
 }));
 vi.mock('@/hooks/useClaudeActions', () => ({
   useClaudeActions: () => ({
@@ -599,6 +604,61 @@ describe('PrList', () => {
     expect(screen.getByText('No pull requests match this view')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Pull requests' })).toBeInTheDocument();
     expect(document.querySelector('[data-table-head]')).toBeNull();
+  });
+
+  describe('GitHub search', () => {
+    function search(text: string) {
+      const input = screen.getByRole('textbox', { name: 'Filter pull requests' });
+      fireEvent.change(input, { target: { value: text } });
+      act(() => {
+        fireEvent.keyDown(input, { key: 'Enter' });
+      });
+    }
+
+    beforeEach(() => {
+      searchMock.mockReset();
+    });
+
+    it('asks GitHub when nothing here matches the text, and lists what it finds', async () => {
+      const merged = recentlyClosedPrs(NOW)[0]!;
+      const found = {
+        ...merged,
+        pullRequest: { ...merged.pullRequest, number: 7566, title: 'Narrow the rule globs' },
+      };
+      searchMock.mockResolvedValue([found]);
+      render(<PrList />);
+      search('rule globs');
+      expect(screen.getByText(/Searching GitHub/)).toBeInTheDocument();
+      expect(
+        await screen.findByRole('button', { name: /On GitHub/ }, { timeout: 3000 }),
+      ).toBeInTheDocument();
+      expect(searchMock).toHaveBeenCalledOnce();
+      expect(searchMock.mock.calls[0]![0]).toEqual({ kind: 'text', text: 'rule globs' });
+      const results = document.querySelector('[data-github-results]')!;
+      expect(results.querySelector('[data-pr-number="7566"]')).not.toBeNull();
+    });
+
+    it('leaves GitHub alone while an open PR matches the text', async () => {
+      const open = workbenchPrs(NOW)[0]!;
+      render(<PrList />);
+      search(open.pullRequest.title);
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      expect(searchMock).not.toHaveBeenCalled();
+    });
+
+    it('says when GitHub has nothing either, and when the search failed', async () => {
+      searchMock.mockResolvedValueOnce([]);
+      render(<PrList />);
+      search('nothing like this');
+      expect(
+        await screen.findByText('No pull requests match, here or on GitHub', {}, { timeout: 3000 }),
+      ).toBeInTheDocument();
+      searchMock.mockRejectedValueOnce(new Error('rate limited'));
+      search('still nothing');
+      expect(
+        await screen.findByText('GitHub search failed: rate limited', {}, { timeout: 3000 }),
+      ).toBeInTheDocument();
+    });
   });
 
   it('Esc in the search box clears it', () => {
