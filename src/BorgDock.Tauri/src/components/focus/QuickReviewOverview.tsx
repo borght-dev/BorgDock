@@ -1,10 +1,7 @@
 import type { ReactNode } from 'react';
-import { LinkedWorkItemBadge } from '@/components/pr-detail/LinkedWorkItemBadge';
 import { PrDescription } from '@/components/shared/PrDescription';
-import type { useReviewReadiness } from '@/hooks/useReviewReadiness';
 import { reviewProgress } from '@/services/quick-review';
-import type { PullRequest, PullRequestWithChecks, WorkItem } from '@/types';
-import { QuickReviewChecksSummary } from './QuickReviewChecksSummary';
+import type { PullRequest } from '@/types';
 import { QuickReviewFolders } from './QuickReviewFolders';
 
 function plural(n: number, one: string, many = `${one}s`) {
@@ -13,36 +10,19 @@ function plural(n: number, one: string, many = `${one}s`) {
 
 /**
  * The card's body: the description to read, and beside it what you decide
- * with, in that order: linked work items, checks, the files by folder with
- * the PR's size, and how far the review has come.
+ * with (the overlay's "Before you approve" list and the context panel).
  */
 export function QuickReviewOverview({
-  pr,
   detail: p,
-  files,
-  filesFailed,
-  onReloadFiles,
-  reviewed,
-  readiness,
-  linkedWorkItemIds,
-  linkedWorkItems,
-  onFileSelect,
   guide,
+  sidebar,
 }: {
-  pr: PullRequestWithChecks;
   detail: PullRequest;
-  files: readonly string[] | null;
-  filesFailed?: boolean;
-  onReloadFiles?: () => void;
-  reviewed: readonly string[];
-  readiness: ReturnType<typeof useReviewReadiness>;
-  linkedWorkItemIds: readonly number[];
-  linkedWorkItems: ReadonlyMap<number, WorkItem>;
-  onFileSelect?: (path: string) => void;
   /** The review guide, above the description. */
   guide?: ReactNode;
+  /** What you decide with, beside the reading column. */
+  sidebar?: ReactNode;
 }) {
-  const progress = files ? reviewProgress(files, reviewed) : null;
   return (
     <div className="qr-overview-grid">
       <div className="qr-overview-reading">
@@ -56,52 +36,65 @@ export function QuickReviewOverview({
           )}
         </section>
       </div>
-      <aside className="qr-overview-sidebar" aria-label="Review overview">
-        {!!linkedWorkItemIds.length && (
-          <section className="qr-overview-section" aria-label="Linked work items">
-            <h3>
-              Linked work items <small>Hover to preview · Click to read</small>
-            </h3>
-            <div className="qr-linked-items">
-              {linkedWorkItemIds.map((id) => (
-                <LinkedWorkItemBadge key={id} workItemId={id} workItem={linkedWorkItems.get(id)} />
-              ))}
-            </div>
-          </section>
+      {sidebar && (
+        <aside className="qr-overview-sidebar" aria-label="Review overview">
+          {sidebar}
+        </aside>
+      )}
+    </div>
+  );
+}
+
+/** The card's Files tab: the files by folder with the PR's size, and how far the review has come. */
+export function QuickReviewFiles({
+  detail: p,
+  files,
+  failed,
+  onRetry,
+  reviewed,
+  onFileSelect,
+}: {
+  detail: PullRequest;
+  /** Changed file paths; `null` while they load or when they failed to load. */
+  files: readonly string[] | null;
+  failed?: boolean;
+  onRetry?: () => void;
+  reviewed: readonly string[];
+  onFileSelect?: (path: string) => void;
+}) {
+  const progress = files ? reviewProgress(files, reviewed) : null;
+  return (
+    <div className="qr-card-files">
+      <section className="qr-overview-section qr-progress" aria-label="Review progress">
+        <h3>Review progress</h3>
+        {progress ? (
+          <>
+            <p data-quick-review-left="">
+              {progress.left} of {progress.toReview} to review, {progress.generated} generated
+            </p>
+            <progress
+              max={Math.max(1, progress.toReview)}
+              value={progress.toReview - progress.left}
+              aria-label="Required files reviewed"
+            />
+          </>
+        ) : (
+          <p>{failed ? "Files didn't load" : 'Loading files…'}</p>
         )}
-        <QuickReviewChecksSummary pr={pr} readiness={readiness} />
-        <QuickReviewFolders
-          files={files}
-          failed={filesFailed}
-          onRetry={onReloadFiles}
-          reviewed={reviewed}
-          onFileSelect={onFileSelect}
-          scope={
-            <>
-              {plural(p.changedFiles, 'file')} · <span className="qr-positive">+{p.additions}</span>{' '}
-              <span className="qr-negative">−{p.deletions}</span> ·{' '}
-              {plural(p.commitCount, 'commit')}
-            </>
-          }
-        />
-        <section className="qr-overview-section qr-progress" aria-label="Review progress">
-          <h3>Review progress</h3>
-          {progress ? (
-            <>
-              <p data-quick-review-left="">
-                {progress.left} of {progress.toReview} to review, {progress.generated} generated
-              </p>
-              <progress
-                max={Math.max(1, progress.toReview)}
-                value={progress.toReview - progress.left}
-                aria-label="Required files reviewed"
-              />
-            </>
-          ) : (
-            <p>{filesFailed ? "Files didn't load" : 'Loading files…'}</p>
-          )}
-        </section>
-      </aside>
+      </section>
+      <QuickReviewFolders
+        files={files}
+        failed={failed}
+        onRetry={onRetry}
+        reviewed={reviewed}
+        onFileSelect={onFileSelect}
+        scope={
+          <>
+            {plural(p.changedFiles, 'file')} · <span className="qr-positive">+{p.additions}</span>{' '}
+            <span className="qr-negative">−{p.deletions}</span> · {plural(p.commitCount, 'commit')}
+          </>
+        }
+      />
     </div>
   );
 }

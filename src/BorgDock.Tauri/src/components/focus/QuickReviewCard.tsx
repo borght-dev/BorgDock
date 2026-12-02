@@ -8,7 +8,7 @@ import {
   toPrCardData,
 } from '@/components/pr/pr-card-data';
 import { Button, Pill } from '@/components/shared/primitives';
-import { useReviewReadiness } from '@/hooks/useReviewReadiness';
+import type { useReviewReadiness } from '@/hooks/useReviewReadiness';
 import { useWorkItemLinks } from '@/hooks/useWorkItemLinks';
 import type { PullRequest, PullRequestWithChecks } from '@/types';
 import { QuickReviewOverview } from './QuickReviewOverview';
@@ -18,15 +18,14 @@ export { ciNote } from './quick-review-status';
 
 type Readiness = ReturnType<typeof useReviewReadiness>;
 
-/**
- * What only the card says about the PR, as chips beside the header's shared
- * ones: the review state and the required checks as facts, in grey; a
- * required check that needs attention and a stacked PR in colour, since
- * those need you.
- */
 /** The shared header draws these itself. */
 const HEADER_PILLS: ReadonlySet<RowChipKind> = new Set(['conflicts', 'draft']);
 
+/**
+ * What only the card says about the PR, as grey chips beside the header's
+ * shared ones: the review state, and that the required checks could not be
+ * read. What needs you is in the "Before you approve" list.
+ */
 function StatusChips({
   pr,
   detail: p,
@@ -36,19 +35,9 @@ function StatusChips({
   detail: PullRequest;
   readiness: Readiness;
 }) {
-  const requiredIssues =
-    readiness.result?.checks.filter((check) => !['success', 'neutral'].includes(check.state)) ?? [];
-  const parent = /stacked\s+on\s+(?:\[)?#(\d+)/i.exec(p.body)?.[1];
   const chip = rowChipFor(toPrCardData({ ...pr, pullRequest: p }, false));
   return (
     <>
-      {!!requiredIssues.length && (
-        <Pill tone="warning">
-          {requiredIssues.length} required{' '}
-          {requiredIssues.length === 1 ? 'check needs' : 'checks need'} attention
-        </Pill>
-      )}
-      {parent && <Pill tone="warning">Stacked on #{parent}</Pill>}
       {!HEADER_PILLS.has(chip) && <Pill tone="ghost">{ROW_CHIP_LABEL[chip]}</Pill>}
       {!readiness.loading && !readiness.result?.complete && (
         <Pill tone="ghost">Required checks unverified</Pill>
@@ -62,13 +51,10 @@ export interface QuickReviewCardProps {
   pr: PullRequestWithChecks;
   /** The freshly loaded PR, when there is one (title, body, sizes). */
   detail?: PullRequest;
-  /** Changed file paths; `null` while they load or when they failed to load. */
-  files: readonly string[] | null;
-  /** The files failed to load: the overview says so instead of "loading". */
-  filesFailed?: boolean;
-  onReloadFiles?: () => void;
-  /** Paths marked reviewed. */
-  reviewed: readonly string[];
+  /** The base branch's required checks for the head, read once by the overlay. */
+  readiness: Readiness;
+  /** Beside the description: "Before you approve" and the context panel. */
+  sidebar?: ReactNode;
   /** Load, stale or submission problems, drawn above the body. */
   alert?: ReactNode;
   /** The review guide, first in the overview's reading column. */
@@ -79,7 +65,6 @@ export interface QuickReviewCardProps {
   body?: ReactNode;
   /** The action row. */
   actions: ReactNode;
-  onFileSelect?: (path: string) => void;
   /** One line under the actions, e.g. why Approve is not possible yet. */
   actionsNote?: ReactNode;
   commentCount?: number;
@@ -94,10 +79,8 @@ export interface QuickReviewCardProps {
 export function QuickReviewCard({
   pr,
   detail,
-  files,
-  filesFailed,
-  onReloadFiles,
-  reviewed,
+  readiness,
+  sidebar,
   alert,
   guide,
   signals,
@@ -110,12 +93,10 @@ export function QuickReviewCard({
   onOpenGitHub,
   onOpenChecks,
   now,
-  onFileSelect,
 }: QuickReviewCardProps) {
   const p = detail ?? pr.pullRequest;
   const links = useWorkItemLinks(p);
   const workItems = new Map(links.workItems.map((item) => [item.id, item]));
-  const readiness = useReviewReadiness(p);
   return (
     <article
       className={clsx('qr-card', !body && 'qr-card--overview')}
@@ -137,21 +118,7 @@ export function QuickReviewCard({
         now={now}
       />
       {alert}
-      {body ?? (
-        <QuickReviewOverview
-          pr={pr}
-          detail={p}
-          files={files}
-          filesFailed={filesFailed}
-          onReloadFiles={onReloadFiles}
-          reviewed={reviewed}
-          readiness={readiness}
-          linkedWorkItemIds={links.workItemIds}
-          linkedWorkItems={workItems}
-          onFileSelect={onFileSelect}
-          guide={guide}
-        />
-      )}
+      {body ?? <QuickReviewOverview detail={p} guide={guide} sidebar={sidebar} />}
       <div className="qr-card__actions">
         <div className="qr-act">{actions}</div>
         {actionsNote}

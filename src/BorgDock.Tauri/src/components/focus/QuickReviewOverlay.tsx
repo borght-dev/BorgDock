@@ -71,6 +71,7 @@ import {
   reviewProgress,
   unreviewedLabel,
 } from '@/services/quick-review';
+import { type GateRow, gateRows, gateTab, stackedOnOf } from '@/services/quick-review-gate';
 import { canRender } from '@/services/rendered-file';
 import {
   type GuideBreak,
@@ -90,6 +91,7 @@ import {
   placeThreads,
   shownAnchors,
   stepThread,
+  threadStatus,
 } from '@/services/review-threads';
 import { useCiFailuresStore } from '@/stores/ci-failures-store';
 import { usePrStore } from '@/stores/pr-store';
@@ -97,7 +99,7 @@ import { type ReviewDecision, useQuickReviewStore } from '@/stores/quick-review-
 import { ensureReviewGuide, guideKey, useReviewGuideStore } from '@/stores/review-guide-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { toastError } from '@/stores/toast-store';
-import type { DiffLine, PullRequest, PullRequestWithChecks, ReviewThread } from '@/types';
+import type { DiffLine, PullRequestWithChecks, ReviewThread } from '@/types';
 import { motionMs, motionOK } from '@/utils/motion';
 import { formatAgo } from '@/utils/relative-time';
 import {
@@ -108,10 +110,11 @@ import { ApproveButton, QuickReviewCard } from './QuickReviewCard';
 import { QuickReviewChecks } from './QuickReviewChecks';
 import { QuickReviewComment } from './QuickReviewComment';
 import { CommitDiff, CommitHead, QuickReviewCommitList } from './QuickReviewCommits';
-import { type ContextTab, QuickReviewContext } from './QuickReviewContext';
+import { CARD_TABS, type ContextTab, QuickReviewContext } from './QuickReviewContext';
 import { QuickReviewDecisionBar } from './QuickReviewDecisionBar';
 import { QuickReviewDiscussion } from './QuickReviewDiscussion';
 import { QuickReviewFinish } from './QuickReviewFinish';
+import { QuickReviewGate } from './QuickReviewGate';
 import {
   ChapterStrip,
   GuideBreakMark,
@@ -122,6 +125,7 @@ import {
 } from './QuickReviewGuide';
 import { QuickReviewNavigation } from './QuickReviewNavigation';
 import { noiseFolds } from './QuickReviewNoise';
+import { QuickReviewFiles } from './QuickReviewOverview';
 import { QuickReviewPrHeader } from './QuickReviewPrHeader';
 import { proofCount, proofsFor, QuickReviewProof } from './QuickReviewProof';
 import { RenderedHtmlStrip, RenderedMarkdownStrip } from './QuickReviewRendered';
@@ -673,22 +677,6 @@ interface WorkspaceProps {
   onClose: () => void;
 }
 
-/** The Checks tab: required checks and the commit's checks are only read while it is open. */
-function ChecksTab({
-  pr,
-  detail,
-  files,
-  onOpenFile,
-}: {
-  pr: PullRequestWithChecks;
-  detail: PullRequest;
-  files: readonly string[];
-  onOpenFile: (path: string) => void;
-}) {
-  const readiness = useReviewReadiness(detail);
-  return <QuickReviewChecks pr={pr} readiness={readiness} files={files} onOpenFile={onOpenFile} />;
-}
-
 function QuickReviewWorkspace({
   pr,
   peeks,
@@ -739,6 +727,8 @@ function QuickReviewWorkspace({
     () => !narrowWindow() && readReviewPreference(CONTEXT_OPEN_KEY, true),
   );
   const [contextTab, setContextTab] = useState<ContextTab>('proof');
+  /** The card panel's tab once chosen; until then the worst row of "Before you approve" picks it. */
+  const [cardTab, setCardTab] = useState<ContextTab | null>(null);
   const [describing, setDescribing] = useState(false);
   const [scope, setScope] = useState<Scope>('since');
   const [order, setOrder] = useState<ReadingOrder>(readOrder);
@@ -789,6 +779,8 @@ function QuickReviewWorkspace({
   /** My own PR, or a merged or closed one: walked through like a review, never approved or blocked. */
   const own = usePrStore((s) => isWalkThrough(pr, s.username));
   const fit = useRunFit(pr);
+  /** The base branch's required checks for this head: the card, its list and the Checks tab. */
+  const readiness = useReviewReadiness(detail);
   const mergeOffer = mergeOfferFor(fit, !!detail.autoMergeEnabled);
   const client = getClientForRepo(detail.repoOwner, detail.repoName);
   const conversation = usePrConversation(detail, true);
@@ -1136,6 +1128,22 @@ function QuickReviewWorkspace({
     openContext('checks');
     openWalk();
   }
+  /** A file named on the card (its panel, a folder): the walk opens on it. */
+  function openFileFromCard(path: string) {
+    if (!ready || !paths.includes(path)) return;
+    openFileFromContext(path);
+    setMode('walk');
+    update((d) => ({ ...d, walked: true }));
+  }
+  /** The card's panel tab; the walk's panel follows, so the walk opens where you were. */
+  function chooseCardTab(tab: ContextTab) {
+    setCardTab(tab);
+    if (tab !== 'files') setContextTab(tab);
+  }
+  function openGateRow(row: GateRow) {
+    if (row.url) void openUrl(row.url);
+    else if (row.tab) chooseCardTab(row.tab);
+  }
   function toCard() {
     setMode('card');
   }
@@ -1368,6 +1376,10 @@ function QuickReviewWorkspace({
     if (kind === 'html' || kind === 'svg') setDiffOnce(comment.path);
   }
 
+  /** `1`–`5` on the card: its panel's tabs. */
+  const cardTabKeys = Object.fromEntries(
+    CARD_TABS.map((tab, index) => [String(index + 1), () => chooseCardTab(tab)]),
+  );
   const keymap: QuickReviewKeymap | undefined = closing
     ? undefined
     : mode === 'walk'
@@ -1412,6 +1424,7 @@ function QuickReviewWorkspace({
               Enter: allReviewed ? finishWalk : openWalk,
               w: () => setMode('compose'),
               i: openFirstProof,
+              ...cardTabKeys,
               Escape: onClose,
             }
           : {
@@ -1421,6 +1434,7 @@ function QuickReviewWorkspace({
               a: () => approve(allReviewed),
               w: () => setMode('compose'),
               i: openFirstProof,
+              ...cardTabKeys,
               z: undoHeldApproval,
               Escape: onClose,
             };
@@ -1672,6 +1686,7 @@ function QuickReviewWorkspace({
               ...(allReviewed ? [] : [['→', 'done'] as const]),
               ['W', 'write comment'] as const,
               ...(proofMedia ? [['I', 'first proof'] as const] : []),
+              ['1–5', 'panel tab'] as const,
               ['←', 'later'] as const,
               ['Esc', 'close'] as const,
             ]
@@ -1686,6 +1701,7 @@ function QuickReviewWorkspace({
                 : []),
               ['W', 'write review'] as const,
               ...(proofMedia ? [['I', 'first proof'] as const] : []),
+              ['1–5', 'panel tab'] as const,
               ['←', 'review later'] as const,
               ['Esc', 'close'] as const,
             ]),
@@ -1702,7 +1718,14 @@ function QuickReviewWorkspace({
         onAskForProof={client && !own ? (commit) => void askForProof(commit) : undefined}
       />
     ),
-    checks: <ChecksTab pr={pr} detail={detail} files={paths} onOpenFile={openFileFromContext} />,
+    checks: (
+      <QuickReviewChecks
+        pr={pr}
+        readiness={readiness}
+        files={paths}
+        onOpenFile={walking ? openFileFromContext : openFileFromCard}
+      />
+    ),
     work: links.workItemIds.length ? (
       <div className="qr-linked-items">
         {links.workItemIds.map((id) => (
@@ -1719,14 +1742,80 @@ function QuickReviewWorkspace({
         conversation={conversation}
         openFile={prFile?.filename ?? null}
         fileOrder={walkFiles.map((f) => f.filename)}
-        onOpenFile={openFileFromContext}
+        onOpenFile={walking ? openFileFromContext : openFileFromCard}
         threads={reviewThreads}
         onOpenThread={showThread}
         focusedThreadId={threadFocus?.id ?? null}
       />
     ),
+    files: (
+      <QuickReviewFiles
+        detail={detail}
+        files={snapshot ? paths : null}
+        failed={!!loadError && !snapshot}
+        onRetry={reload}
+        reviewed={doc.reviewed}
+        onFileSelect={openFileFromCard}
+      />
+    ),
   };
   const signalChips = <ReviewSignalChips signals={signals} />;
+  const contextCounts = {
+    proof: proofCount(proofs),
+    work: links.workItemIds.length,
+    comments:
+      threadCounts.open > 0
+        ? `${threadCounts.open} open`
+        : loadedThreads.error || loadedThreads.loading
+          ? conversation.items.length
+          : conversation.items.filter((item) => !item.filePath).length + threadCounts.total,
+  };
+  const gate = gateRows({
+    checks: {
+      failed: pr.failedCheckNames,
+      pending: pr.pendingCheckNames,
+      passed: pr.passedCount,
+      total: pr.totalCheckCount,
+      unavailable: pr.checksUnavailable,
+    },
+    notItsDoing: fit.kind === 'ready' ? fit.bypass : null,
+    required: readiness.result?.complete ? readiness.result.checks : null,
+    headSha: detail.headSha ?? '',
+    prUrl: detail.htmlUrl,
+    conflicts: detail.mergeable === false,
+    stackedOn: stackedOnOf(detail.body ?? ''),
+    openThreads: reviewThreads.threads
+      .filter((thread) => threadStatus(thread) === 'open')
+      .map((thread) => ({
+        author: thread.comments[0]?.author ?? 'someone',
+        filePath: thread.filePath,
+        line: thread.line,
+        at: thread.comments[0]?.createdAt ?? '',
+      }))
+      .sort((a, b) => a.at.localeCompare(b.at)),
+    proof: proofs.length
+      ? {
+          images: proofs.reduce((n, proof) => n + proof.images.length, 0),
+          recordings: proofs.reduce((n, proof) => n + proof.recordings.length, 0),
+          freshness: proofs.some((proof) => proof.freshness === 'current')
+            ? 'current'
+            : proofs.some((proof) => proof.freshness === 'outdated')
+              ? 'outdated'
+              : 'unknown',
+        }
+      : null,
+    workItems: links.workItemIds.map((id) => {
+      const fields = workItems.get(id)?.fields;
+      const text = (name: string) => (fields?.[name] ? String(fields[name]) : undefined);
+      return {
+        id,
+        title: text('System.Title'),
+        type: text('System.WorkItemType'),
+        state: text('System.State'),
+      };
+    }),
+  });
+  const shownCardTab = cardTab ?? gateTab(gate);
   const orderSwitch = (
     <ReadingOrderSwitch
       order={order}
@@ -1764,16 +1853,26 @@ function QuickReviewWorkspace({
             <QuickReviewCard
               pr={pr}
               detail={detail}
-              onFileSelect={(path) => {
-                if (sinceScoped && !changed?.has(path)) setScope('all');
-                go(path);
-                setMode('walk');
-                update((doc) => ({ ...doc, walked: true }));
-              }}
-              files={snapshot ? paths : null}
-              filesFailed={!!loadError && !snapshot}
-              onReloadFiles={reload}
-              reviewed={doc.reviewed}
+              readiness={readiness}
+              sidebar={
+                <>
+                  <QuickReviewGate
+                    rows={gate}
+                    heading={own ? 'At a glance' : 'Before you approve'}
+                    onRow={openGateRow}
+                  />
+                  <QuickReviewContext
+                    open
+                    tab={shownCardTab}
+                    onTab={chooseCardTab}
+                    tabs={CARD_TABS}
+                    checks={checks}
+                    counts={{ ...contextCounts, files: files.length || undefined }}
+                  >
+                    {contextContent[shownCardTab]}
+                  </QuickReviewContext>
+                </>
+              }
               alert={alert}
               signals={signalChips}
               guide={
@@ -2296,17 +2395,7 @@ function QuickReviewWorkspace({
               onTab={openContext}
               onToggle={toggleContext}
               checks={checks}
-              counts={{
-                proof: proofCount(proofs),
-                work: links.workItemIds.length,
-                comments:
-                  threadCounts.open > 0
-                    ? `${threadCounts.open} open`
-                    : loadedThreads.error || loadedThreads.loading
-                      ? conversation.items.length
-                      : conversation.items.filter((item) => !item.filePath).length +
-                        threadCounts.total,
-              }}
+              counts={contextCounts}
             >
               {contextContent[contextTab]}
             </QuickReviewContext>

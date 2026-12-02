@@ -296,10 +296,17 @@ describe('Quick review card', () => {
   it('renders nothing while idle', () =>
     expect(render(<QuickReviewOverlay />).container.innerHTML).toBe(''));
 
-  it('opens on the card with the files by folder and what is left to review', async () => {
+  it('opens on the card with what to look at, and the files by folder on 5', async () => {
     await start();
     const card = screen.getByRole('article', { name: `Pull request #${pr.pullRequest.number}` });
     expect(within(card).getByText('All details are visible.')).toBeInTheDocument();
+    expect(within(card).getByRole('region', { name: 'Before you approve' })).toBeInTheDocument();
+    expect(within(card).queryByText('3 of 3 to review, 1 generated')).toBeNull();
+    press('5');
+    expect(within(card).getByRole('tab', { name: /Files/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     expect(within(card).getByText('3 of 3 to review, 1 generated')).toBeInTheDocument();
     expect(within(card).getByText('Generated').closest('details')).toHaveAttribute(
       'data-generated',
@@ -308,6 +315,30 @@ describe('Quick review card', () => {
     expect(screen.getByText('PR 1 / 2')).toBeInTheDocument();
     // The next PR peeks behind the top card.
     expect(document.querySelector('.qr-card[data-i="1"]')).toHaveTextContent('#42');
+  });
+
+  it('opens the card panel on the worst row, switches tabs with 1–5, and a file there opens the walk', async () => {
+    await start();
+    const card = screen.getByRole('article', { name: `Pull request #${pr.pullRequest.number}` });
+    const gate = within(card).getByRole('region', { name: 'Before you approve' });
+    // No screenshot in the description: the proof row is the one to look at.
+    expect(gate.querySelector('[data-gate-row="proof"]')).toHaveTextContent('No proof yet');
+    const selected = () =>
+      within(card)
+        .getAllByRole('tab')
+        .find((tab) => tab.getAttribute('aria-selected') === 'true');
+    expect(selected()).toHaveTextContent('Proof');
+    press('2');
+    expect(selected()).toHaveTextContent('Checks');
+    fireEvent.click(
+      within(gate.querySelector<HTMLElement>('[data-gate-row="proof"]')!).getByRole('button'),
+    );
+    expect(selected()).toHaveTextContent('Proof');
+    press('5');
+    fireEvent.click(within(card).getByText('src').closest('summary')!);
+    fireEvent.click(card.querySelector('button[title="src/Service.cs"]')!);
+    expect(screen.getByRole('region', { name: 'File walk' })).toBeInTheDocument();
+    expect(treeProgress()).toBe('0 of 4 reviewed3 left');
   });
 
   it('keeps Approve disabled, with the reason, until every non-generated file is reviewed', async () => {
@@ -337,6 +368,7 @@ describe('Quick review card', () => {
     finishWalk();
     expectApproveOpen();
     expect(filesButton()).toHaveTextContent('Review files again');
+    press('5');
     expect(screen.getByText('0 of 3 to review, 1 generated')).toBeInTheDocument();
   });
 
@@ -421,6 +453,7 @@ describe('Quick review card', () => {
     expectApproveBlocked();
     // One failure state: nothing claims the files are still loading.
     const sidebar = within(screen.getByRole('complementary', { name: 'Review overview' }));
+    fireEvent.click(sidebar.getByRole('tab', { name: /Files/ }));
     expect(sidebar.queryByText(/loading/i)).toBeNull();
     expect(sidebar.getByText(/Couldn't load files/)).toBeInTheDocument();
     expect(sidebar.getByText("Files didn't load")).toBeInTheDocument();
@@ -581,7 +614,9 @@ describe('Quick review file walk', () => {
     const { walked: _walked, ...old } = doc;
     useQuickReviewStore.setState({ documents: { [key]: old } });
     render(<QuickReviewOverlay />);
-    await waitFor(() => expect(screen.getByText('2 of 3 to review, 1 generated')).toBeVisible());
+    await waitFor(() => expect(filesButton()).toBeEnabled());
+    press('5');
+    expect(screen.getByText('2 of 3 to review, 1 generated')).toBeVisible();
     expect(filesButton()).toHaveTextContent('Review files');
   });
 
