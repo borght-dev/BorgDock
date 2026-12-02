@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Other ways into the queue</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f3f3f6}
+button{font:inherit}
+.sheet{font-family:Inter,system-ui,sans-serif;color:#17181c;font-size:13px;box-sizing:border-box;background:#f3f3f6;padding:28px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:24px;overflow:hidden}
+.ic{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.panel{background:#ffffff;border:1px solid #e5e6ea;border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0;overflow:hidden}
+.panel h2{margin:0;font-size:14px;font-weight:650}
+.panel p{margin:0;font-size:12.5px;color:#5d606a;line-height:1.5}
+.kbd{font-family:"JetBrains Mono",monospace;font-size:10.5px;border:1px solid #e5e6ea;border-radius:4px;padding:1px 5px;color:#6d707a;white-space:nowrap;background:#ffffff}
+.r{display:grid;grid-template-columns:22px 10px minmax(0,1fr) 110px;column-gap:12px;align-items:center;height:42px;box-sizing:border-box;border:1px solid #f1f1f4;border-radius:8px;padding:0 12px 0 8px;background:#f7f7f9}
+.qbtn{width:20px;height:20px;border-radius:6px;padding:0;display:grid;place-items:center;box-sizing:border-box}
+.qadd{border:1.5px dashed #a3a6b0;background:#ffffff;color:#5d606a}
+.qadd .ic{width:12px;height:12px}
+.qon{border:0;background:#4f46e5;color:#ffffff;font-size:11px;font-weight:700}
+.glyph{width:10px;height:10px;border-radius:50%;display:block;box-sizing:border-box}
+.g-turn{background:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.18)}
+.g-waiting{border:2px solid #c98a12}
+.ct{min-width:0;display:flex;flex-direction:column;gap:1px}
+.subj{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scope{color:#6d707a}
+.meta{font-size:11.5px;color:#6d707a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.next{display:inline-flex;align-items:center;justify-content:center;height:22px;font-size:11.5px;border-radius:999px;padding:0 10px;white-space:nowrap;box-sizing:border-box;border:1px solid #4f46e5;color:#ffffff;background:#4f46e5;font-weight:600}
+.menuwrap{position:relative;flex:1;min-height:0}
+.menu{position:absolute;left:150px;top:4px;width:270px;background:#ffffff;border:1px solid #d4d6dc;border-radius:9px;box-shadow:0 10px 30px rgba(23,24,28,.14),0 1px 3px rgba(23,24,28,.08);padding:4px;display:flex;flex-direction:column}
+.mi{display:flex;align-items:center;gap:8px;border:0;background:transparent;text-align:left;padding:6px 10px;border-radius:5px;font-size:13px;color:#17181c}
+.mi .kbd{margin-left:auto}
+.mi.hot{background:#f1f1f4}
+.mi.hot .ic{color:#4f46e5}
+.sep{height:1px;background:#e5e6ea;margin:4px 0}
+.states{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.btn{height:30px;box-sizing:border-box;border:1px solid #d4d6dc;background:#ffffff;color:#17181c;border-radius:7px;padding:0 11px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap}
+.btn.qin{background:rgba(79,70,229,.08);border-color:rgba(79,70,229,.45);color:#3f37c9;font-weight:600}
+.btn.qin .n{display:inline-grid;place-items:center;min-width:16px;height:16px;border-radius:4px;background:#4f46e5;color:#ffffff;font-size:10.5px}
+.btn.qout{background:#f1f1f4;border-color:#d4d6dc;color:#17181c;font-weight:600}
+.arrow{color:#a3a6b0}
+.cap{font-size:11.5px;color:#6d707a}
+.qnav{display:inline-flex;align-items:center;height:28px;border:1px solid #d4d6dc;border-radius:7px;background:#ffffff;align-self:flex-start}
+.qnav .lab{display:inline-flex;align-items:center;gap:6px;padding:0 10px;font-size:12px;height:100%;border-right:1px solid #e5e6ea}
+.qnav .lab b{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:5px;background:#4f46e5;color:#ffffff;font-size:11px;font-weight:700}
+.qnav .lab span{color:#5d606a}
+.qnav .step{width:28px;height:100%;display:grid;place-items:center;border:0;background:transparent;color:#5d606a;padding:0}
+.qnav .step + .step{border-left:1px solid #e5e6ea}
+.win{border:1px solid #d4d6dc;border-radius:9px;overflow:hidden}
+.win .wt{display:flex;align-items:center;gap:10px;height:34px;padding:0 6px 0 12px;background:#fbfbfc;border-bottom:1px solid #e5e6ea;font-size:12px;color:#5d606a}
+.win .wt b{color:#17181c;font-weight:600}
+.win .wt .sp{flex:1}
+.win .wb{padding:10px 12px;font-size:12px;color:#6d707a}
+.board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;flex:1;min-height:0}
+.colh{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;margin-bottom:8px}
+.colh i{font-style:normal;color:#6d707a;font-weight:500}
+.bcol{background:#f7f7f9;border-radius:9px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.bc{position:relative;background:#ffffff;border:1px solid #e5e6ea;border-radius:8px;padding:10px 10px 10px 36px;display:flex;flex-direction:column;gap:4px}
+.bc .qbtn{position:absolute;left:9px;top:9px}
+.bc .t{font-size:12.5px;font-weight:500;line-height:1.35}
+.bc .m{font-size:11px;color:#6d707a}
+.bc.hov{border-color:#d4d6dc;box-shadow:0 2px 8px rgba(23,24,28,.06)}
+.fbar{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #e5e6ea;border-radius:8px;background:#fbfbfc}
+.fbar .sp{flex:1}
+.fbar .done{font-size:12px;color:#5d606a}
+.fbar .done b{color:#17181c;font-weight:600;margin-left:4px}
+.primary{height:28px;border:0;background:#4f46e5;color:#ffffff;border-radius:7px;padding:0 10px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.primary span{background:rgba(255,255,255,.22);border-radius:4px;padding:0 5px;font-size:11px}
+.frows{display:flex;flex-direction:column;gap:6px}
+</style>
+</helmet>
+<div class="sheet" style="width: 1280px; height: 720px">
+
+  <section class="panel">
+    <h2>Right-click any PR</h2>
+    <p>The menu's first item, on every row that has this menu: Pull requests, Focus, the board. On a PR in your queue it reads <b>Remove from review queue</b>.</p>
+    <div class="r">
+      <button type="button" class="qbtn qadd" aria-label="Add #212 to the review queue"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></button>
+      <span class="glyph g-turn" aria-hidden="true"></span>
+      <div class="ct"><span class="subj"><span class="scope">fix(admin):</span> name what a switch covers</span><span class="meta">admin-portal #212 · tom-acme · opened 2 d ago</span></div>
+      <span class="next">Review</span>
+    </div>
+    <div class="menuwrap">
+      <div class="menu" role="menu" aria-label="Actions for pull request #212">
+        <button type="button" role="menuitem" class="mi hot"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h11"></path><path d="M10 12h11"></path><path d="M10 18h11"></path><path d="M4 6h1v4"></path><path d="M4 10h2"></path><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path></svg>Add to review queue<span class="kbd">Q</span></button>
+        <div class="sep" role="separator"></div>
+        <button type="button" role="menuitem" class="mi">Walk through this PR</button>
+        <button type="button" role="menuitem" class="mi">Review tom-acme's PRs, oldest first</button>
+        <button type="button" role="menuitem" class="mi">Later (snooze until tomorrow)</button>
+        <div class="sep" role="separator"></div>
+        <button type="button" role="menuitem" class="mi">Open in GitHub</button>
+        <button type="button" role="menuitem" class="mi">Open in window</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>The PR page: one button, and the way through the queue</h2>
+    <p>In the action bar, after Walk through. The same in the pop-out window.</p>
+    <div class="states">
+      <button type="button" class="btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>Add to queue</button>
+      <svg class="ic arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg>
+      <button type="button" class="btn qin" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>In your queue <span class="n">4</span></button>
+      <svg class="ic arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg>
+      <button type="button" class="btn qout"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>Take out of queue</button>
+    </div>
+    <span class="cap">Not queued · queued, number 4 · on hover</span>
+    <div class="win">
+      <div class="wt"><b>acme/storefront #893</b><span>perf(api): page the order history query</span><span class="sp"></span>
+        <div class="qnav" role="group" aria-label="Your review queue">
+          <span class="lab"><b>4</b><span>of 4 in your queue</span></span>
+          <button type="button" class="step" aria-label="Previous in queue"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button>
+          <button type="button" class="step" aria-label="Next in queue"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
+        </div>
+      </div>
+      <div class="wb">The pop-out window's header. The way through the queue shows only while this PR is in it.</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Board display</h2>
+    <p>The same circle in each card's corner. A queued card shows its number.</p>
+    <div class="board">
+      <div class="bcol">
+        <div class="colh">Your turn <i>5</i></div>
+        <div class="bc">
+          <button type="button" class="qbtn qon" aria-label="Number 1 in the review queue">1</button>
+          <span class="t">feat(quotes): recover missing prices from the supplier feed</span>
+          <span class="m">storefront #866 · lena-acme · 38 passing</span>
+        </div>
+        <div class="bc hov">
+          <button type="button" class="qbtn qadd" aria-label="Add #212 to the review queue"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></button>
+          <span class="t">fix(admin): name what a switch covers</span>
+          <span class="m">admin-portal #212 · tom-acme · 114 passing</span>
+        </div>
+      </div>
+      <div class="bcol">
+        <div class="colh">Waiting <i>3</i></div>
+        <div class="bc">
+          <button type="button" class="qbtn qon" aria-label="Number 3 in the review queue">3</button>
+          <span class="t">fix(cart): keep the basket when the session renews</span>
+          <span class="m">storefront #889 · sam-acme · 3 running</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Focus</h2>
+    <p>Focus rows are the same rows, so the circle and the number come with them. Start Quick Review stays as it is.</p>
+    <div class="fbar">
+      <span class="done">Merged today<b>3</b></span>
+      <span class="sp"></span>
+      <button type="button" class="primary">Start Quick Review <span>5</span></button>
+    </div>
+    <div class="frows">
+      <div class="r">
+        <button type="button" class="qbtn qon" aria-label="Number 2 in the review queue">2</button>
+        <span class="glyph g-turn" aria-hidden="true"></span>
+        <div class="ct"><span class="subj">Importer: read an empty optional date as no value</span><span class="meta">importer #131 · tom-acme asked you 22 h ago</span></div>
+        <span class="next">Review</span>
+      </div>
+      <div class="r">
+        <button type="button" class="qbtn qadd" aria-label="Add #884 to the review queue"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></button>
+        <span class="glyph g-turn" aria-hidden="true"></span>
+        <div class="ct"><span class="subj"><span class="scope">feat(search):</span> tolerate typos in product search</span><span class="meta">storefront #884 · @web-team asked 20 h ago</span></div>
+        <span class="next">Review</span>
+      </div>
+    </div>
+  </section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

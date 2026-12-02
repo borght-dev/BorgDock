@@ -45,7 +45,7 @@ describe('useStatusBar', () => {
     it('shows / search and R refresh on the PR list', () => {
       const { result } = renderHook(() => useStatusBar('prs'));
       expect(result.current.right).toBe(
-        '/ search · R refresh · Ctrl+F7 worktrees · Ctrl+F8 quick note · Ctrl+F9 ADO',
+        '/ search · R refresh · Q queue · Ctrl+F7 worktrees · Ctrl+F8 quick note · Ctrl+F9 ADO',
       );
     });
     it('names the row keys on Work items', () => {

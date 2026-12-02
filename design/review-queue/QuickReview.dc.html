@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quick Review over the queue</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ffffff}
+sc-for,sc-if{display:contents}
+a{color:#4f46e5}a:hover{color:#3730a3}
+button{font:inherit}
+.scene{font-family:Inter,system-ui,sans-serif;color:#17181c;font-size:13px;box-sizing:border-box;position:relative;overflow:hidden;background:#8d8f96}
+.ic{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dialog{position:absolute;top:20px;right:20px;bottom:20px;left:20px;background:#ffffff;border:1px solid #d4d6dc;border-radius:12px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(23,24,28,.35)}
+.tbar{display:flex;align-items:center;gap:14px;padding:10px 14px 10px 22px;border-bottom:1px solid #e5e6ea;flex:none}
+.tbar h2{margin:0;font-size:16px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.run{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;background:rgba(79,70,229,.08);color:#4f46e5;font-size:12px;font-weight:500;white-space:nowrap;text-decoration:none}
+.run:hover{background:rgba(79,70,229,.14)}
+.upnext{min-width:0;overflow:hidden;font-size:12px;text-overflow:ellipsis;white-space:nowrap;color:#6d707a}
+.upnext b{font-weight:500;color:#5d606a}
+.prog{display:flex;align-items:center;gap:12px;margin-left:auto;font-size:13px;font-variant-numeric:tabular-nums;color:#5d606a;white-space:nowrap}
+.pbar{width:140px;height:2px;border-radius:1px;background:#d4d6dc;overflow:hidden;display:block}
+.pbar i{display:block;height:100%;width:25%;background:#4f46e5}
+.ghost{display:inline-flex;align-items:center;gap:4px;height:28px;border:0;background:transparent;color:#17181c;border-radius:6px;padding:0 8px;font-size:12.5px;white-space:nowrap}
+.ghost:hover{background:#f1f1f4}
+.iconb{width:28px;height:28px;border:0;background:transparent;color:#5d606a;border-radius:6px;display:grid;place-items:center;padding:0}
+.stage{flex:1;min-height:0;display:flex;justify-content:center;padding:28px 24px;background:#f7f7f9;overflow:hidden}
+.col{width:760px;display:flex;flex-direction:column;gap:12px}
+.card{background:#ffffff;border:1px solid #e5e6ea;border-radius:12px;padding:22px 24px 18px;display:flex;flex-direction:column;gap:14px;box-shadow:0 1px 3px rgba(23,24,28,.06)}
+.who{display:flex;align-items:center;gap:8px;font-size:12px;color:#5d606a}
+.av{width:20px;height:20px;border-radius:50%;background:#0b7f95;color:#ffffff;font-size:8.5px;font-weight:700;display:grid;place-items:center}
+.card h3{margin:0;font-size:20px;line-height:1.3;font-weight:650;letter-spacing:-.01em}
+.stats{display:flex;align-items:center;gap:10px;font-size:12px;color:#5d606a}
+.plus{color:#1a7f57;font-family:"JetBrains Mono",monospace}
+.minus{color:#bf3552;font-family:"JetBrains Mono",monospace}
+.ok{display:inline-flex;align-items:center;gap:5px;color:#1a7f57}
+.summary{margin:0;font-size:13.5px;line-height:1.55;color:#2a2b30}
+.chap{display:flex;flex-direction:column;border-top:1px solid #f1f1f4}
+.ch{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #f1f1f4;font-size:12.5px}
+.ch .n{width:20px;height:20px;border-radius:50%;background:#f1f1f4;color:#5d606a;font-size:11px;font-weight:600;display:grid;place-items:center}
+.ch .files{font-size:11.5px;color:#6d707a}
+.cardfoot{display:flex;align-items:center;gap:8px;padding-top:2px}
+.cardfoot .sp{flex:1}
+.btn{height:32px;box-sizing:border-box;border:1px solid #d4d6dc;background:#ffffff;color:#17181c;border-radius:7px;padding:0 12px;display:inline-flex;align-items:center;gap:8px;font-size:12.5px;white-space:nowrap}
+.btn .kbd{font-family:"JetBrains Mono",monospace;font-size:10.5px;border:1px solid #e5e6ea;border-radius:4px;padding:0 4px;color:#6d707a}
+.btn.primary{background:#4f46e5;border-color:#4f46e5;color:#ffffff;font-weight:600}
+.btn.primary .kbd{border-color:rgba(255,255,255,.35);color:#e6e5ff}
+.note{display:flex;align-items:center;gap:8px;font-size:12px;color:#5d606a;padding:0 4px}
+.note .ic{color:#6d707a}
+.deck{display:flex;gap:6px;align-items:center;padding:0 4px}
+.deck .lab{font-size:11.5px;color:#6d707a;margin-right:4px}
+.pip{height:22px;display:inline-flex;align-items:center;gap:6px;padding:0 8px;border-radius:6px;border:1px solid #e5e6ea;background:#ffffff;font-size:11.5px;color:#5d606a;white-space:nowrap}
+.pip b{display:inline-grid;place-items:center;min-width:16px;height:16px;border-radius:4px;background:#ececf0;color:#5d606a;font-size:10.5px;font-weight:700}
+.pip.done b{background:rgba(31,157,107,.16);color:#1a7f57}
+.pip.now{border-color:#4f46e5;color:#17181c}
+.pip.now b{background:#4f46e5;color:#ffffff}
+</style>
+</helmet>
+<div class="scene" style="width: 1280px; height: 720px">
+  <div class="dialog" role="dialog" aria-label="Quick Review">
+    <div class="tbar">
+      <h2>Quick review</h2>
+      <a href="QueueTab.dc.html" class="run" title="The PRs you queued, in your order">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h11"></path><path d="M10 12h11"></path><path d="M10 18h11"></path><path d="M4 6h1v4"></path><path d="M4 10h2"></path><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path></svg>
+        Your queue · your order
+      </a>
+      <span class="upnext">Up next <b>#889 fix(cart): keep the basket when the session renews</b></span>
+      <span class="prog"><span>PR 2 / 4</span><span class="pbar" aria-hidden="true"><i></i></span></span>
+      <button type="button" class="ghost"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>Previous PR</button>
+      <button type="button" class="ghost" title="Keeps #131 in your queue, where it is">Review later<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
+      <button type="button" class="iconb" aria-label="Full screen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"></path><path d="M21 8V5a2 2 0 0 0-2-2h-3"></path><path d="M3 16v3a2 2 0 0 0 2 2h3"></path><path d="M16 21h3a2 2 0 0 0 2-2v-3"></path></svg></button>
+      <button type="button" class="iconb" aria-label="Close Quick Review"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12"></path><path d="m18 6-12 12"></path></svg></button>
+    </div>
+
+    <div class="stage">
+      <div class="col">
+        <div class="deck" aria-label="Your queue">
+          <span class="lab">Your queue</span>
+          <span class="pip done"><b>1</b>#866 approved</span>
+          <span class="pip now"><b>2</b>#131</span>
+          <span class="pip"><b>3</b>#889</span>
+          <span class="pip"><b>4</b>#893</span>
+        </div>
+        <article class="card">
+          <div class="who"><span class="av" aria-hidden="true">TA</span>tom-acme · acme/importer #131 · AB#4231</div>
+          <h3>Importer: read an empty optional date as no value</h3>
+          <div class="stats"><span class="plus">+48</span><span class="minus">−6</span><span>3 files</span><span>·</span><span class="ok"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>9 checks passing</span></div>
+          <p class="summary">The supplier import no longer stops on a row with an empty optional date. Required dates still fail, now with the row number.</p>
+          <div class="chap">
+            <div class="ch"><span class="n">1</span><span>How an empty optional date is read.</span><span class="files">1 file</span></div>
+            <div class="ch"><span class="n">2</span><span>The error for a missing required date.</span><span class="files">1 file</span></div>
+            <div class="ch"><span class="n">3</span><span>Tests for both.</span><span class="files">1 file</span></div>
+          </div>
+          <div class="cardfoot">
+            <button type="button" class="btn">Request changes <span class="kbd">R</span></button>
+            <button type="button" class="btn">Comment <span class="kbd">C</span></button>
+            <span class="sp"></span>
+            <button type="button" class="btn">Review files</button>
+            <button type="button" class="btn primary">Approve</button>
+          </div>
+        </article>
+        <div class="note">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg>
+          <span>A review moves the PR to Reviewed in your queue. Review later and closing Quick Review leave it where it is.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

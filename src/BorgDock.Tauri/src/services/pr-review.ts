@@ -1,5 +1,7 @@
 import { bypassMergePullRequest, enableAutoMerge, submitReview } from '@/services/github/mutations';
+import { verdictOfEvent } from '@/services/review-queue';
 import { usePrStore } from '@/stores/pr-store';
+import { useReviewQueueStore } from '@/stores/review-queue-store';
 
 /**
  * What an approval does next: `auto` merges once GitHub allows it (at once
@@ -14,6 +16,8 @@ export async function submitPrReview(
 ): Promise<{ autoMerge?: Promise<'enabled' | 'merged'> }> {
   const [client, owner, repo, number, event, body, review, mergeIntent] = args;
   const posted = await submitReview(client, owner, repo, number, event, body, review);
+  // A queued PR I reviewed moves to the queue's Reviewed list.
+  useReviewQueueStore.getState().markReviewed(owner, repo, number, verdictOfEvent(event));
   const store = usePrStore.getState();
   const reviewer = posted?.authorLogin || client.account || store.username;
   const headSha = review?.commit_id ?? posted?.commitSha;

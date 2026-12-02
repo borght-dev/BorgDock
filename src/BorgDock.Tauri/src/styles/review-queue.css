@@ -1,0 +1,513 @@
+/* ── Review queue: the circle on every PR row, the Queue tab ──
+   design/review-queue/mockups.html. The circle sits in a gutter left of the
+   row (`.bd-row-lead`), a sibling of the row's role="button" like the
+   trailing action slot, so a button never nests inside another. */
+@layer components {
+  /* The gutter: rows with a lead start their grid 24 px further right. */
+  .bd-wb-rowwrap--lead > .bd-wb-row {
+    padding-left: 38px;
+  }
+  .bd-row-lead {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 12px;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .bd-queue-toggle {
+    display: grid;
+    flex: none;
+    place-items: center;
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 1.5px dashed var(--color-strong-border);
+    border-radius: 6px;
+    background: var(--color-background);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    opacity: 0;
+    transition:
+      opacity var(--motion-fast) var(--ease-std),
+      border-color var(--motion-fast) var(--ease-std),
+      color var(--motion-fast) var(--ease-std);
+  }
+  .bd-wb-rowwrap:hover .bd-queue-toggle,
+  .bd-wb-rowwrap:focus-within .bd-queue-toggle,
+  .bd-wb-rowwrap[data-selected="true"] .bd-queue-toggle,
+  .bd-prl-card:hover .bd-queue-toggle,
+  .bd-prl-card[data-selected="true"] .bd-queue-toggle,
+  .bd-queue-toggle:focus-visible,
+  .bd-queue-toggle[data-queued="true"] {
+    opacity: 1;
+  }
+  .bd-queue-toggle:hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+  .bd-queue-toggle:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+  }
+  /* Queued: a quiet grey check, an × while the pointer is on it. */
+  .bd-queue-toggle[data-queued="true"] {
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-surface-hover);
+    color: var(--color-text-secondary);
+  }
+  button.bd-queue-toggle[data-queued="true"]:hover {
+    background: var(--color-surface-hover);
+    color: var(--color-text-primary);
+  }
+  .bd-queue-toggle__out,
+  .bd-queue-toggle:hover .bd-queue-toggle__in {
+    display: none;
+  }
+  .bd-queue-toggle:hover .bd-queue-toggle__out {
+    display: block;
+  }
+
+  /* A queued PR keeps its place in the lists but fades, so the rest stands
+     out; the pointer, the keyboard selection or keyboard focus bring it back. */
+  .bd-wb-rowwrap:has(> .bd-row-lead [data-queued="true"]) > .bd-wb-row > *,
+  .bd-prl-card:has([data-queued="true"]) > *,
+  .bd-prl-card:has([data-queued="true"]) .bd-prl-card__title > * {
+    transition: opacity var(--motion-fast) var(--ease-std);
+  }
+  .bd-wb-rowwrap:not(:hover, :has(:focus-visible), [data-selected="true"]):has(
+      > .bd-row-lead [data-queued="true"]
+    )
+    > .bd-wb-row
+    > *,
+  .bd-prl-card:not(:hover, :focus-visible, :has(:focus-visible), [data-selected="true"]):has([data-queued="true"])
+    > :not(.bd-prl-card__title),
+  .bd-prl-card:not(:hover, :focus-visible, :has(:focus-visible), [data-selected="true"]):has([data-queued="true"])
+    .bd-prl-card__title
+    > :not(.bd-queue-toggle) {
+    opacity: 0.45;
+  }
+  .bd-queue-toggle--card {
+    margin-left: auto;
+  }
+  .bd-queue-toggle--demo {
+    opacity: 1;
+  }
+
+  /* ── The Queue tab and "Review queue" ──────────────────── */
+  .bd-prl-tabs__sep {
+    flex: none;
+    align-self: center;
+    width: 1px;
+    height: 16px;
+    margin: 0 4px 2px;
+    background: var(--color-subtle-border);
+  }
+  .bd-rq-start {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    align-self: center;
+    gap: 6px;
+    height: 26px;
+    margin: 0 6px 0 8px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--color-accent);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-accent-foreground);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .bd-rq-start:hover {
+    background: color-mix(in srgb, var(--color-accent) 85%, black);
+  }
+  .bd-rq-start:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  .bd-rq-start__n {
+    padding: 0 5px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.22);
+    font-size: 11px;
+    line-height: 17px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── The queue's list ──────────────────────────────────── */
+  .bd-rq-list {
+    padding-bottom: 16px;
+  }
+  .bd-rq-order {
+    cursor: default;
+  }
+  .bd-rq-order:hover {
+    background: transparent;
+  }
+  .bd-rq-order__label {
+    color: var(--color-text-tertiary);
+  }
+  .bd-rq-sum {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 34px;
+    padding: 0 16px;
+    font-size: 12px;
+    color: var(--color-text-secondary);
+  }
+  .bd-rq-sum b {
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+  .bd-rq-sum__size {
+    font-family: var(--font-code);
+    font-size: 11px;
+    color: var(--color-text-tertiary);
+  }
+  .bd-rq-sum__line {
+    flex: 1;
+    height: 1px;
+    background: var(--color-subtle-border);
+  }
+  .bd-rq-none {
+    margin: 8px 16px;
+    font-size: 12px;
+    color: var(--color-text-tertiary);
+  }
+  /* Queue rows carry a drag grip before their place: a plain grey digit. */
+  .bd-rq-place {
+    width: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    color: var(--color-text-tertiary);
+  }
+  .bd-rq-item .bd-wb-rowwrap--lead > .bd-wb-row {
+    padding-left: 54px;
+  }
+  .bd-rq-item .bd-row-lead {
+    left: 6px;
+  }
+  .bd-rq-item[draggable="true"] {
+    cursor: grab;
+  }
+  .bd-rq-item[data-dragging="true"] {
+    opacity: 0.45;
+  }
+  .bd-rq-item[data-drop="before"] {
+    box-shadow: inset 0 2px 0 var(--color-accent);
+  }
+  .bd-rq-item[data-drop="after"] {
+    box-shadow: inset 0 -2px 0 var(--color-accent);
+  }
+  .bd-rq-grip {
+    display: grid;
+    place-items: center;
+    width: 14px;
+    color: var(--color-text-tertiary);
+    opacity: 0;
+    transition: opacity var(--motion-fast) var(--ease-std);
+  }
+  .bd-rq-item:hover .bd-rq-grip,
+  .bd-wb-rowwrap[data-selected="true"] .bd-rq-grip {
+    opacity: 1;
+  }
+  .bd-rq-moved {
+    flex: none;
+    margin-left: 6px;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: var(--color-warning-badge-bg);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--color-warning-badge-fg);
+  }
+  .bd-wb-row__meta:has(.bd-rq-moved) {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+  .bd-wb-row__meta:has(.bd-rq-moved) .bd-wb-row__meta-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .bd-rq-remove {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    margin-left: 6px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text-tertiary);
+    cursor: pointer;
+  }
+  .bd-rq-remove:hover {
+    background: var(--color-surface-hover);
+    color: var(--color-text-primary);
+  }
+  .bd-rq-remove:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+  }
+  .bd-row-action--shown {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .bd-rq-snapshot .bd-wb-row__title {
+    color: var(--color-text-secondary);
+  }
+
+  .bd-rq-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 10px 16px 0;
+    font-size: 12px;
+    color: var(--color-text-secondary);
+  }
+  .bd-rq-left svg {
+    flex: none;
+    color: var(--color-text-tertiary);
+  }
+  .bd-rq-link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 12px;
+    color: var(--color-accent);
+    cursor: pointer;
+  }
+  .bd-rq-link:hover {
+    text-decoration: underline;
+  }
+
+  .bd-rq-reviewed {
+    margin-top: 10px;
+  }
+  .bd-rq-clear {
+    height: 24px;
+    border-color: var(--color-strong-border);
+    color: var(--color-text-primary);
+  }
+  .bd-rq-done {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 12px;
+    box-sizing: border-box;
+    width: 100%;
+    height: 40px;
+    padding: 0 16px 0 46px;
+    border: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-subtle-border) 60%, transparent);
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+  }
+  .bd-rq-done:hover {
+    background: var(--color-surface-hover);
+  }
+  .bd-rq-done:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+  .bd-rq-done__mark {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    background: var(--color-surface-hover);
+    color: var(--color-text-secondary);
+  }
+  .bd-rq-done__mark[data-tone="ok"] {
+    background: var(--color-success-badge-bg);
+    color: var(--color-success-badge-fg);
+  }
+  .bd-rq-done__mark[data-tone="bad"] {
+    background: var(--color-error-badge-bg);
+    color: var(--color-error-badge-fg);
+  }
+  .bd-rq-done__text {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+  }
+  .bd-rq-done__title,
+  .bd-rq-done__meta {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .bd-rq-done__title {
+    font-size: 12.5px;
+  }
+  .bd-rq-done__meta {
+    font-size: 11.5px;
+    color: var(--color-text-tertiary);
+  }
+  .bd-rq-done__verdict {
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  .bd-rq-done__verdict [data-tone] {
+    font-weight: 600;
+  }
+  .bd-rq-done__verdict [data-tone="ok"] {
+    color: var(--color-success-badge-fg);
+  }
+  .bd-rq-done__verdict [data-tone="bad"] {
+    color: var(--color-error-badge-fg);
+  }
+
+  /* ── Empty queue (artboard A7) ─────────────────────────── */
+  .bd-rq-empty {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 32px 24px;
+    text-align: center;
+  }
+  .bd-rq-empty__badge {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--color-accent-subtle);
+    color: var(--color-accent);
+  }
+  .bd-rq-empty h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 650;
+    color: var(--color-text-primary);
+  }
+  .bd-rq-empty p {
+    max-width: 470px;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--color-text-secondary);
+  }
+  .bd-rq-empty__ways {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: min(400px, 100%);
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .bd-rq-empty__ways li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--color-subtle-border);
+    border-radius: 8px;
+    font-size: 12.5px;
+    text-align: left;
+    color: var(--color-text-primary);
+  }
+  .bd-rq-empty__ways li > :nth-child(2) {
+    flex: 1;
+  }
+  .bd-rq-empty__fake {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    height: 22px;
+    padding: 0 7px;
+    border: 1px solid var(--color-strong-border);
+    border-radius: 6px;
+    font-size: 11.5px;
+  }
+
+  /* ── The PR page: the queue button and the way through ─── */
+  .bd-queue-btn__n {
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-tertiary);
+  }
+  .bd-queue-nav {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    height: 26px;
+    padding: 0 2px 0 8px;
+    border: 1px solid var(--color-subtle-border);
+    border-radius: 7px;
+    font-size: 12px;
+    white-space: nowrap;
+    color: var(--color-text-secondary);
+  }
+  .bd-queue-nav b {
+    margin-right: 4px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-primary);
+  }
+  .bd-queue-nav__label {
+    margin-right: 4px;
+  }
+  .bd-queue-nav__step {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+  }
+  .bd-queue-nav__step:hover:not(:disabled) {
+    background: var(--color-surface-hover);
+    color: var(--color-text-primary);
+  }
+  .bd-queue-nav__step:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .bd-queue-nav__step:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+  }
+  .bd-detail__bar .bd-queue-nav {
+    margin-left: auto;
+  }
+  .bd-detail__bar .bd-queue-nav + .bd-detail__popout {
+    margin-left: 0;
+  }
+  .bd-title-bar .bd-queue-nav {
+    height: 24px;
+    margin-right: 4px;
+  }
+}

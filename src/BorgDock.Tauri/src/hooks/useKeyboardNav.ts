@@ -11,6 +11,7 @@ import { selectItemOverview, useDispatchStore } from '@/stores/dispatch-store';
 import { usePrStore } from '@/stores/pr-store';
 import { prGroupCollapsed, usePrViewStore } from '@/stores/pr-view-store';
 import { useQuickReviewStore } from '@/stores/quick-review-store';
+import { useReviewQueueStore } from '@/stores/review-queue-store';
 import { SECTION_ORDER, useUiStore } from '@/stores/ui-store';
 import type { PullRequestWithChecks } from '@/types';
 
@@ -26,6 +27,8 @@ type QueueMergeFn = (owner: string, repo: string, prNumber: number) => void;
  *   plain R refreshes (in Focus it starts Quick Review for the selected row).
  * - J/K (down/up) move the selection over the rows as drawn, Enter opens the
  *   selected one, Ctrl/Cmd+Enter opens it in its own window.
+ * - Q puts the selected PR in the review queue or takes it out; on the
+ *   Queue tab, Alt+↑ and Alt+↓ move the selected PR up and down the queue.
  * - M queues the merge of the selected ready PR in Focus, O opens the
  *   selected PR on GitHub, Shift+R starts Quick Review for every PR waiting
  *   on my review, E collapses every group, Esc clears the selection.
@@ -98,6 +101,14 @@ export function useKeyboardNav(): void {
       if (useUiStore.getState().activeSection === 'dispatch' && handleDispatchActionKey(e)) {
         return;
       }
+      if (e.key === 'q') {
+        const selected = selectedPr();
+        if (selected) {
+          e.preventDefault();
+          useReviewQueueStore.getState().toggle(selected);
+        }
+        return;
+      }
       // R, M and O act on the selected row or card, found by its key: a
       // filtered list and the PR board have their own order.
       if (isSelectionKey(e)) {
@@ -105,6 +116,18 @@ export function useKeyboardNav(): void {
         if (selected) actOnSelection(e, selected);
         return;
       }
+    }
+
+    if (isQueueMoveKey(e)) {
+      const key = live<HTMLElement>(PR_ROW_SELECTOR).find((r) => r.dataset.selected === 'true')
+        ?.dataset.prKey;
+      const queue = useReviewQueueStore.getState();
+      const from = key ? queue.queue.items.findIndex((item) => item.key === key) : -1;
+      if (key && from >= 0) {
+        e.preventDefault();
+        queue.move(key, from + (e.key === 'ArrowUp' ? -1 : 1));
+      }
+      return;
     }
 
     // A held R, M or O does nothing.
@@ -434,6 +457,19 @@ function isPopOutShortcut(e: KeyboardEvent): boolean {
 }
 
 /** No modifier that changes what the key means (Shift is allowed: `/` needs it on some layouts). */
+/** Alt+↑ / Alt+↓ on the Queue tab: move the selected PR in the queue. */
+function isQueueMoveKey(e: KeyboardEvent): boolean {
+  return (
+    e.altKey &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.shiftKey &&
+    (e.key === 'ArrowUp' || e.key === 'ArrowDown') &&
+    useUiStore.getState().activeSection === 'prs' &&
+    usePrViewStore.getState().queueOpen
+  );
+}
+
 function isPlainKey(e: KeyboardEvent): boolean {
   return !e.ctrlKey && !e.metaKey && !e.altKey;
 }

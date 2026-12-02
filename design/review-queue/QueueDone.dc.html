@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>End of the queue</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ffffff}
+button{font:inherit}
+a{color:#4f46e5}a:hover{color:#3730a3}
+.dialog{font-family:Inter,system-ui,sans-serif;color:#17181c;font-size:13px;box-sizing:border-box;background:#ffffff;display:flex;flex-direction:column;overflow:hidden;border:1px solid #d4d6dc;border-radius:12px}
+.ic{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tbar{display:flex;align-items:center;gap:14px;padding:10px 14px 10px 22px;border-bottom:1px solid #e5e6ea;flex:none}
+.tbar h2{margin:0;font-size:16px;font-weight:600;letter-spacing:-.01em}
+.run{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;background:rgba(79,70,229,.08);color:#4f46e5;font-size:12px;font-weight:500;white-space:nowrap}
+.prog{display:flex;align-items:center;gap:12px;margin-left:auto;font-size:13px;font-variant-numeric:tabular-nums;color:#5d606a}
+.pbar{width:140px;height:2px;border-radius:1px;background:#d4d6dc;overflow:hidden;display:block}
+.pbar i{display:block;height:100%;width:100%;background:#4f46e5}
+.iconb{width:28px;height:28px;border:0;background:transparent;color:#5d606a;border-radius:6px;display:grid;place-items:center;padding:0}
+.stage{flex:1;min-height:0;display:flex;justify-content:center;align-items:center;background:#f7f7f9;padding:24px}
+.end{width:520px;background:#ffffff;border:1px solid #e5e6ea;border-radius:12px;padding:22px 24px;display:flex;flex-direction:column;gap:14px;box-shadow:0 1px 3px rgba(23,24,28,.06)}
+.end h3{margin:0;font-size:18px;font-weight:650;letter-spacing:-.01em}
+.end p{margin:0;font-size:13px;color:#5d606a;line-height:1.5}
+.res{display:flex;flex-direction:column;border-top:1px solid #f1f1f4}
+.ro{display:grid;grid-template-columns:22px 52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #f1f1f4;font-size:12.5px}
+.ro .num{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:#6d707a}
+.ro .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mark{width:20px;height:20px;border-radius:6px;display:grid;place-items:center}
+.mark .ic{width:12px;height:12px;stroke-width:2.5}
+.m-ok{background:rgba(31,157,107,.14);color:#1a7f57}
+.m-chg{background:rgba(214,69,96,.12);color:#bf3552}
+.m-later{background:#ececf0;color:#5d606a}
+.v{font-size:11.5px;white-space:nowrap}
+.v-ok{color:#1a7f57;font-weight:600}
+.v-chg{color:#bf3552;font-weight:600}
+.v-later{color:#5d606a;font-weight:600}
+.acts{display:flex;align-items:center;gap:8px;padding-top:2px}
+.acts .sp{flex:1}
+.btn{height:32px;box-sizing:border-box;border:1px solid #d4d6dc;background:#ffffff;color:#17181c;border-radius:7px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap;text-decoration:none}
+.btn:hover{color:#17181c;background:#f7f7f9}
+.btn.primary{background:#4f46e5;border-color:#4f46e5;color:#ffffff;font-weight:600}
+.btn.primary:hover{background:#4338ca;color:#ffffff}
+.btn.quiet{border-color:transparent;color:#5d606a}
+</style>
+</helmet>
+<div class="dialog" role="dialog" aria-label="Quick Review" style="width: 880px; height: 520px">
+  <div class="tbar">
+    <h2>Quick review</h2>
+    <span class="run"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h11"></path><path d="M10 12h11"></path><path d="M10 18h11"></path><path d="M4 6h1v4"></path><path d="M4 10h2"></path><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path></svg>Your queue · your order</span>
+    <span class="prog"><span>PR 4 / 4</span><span class="pbar" aria-hidden="true"><i></i></span></span>
+    <button type="button" class="iconb" aria-label="Close Quick Review"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12"></path><path d="m18 6-12 12"></path></svg></button>
+  </div>
+  <div class="stage">
+    <section class="end" aria-label="Queue reviewed">
+      <h3>You went through your queue</h3>
+      <p>3 reviewed, 1 left for later. The reviewed ones wait under Reviewed on the Queue tab until you clear them.</p>
+      <div class="res">
+        <div class="ro"><span class="mark m-ok" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg></span><span class="num">#866</span><span class="t">feat(quotes): recover missing prices from the supplier feed</span><span class="v v-ok">Approved</span></div>
+        <div class="ro"><span class="mark m-ok" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg></span><span class="num">#131</span><span class="t">Importer: read an empty optional date as no value</span><span class="v v-ok">Approved</span></div>
+        <div class="ro"><span class="mark m-chg" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M12 7v6"></path><path d="M12 17h.01"></path></svg></span><span class="num">#889</span><span class="t">fix(cart): keep the basket when the session renews</span><span class="v v-chg">Changes requested</span></div>
+        <div class="ro"><span class="mark m-later" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></span><span class="num">#893</span><span class="t">perf(api): page the order history query</span><span class="v v-later">Still in your queue</span></div>
+      </div>
+      <div class="acts">
+        <button type="button" class="btn primary">Review the 1 left</button>
+        <a href="QueueTab.dc.html" class="btn">Open the Queue tab</a>
+        <span class="sp"></span>
+        <button type="button" class="btn quiet">Close</button>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":880,"height":520}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

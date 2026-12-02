@@ -16,11 +16,13 @@ import { DEFAULT_CI_FAILURE_SETTINGS } from '@/services/ci-failures/settings';
 import type { CiGroupSummary } from '@/services/ci-failures/types';
 import { DEFAULT_DISPLAY, type PrDisplay } from '@/services/pr-list/display';
 import type { SavedPrView } from '@/services/pr-list/facets';
+import { EMPTY_QUEUE, queuedPrOf, type ReviewQueue } from '@/services/review-queue';
 import { useCiFailuresStore } from '@/stores/ci-failures-store';
 import { useDispatchStore } from '@/stores/dispatch-store';
 import { type PrFilter, usePrStore } from '@/stores/pr-store';
 import { usePrViewStore } from '@/stores/pr-view-store';
 import { useQuickReviewStore } from '@/stores/quick-review-store';
+import { useReviewQueueStore } from '@/stores/review-queue-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useUiStore } from '@/stores/ui-store';
 import type { PrDensity, PullRequestWithChecks } from '@/types';
@@ -58,6 +60,71 @@ interface HarnessProps {
   openCount?: number;
   /** Width of the frame, to show the docked sidebar. */
   width?: number;
+  /** Indexes of the fixture's PRs in the review queue, in queue order. */
+  queued?: number[];
+  /** Fill the queue's Reviewed list and one "left the queue" line. */
+  queueHistory?: boolean;
+  /** The Queue tab is on screen. */
+  queueOpen?: boolean;
+}
+
+const HOUR = 3_600_000;
+
+/** The review queue of a story: `queued` from the fixture, plus what was reviewed and left. */
+function storyQueue(
+  prs: PullRequestWithChecks[],
+  queued: number[],
+  history: boolean,
+  now: number,
+): ReviewQueue {
+  const at = (hoursAgo: number) => new Date(now - hoursAgo * HOUR).toISOString();
+  const items = queued
+    .map((index) => prs[index])
+    .filter((pr): pr is PullRequestWithChecks => pr !== undefined)
+    .map((pr, i) => {
+      const item = queuedPrOf(pr, at(3));
+      // The second one moved since it was queued.
+      return i === 1
+        ? { ...item, commitsWhenQueued: Math.max(0, item.commitsWhenQueued - 2) }
+        : item;
+    });
+  if (!history) return { ...EMPTY_QUEUE, items };
+  return {
+    items,
+    reviewed: [
+      {
+        key: 'acme/shop-web#6301',
+        owner: 'acme',
+        repo: 'shop-web',
+        number: 6301,
+        title: 'chore(catalog): migrate to the new image pipeline',
+        author: 'lena',
+        verdict: 'approved',
+        reviewedAt: at(1),
+      },
+      {
+        key: 'acme/shop-api#871',
+        owner: 'acme',
+        repo: 'shop-api',
+        number: 871,
+        title: 'docs(database): date the retired order archive table',
+        author: 'tom',
+        verdict: 'changes',
+        reviewedAt: at(2.5),
+      },
+    ],
+    left: [
+      {
+        key: 'acme/shop-web#6290',
+        owner: 'acme',
+        repo: 'shop-web',
+        number: 6290,
+        title: 'fix(cart): keep the basket when the session renews',
+        how: 'merged',
+        at: at(0.5),
+      },
+    ],
+  };
 }
 
 function seed(props: HarnessProps) {
@@ -75,6 +142,9 @@ function seed(props: HarnessProps) {
     selected = null,
     closedCount = 3,
     openCount = 200,
+    queued = [],
+    queueHistory = false,
+    queueOpen = false,
   } = props;
   const now = Date.now();
   const prs: PullRequestWithChecks[] =
@@ -120,6 +190,12 @@ function seed(props: HarnessProps) {
     activeViewId,
     showCiSummary,
     expandedGroups: new Set(),
+    queueOpen,
+  });
+  useReviewQueueStore.setState({
+    queue: storyQueue(prs, queued, queueHistory, now),
+    loaded: true,
+    anchorKey: null,
   });
   useUiStore.setState({
     activeSection: 'prs',
@@ -454,4 +530,42 @@ export const KeepUnrelatedFailuresDisplay: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'Display' }));
   },
+};
+
+/** The review queue: four queued PRs fade in place, with a grey check in the circle. */
+export const QueueMarks: Story = {
+  args: { queued: [2, 0, 5, 1] },
+  globals: { theme: 'light' },
+};
+
+/** A click on a row's circle puts the PR at the end of the queue. */
+export const QueueAddOne: Story = {
+  args: { queued: [2, 0] },
+  globals: { theme: 'light' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const add = (await canvas.findAllByRole('button', { name: /to the review queue$/ }))[0]!;
+    await userEvent.click(add);
+    await waitFor(() =>
+      expect(canvas.getAllByRole('button', { name: /^In your review queue at 3\./ })).toHaveLength(
+        1,
+      ),
+    );
+  },
+};
+
+/** The Queue tab (A2): my order, one PR that moved since, a merged one that left, and Reviewed. */
+export const QueueTab: Story = {
+  args: { queued: [2, 0, 5, 1], queueHistory: true, queueOpen: true },
+  globals: { theme: 'light' },
+};
+
+export const QueueTabDark: Story = {
+  args: { queued: [2, 0, 5, 1], queueHistory: true, queueOpen: true },
+};
+
+/** Nothing queued yet (A7). */
+export const QueueEmpty: Story = {
+  args: { queueOpen: true },
+  globals: { theme: 'light' },
 };

@@ -10,6 +10,7 @@ import {
   STATUS_BUCKET_LABEL,
   splitTitle,
 } from '@/services/pr-list/facts';
+import { isQueued, useReviewQueueStore } from '@/stores/review-queue-store';
 import type { PrDensity } from '@/types';
 import { formatAgo, formatAgoShort } from '@/utils/relative-time';
 import { ChecksHoverCard } from './ChecksHoverCard';
@@ -17,6 +18,7 @@ import { usePrRowBehaviour } from './PrRow';
 import { FailureMarker, markerSummary } from './PrRowCore';
 import { PrRowOverlays } from './PrRowOverlays';
 import { avatarInitials } from './pr-card-data';
+import { QueueToggle } from './QueueToggle';
 
 const CHECKS_CARD_SIZE = { maxWidth: 420, maxHeight: 640 } as const;
 const MAX_AVATARS = 3;
@@ -212,6 +214,15 @@ interface PrListRowProps {
   me: string;
   /** False inside a virtualized list: animating recycled rows would move the wrong PR. */
   animateKey?: boolean;
+  /**
+   * What sits in the row's left gutter. By default the review queue's circle,
+   * and a queued PR's meta line ends in "in your queue".
+   */
+  lead?: ReactNode;
+  /** After the meta line's text (the Queue tab's "2 new commits"). */
+  metaExtra?: ReactNode;
+  /** After the trailing action, in its slot (the Queue tab's ×). */
+  extraAction?: ReactNode;
 }
 
 /**
@@ -230,6 +241,9 @@ export const PrListRow = memo(function PrListRow({
   now,
   me,
   animateKey = true,
+  lead,
+  metaExtra,
+  extraAction,
 }: PrListRowProps) {
   const prWithChecks = facts.pr;
   const p = prWithChecks.pullRequest;
@@ -245,6 +259,7 @@ export const PrListRow = memo(function PrListRow({
     handleAuxClick,
     handleMouseDown,
   } = usePrRowBehaviour(prWithChecks);
+  const queued = useReviewQueueStore(isQueued(key)) && lead === undefined;
   const checks = cardData.checks ?? { ok: 0, fail: 0, run: 0, total: 0 };
   const checkLabel =
     checkBarSummary(checks).label + (sharedFailure ? ` · ${markerSummary(sharedFailure)}` : '');
@@ -359,10 +374,11 @@ export const PrListRow = memo(function PrListRow({
   return (
     <>
       <div
-        className="bd-wb-rowwrap"
+        className="bd-wb-rowwrap bd-wb-rowwrap--lead"
         data-key={animateKey ? key : undefined}
         data-selected={selected ? 'true' : undefined}
       >
+        <span className="bd-row-lead">{lead ?? <QueueToggle pr={prWithChecks} />}</span>
         <div
           data-pr-card=""
           data-pr-row=""
@@ -403,15 +419,18 @@ export const PrListRow = memo(function PrListRow({
               <span className="bd-wb-row__meta">
                 <span className="bd-wb-row__meta-text">
                   {metaText(facts, now, { groupBy, columns })}
+                  {queued && ' · in your queue'}
                 </span>
+                {metaExtra}
               </span>
             )}
           </span>
           {columns.map(cell)}
         </div>
-        {action && (
+        {(action || extraAction) && (
           <span className="bd-row-action" data-pr-card-action="">
             {action}
+            {extraAction}
           </span>
         )}
       </div>

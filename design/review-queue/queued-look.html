@@ -1,0 +1,92 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>:root{--background:#ffffff;--foreground:#17181c;--muted:#f4f4f5;--muted-foreground:#6b6f76;--card:#ffffff;--card-foreground:#17181c;--secondary:#eef0f2;--border:#e4e5e8;--primary:#4f6bed;--primary-foreground:#fff;--accent:#eef2ff;--accent-foreground:#3949ab;--destructive:#d64545;--warning:#d69a1f;--radius:8px;--font-sans:Segoe UI,system-ui,sans-serif}body{background:var(--background);color:var(--foreground);margin:8px;width:712px}
+  .wrap { display: flex; flex-direction: column; gap: 14px; font-family: var(--font-sans); font-size: 13px; }
+  .card { background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .card h3 { margin: 0 0 4px; font-size: 14px; font-weight: 650; }
+  .card p { margin: 0 0 12px; color: var(--muted-foreground); font-size: 12.5px; line-height: 1.45; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--accent-surface, var(--accent)); color: var(--accent-foreground); margin-left: 6px; vertical-align: 1px; }
+  .rows { border-top: 1px solid var(--border); }
+  .r { display: grid; grid-template-columns: 22px 12px minmax(0,1fr) auto; column-gap: 10px; align-items: center; min-height: 44px; border-bottom: 1px solid var(--border); padding: 0 4px; }
+  .gut { display: grid; place-items: center; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--primary); }
+  .dot.red { background: var(--destructive); }
+  .dot.yel { background: transparent; border: 2px solid var(--warning); width: 6px; height: 6px; }
+  .tx { min-width: 0; display: grid; gap: 1px; padding: 5px 0; }
+  .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+  .t .s { color: var(--muted-foreground); font-weight: 400; }
+  .m { font-size: 11.5px; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pill { font-size: 11px; border-radius: 999px; padding: 2px 9px; white-space: nowrap; background: var(--primary); color: var(--primary-foreground); font-weight: 600; }
+  .pill.q { background: transparent; color: var(--muted-foreground); border: 1px solid var(--border); font-weight: 500; }
+  .add { width: 18px; height: 18px; border-radius: 5px; border: 1.5px dashed var(--border); box-sizing: border-box; }
+  /* A: greyed in place */
+  .a .queued .tx, .a .queued .dot, .a .queued .pill { opacity: .45; }
+  .chk { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--secondary); color: var(--muted-foreground); }
+  .chk svg { width: 11px; height: 11px; stroke: currentColor; fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .inq { color: var(--muted-foreground); font-style: normal; }
+  /* B: folded into one line */
+  .fold { display: flex; align-items: center; gap: 8px; min-height: 34px; border-bottom: 1px solid var(--border); padding: 0 4px; color: var(--muted-foreground); font-size: 12px; }
+  .fold b { color: var(--foreground); font-weight: 600; }
+  .fold .chev { width: 18px; text-align: center; }
+  .fold .lnk { margin-left: auto; color: var(--primary); }
+  /* C: quiet mark */
+  .mini { width: 8px; height: 8px; border-radius: 50%; background: var(--muted-foreground); opacity: .7; }
+  .chip { font-size: 10.5px; border: 1px solid var(--border); color: var(--muted-foreground); border-radius: 4px; padding: 0 5px; margin-left: 6px; font-weight: 500; }
+  /* Queue tab */
+  .qn { font-variant-numeric: tabular-nums; color: var(--muted-foreground); font-size: 12px; font-weight: 600; text-align: center; }
+  .tabs { display: flex; gap: 16px; font-size: 12.5px; color: var(--muted-foreground); padding-bottom: 8px; }
+  .tabs .on { color: var(--foreground); font-weight: 600; }
+  .tabs i { font-style: normal; margin-left: 4px; }
+  .note { font-size: 12px; color: var(--muted-foreground); margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="card a">
+    <h3>A · Greyed in place <span class="tag">recommended</span></h3>
+    <p>A queued PR stays where it is, faded, with a quiet check where the circle was. Clicking the check (or Q) takes it out again. Hover brings it back to full strength.</p>
+    <div class="rows">
+      <div class="r"><span class="gut"><span class="add"></span></span><span class="dot"></span><span class="tx"><span class="t"><span class="s">fix(planboard):</span> unplan at once with a working Ctrl+Z</span><span class="m">shop-web #6402 · vera · opened yesterday</span></span><span class="pill">Your review</span></div>
+      <div class="r queued"><span class="gut"><span class="chk"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span></span><span class="dot"></span><span class="tx"><span class="t"><span class="s">fix(checkout):</span> round VAT per order line, not per order</span><span class="m">shop-api #6404 · maria · <em class="inq">in your queue</em></span></span><span class="pill">Re-review</span></div>
+      <div class="r"><span class="gut"><span class="add"></span></span><span class="dot red"></span><span class="tx"><span class="t"><span class="s">fix(grid):</span> keep group headers under column filters</span><span class="m">shop-web #6255 · vera · opened 11 d ago</span></span><span class="pill q">Address changes</span></div>
+      <div class="r queued"><span class="gut"><span class="chk"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span></span><span class="dot"></span><span class="tx"><span class="t"><span class="s">ci:</span> cache Playwright browsers between runs</span><span class="m">infra #412 · jonas · <em class="inq">in your queue</em></span></span><span class="pill">Your review</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>B · Folded into one line</h3>
+    <p>A queued PR leaves the normal tabs. One muted line at the top says how many are queued and opens them. The list only shows what you have not picked yet, but rows disappear under the pointer as you click.</p>
+    <div class="rows">
+      <div class="fold"><span class="chev">▸</span><b>2 in your queue</b><span>#6404, #412</span><span class="lnk">Open queue</span></div>
+      <div class="r"><span class="gut"><span class="add"></span></span><span class="dot"></span><span class="tx"><span class="t"><span class="s">fix(planboard):</span> unplan at once with a working Ctrl+Z</span><span class="m">shop-web #6402 · vera · opened yesterday</span></span><span class="pill">Your review</span></div>
+      <div class="r"><span class="gut"><span class="add"></span></span><span class="dot red"></span><span class="tx"><span class="t"><span class="s">fix(grid):</span> keep group headers under column filters</span><span class="m">shop-web #6255 · vera · opened 11 d ago</span></span><span class="pill q">Address changes</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>C · Quiet mark</h3>
+    <p>The row stays at full strength. A small grey dot replaces the circle and the meta line gets a "Queued" tag. Least noise, but also the least obvious.</p>
+    <div class="rows">
+      <div class="r"><span class="gut"><span class="add"></span></span><span class="dot"></span><span class="tx"><span class="t"><span class="s">fix(planboard):</span> unplan at once with a working Ctrl+Z</span><span class="m">shop-web #6402 · vera · opened yesterday</span></span><span class="pill">Your review</span></div>
+      <div class="r"><span class="gut"><span class="mini"></span></span><span class="dot"></span><span class="tx"><span class="t"><span class="s">fix(checkout):</span> round VAT per order line, not per order</span><span class="m">shop-api #6404 · maria · opened 2 d ago<span class="chip">Queued</span></span></span><span class="pill">Re-review</span></div>
+      <div class="r"><span class="gut"><span class="add"></span></span><span class="dot red"></span><span class="tx"><span class="t"><span class="s">fix(grid):</span> keep group headers under column filters</span><span class="m">shop-web #6255 · vera · opened 11 d ago</span></span><span class="pill q">Address changes</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>The Queue tab, with any of the three</h3>
+    <p>Order numbers as plain grey digits instead of filled badges; the tab's count looks like every other tab's.</p>
+    <div class="tabs"><span class="on">Queue<i>2</i></span><span>All<i>24</i></span><span>Your turn<i>12</i></span><span>Mine<i>9</i></span></div>
+    <div class="rows">
+      <div class="r"><span class="qn">1</span><span class="dot"></span><span class="tx"><span class="t"><span class="s">fix(checkout):</span> round VAT per order line, not per order</span><span class="m">shop-api #6404 · maria · opened 2 d ago</span></span><span class="pill">Re-review</span></div>
+      <div class="r"><span class="qn">2</span><span class="dot"></span><span class="tx"><span class="t"><span class="s">ci:</span> cache Playwright browsers between runs</span><span class="m">infra #412 · jonas · opened 4 h ago</span></span><span class="pill">Your review</span></div>
+    </div>
+    <div class="note">The "Review queue" button beside the tabs stays the one accent element.</div>
+  </div>
+
+</div>
+</body>
+</html>

@@ -180,7 +180,7 @@ describe('PrList', () => {
       within(tabs())
         .getAllByRole('tab')
         .map((t) => t.getAttribute('data-view-key')),
-    ).toEqual(BUILT_IN_VIEWS.map((v) => v.key));
+    ).toEqual(['queue', ...BUILT_IN_VIEWS.map((v) => v.key)]);
     const saveView = screen.getByRole('button', { name: 'View' });
     expect(saveView).toBeInTheDocument();
     expect(tabs()).not.toContainElement(saveView);
@@ -198,7 +198,7 @@ describe('PrList', () => {
       within(tabs())
         .getAllByRole('tab')
         .map((t) => t.textContent),
-    ).toEqual(BUILT_IN_VIEWS.map((v) => `${v.label}${counts[v.key]}`));
+    ).toEqual(['Queue', ...BUILT_IN_VIEWS.map((v) => `${v.label}${counts[v.key]}`)]);
     expect(counts).toMatchObject({ all: 18, mine: 6, failing: 2 });
   });
 

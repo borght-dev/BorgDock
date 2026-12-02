@@ -40,6 +40,7 @@ import { DiscussionTab } from './DiscussionTab';
 import { FilesTab } from './FilesTab';
 import { OverviewTab } from './OverviewTab';
 import { PrDetailHeader } from './PrDetailHeader';
+import { QueueNavigator } from './QueueControls';
 import { usePrActions } from './usePrActions';
 
 const log = createLogger('PrDetailPanel');
@@ -327,6 +328,7 @@ export function PrDetailPanel({
           }
           right={
             <>
+              <QueueNavigator pr={pr} popOut />
               <button
                 type="button"
                 className="bd-wc"
@@ -478,6 +480,7 @@ export function PrDetailPanel({
       {/* Action bar — sticky, all PR actions */}
       {!embedded && (
         <ActionBar
+          pr={pr}
           onReview={() => useQuickReviewStore.getState().startSinglePr(pr)}
           own={isMyPr(pr, username)}
           actions={actions}

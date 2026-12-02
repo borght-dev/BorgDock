@@ -15,6 +15,7 @@
 @import "./ci-failures.css";
 @import "./dependency-updates.css";
 @import "./pr-list.css";
+@import "./review-queue.css";
 @import "./activity-workbench.css";
 @import "./notes-workbench.css";
 @import "./notes-editor.css";

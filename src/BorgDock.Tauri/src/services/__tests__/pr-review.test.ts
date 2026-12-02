@@ -4,7 +4,9 @@ import type { GitHubClient } from '@/services/github/client';
 import { bypassMergePullRequest, enableAutoMerge, submitReview } from '@/services/github/mutations';
 import { workbenchPrimaryAction } from '@/services/pr-action-resolver';
 import { usePrStore } from '@/stores/pr-store';
+import { useReviewQueueStore } from '@/stores/review-queue-store';
 import { submitPrReview } from '../pr-review';
+import { EMPTY_QUEUE } from '../review-queue';
 
 vi.mock('@/services/github/mutations', () => ({
   submitReview: vi.fn(),
@@ -117,5 +119,16 @@ describe('submitted approval updates', () => {
     await autoMerge;
     expect(usePrStore.getState().pullRequests).toEqual([]);
     expect(usePrStore.getState().closedPullRequests[0]?.pullRequest.mergedAt).toBeTruthy();
+  });
+
+  it('moves a queued PR to the Reviewed list of the queue, with its verdict', async () => {
+    useReviewQueueStore.setState({ queue: EMPTY_QUEUE });
+    useReviewQueueStore.getState().add([pr()]);
+    await submitPrReview(...args);
+    const { queue } = useReviewQueueStore.getState();
+    expect(queue.items).toEqual([]);
+    expect(queue.reviewed.map((entry) => [entry.key, entry.verdict])).toEqual([
+      ['acme/app#41', 'approved'],
+    ]);
   });
 });

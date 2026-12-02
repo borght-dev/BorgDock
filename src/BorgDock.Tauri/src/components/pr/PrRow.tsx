@@ -22,6 +22,7 @@ import { ChecksHoverCard } from './ChecksHoverCard';
 import { PrRowCore, type SharedFailureMarker } from './PrRowCore';
 import { PrRowOverlays } from './PrRowOverlays';
 import { prRowKey, toPrCardData } from './pr-card-data';
+import { QueueToggle } from './QueueToggle';
 
 /** Middle mouse button in `MouseEvent.button`. */
 const MIDDLE_BUTTON = 1;
@@ -287,6 +288,7 @@ export const PrRow = memo(function PrRow({
         onAuxClick={handleAuxClick}
         onMouseDown={handleMouseDown}
         onContextMenu={actions.handleContextMenu}
+        lead={<QueueToggle pr={prWithChecks} />}
         action={
           action || extraAction ? (
             <>

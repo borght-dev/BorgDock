@@ -20,10 +20,12 @@ import {
 } from '@/services/pr-actions';
 import { isClosedPr, isNeedsYou } from '@/services/pr-grouping';
 import { findRepoConfig } from '@/services/repo-lookup';
+import { isQueueable, queueKey } from '@/services/review-queue';
 import { requestT3Thread } from '@/services/t3-thread';
 import { openPrDetail } from '@/services/windows';
 import { useDependencyUpdatesStore } from '@/stores/dependency-updates-store';
 import { usePrStore } from '@/stores/pr-store';
+import { isQueued, useReviewQueueStore } from '@/stores/review-queue-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useUiStore } from '@/stores/ui-store';
 import type { PullRequestWithChecks } from '@/types';
@@ -137,6 +139,9 @@ export function PrContextMenu({ pr, position, onClose, onConfirmAction }: PrCont
   const repoConfig = findRepoConfig(settings.repos, owner, repo);
   const repoPath = repoConfig?.worktreeBasePath || '';
 
+  const queued = useReviewQueueStore(isQueued(queueKey(pullRequest)));
+  const canQueue = queued || isQueueable(pr);
+
   const isDependencyUpdate = dependencyUpdateOf(pullRequest) !== null;
   const approveBlock = isDependencyUpdate ? approveBlockOf(pr, username) : null;
   const approving = useDependencyUpdatesStore((s) => s.pending.has(prRowKey(pullRequest)));
@@ -173,6 +178,10 @@ export function PrContextMenu({ pr, position, onClose, onConfirmAction }: PrCont
 
   const handleAuthorRun = handleAction(async () => {
     await startAuthorRun(pr);
+  });
+
+  const handleQueue = handleAction(async () => {
+    useReviewQueueStore.getState().toggle(pr);
   });
 
   const handleWalkThrough = handleAction(async () => {
@@ -295,6 +304,15 @@ export function PrContextMenu({ pr, position, onClose, onConfirmAction }: PrCont
         borderColor: 'var(--color-modal-border)',
       }}
     >
+      {canQueue && (
+        <>
+          <MenuItem
+            label={queued ? 'Remove from review queue' : 'Add to review queue'}
+            onClick={handleQueue}
+          />
+          <Separator />
+        </>
+      )}
       {isDependencyUpdate && (
         <>
           <MenuItem

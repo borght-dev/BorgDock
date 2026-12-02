@@ -46,6 +46,8 @@ interface PrViewState {
   expandedGroups: Set<string>;
   /** `restore` has read the saved views from disk: before that the list is empty, not yours. */
   restored: boolean;
+  /** The Queue tab is on screen (session state: the queue itself is saved). */
+  queueOpen: boolean;
 
   setDisplay: (patch: Partial<PrDisplay>) => void;
   resetDisplay: () => void;
@@ -53,6 +55,8 @@ interface PrViewState {
   /** Show a built-in tab: leaving a saved view drops its query and display. */
   showBuiltInView: (view: PrViewKey) => void;
   showSavedView: (id: string) => void;
+  /** Show the Queue tab; the tab or view under it stays chosen for when you leave it. */
+  showQueue: () => void;
   /** Save the list as it is now as a new view, and show it. Returns its id. */
   saveView: (name: string) => string;
   /** Write the list as it is now into the active saved view. */
@@ -84,6 +88,7 @@ export const usePrViewStore = create<PrViewState>()((set, get) => ({
   showCiSummary: true,
   expandedGroups: new Set(),
   restored: false,
+  queueOpen: false,
 
   setDisplay: (patch) => {
     const display = { ...get().display, ...patch };
@@ -105,6 +110,7 @@ export const usePrViewStore = create<PrViewState>()((set, get) => ({
 
   showBuiltInView: (view) => {
     const pr = usePrStore.getState();
+    set({ queueOpen: false });
     if (get().activeViewId) {
       set({ activeViewId: null, display: get().baseDisplay });
       persist(PR_ACTIVE_VIEW_STORE_KEY, null);
@@ -116,12 +122,14 @@ export const usePrViewStore = create<PrViewState>()((set, get) => ({
   showSavedView: (id) => {
     const view = get().savedViews.find((v) => v.id === id);
     if (!view) return;
-    set({ activeViewId: id, display: view.display });
+    set({ activeViewId: id, display: view.display, queueOpen: false });
     persist(PR_ACTIVE_VIEW_STORE_KEY, id);
     const pr = usePrStore.getState();
     pr.setFilter(view.filter);
     pr.setSearchQuery(view.query);
   },
+
+  showQueue: () => set({ queueOpen: true }),
 
   saveView: (name) => {
     settleChange();

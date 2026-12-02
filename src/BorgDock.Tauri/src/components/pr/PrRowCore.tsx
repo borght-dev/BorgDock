@@ -175,6 +175,8 @@ export interface PrRowCoreProps extends Omit<HTMLAttributes<HTMLDivElement>, 'ch
   checksCard?: ReactNode;
   /** Click on the check bar while it has a card: open the PR on its Checks tab. */
   onChecksClick?: (event: MouseEvent<HTMLSpanElement>) => void;
+  /** The left gutter beside a row with an action slot: the review queue's circle. */
+  lead?: ReactNode;
 }
 
 /** What the meta line dates: the merge or close of a closed PR, else the last update. */
@@ -244,6 +246,7 @@ export function PrRowCore({
   action,
   checksCard,
   onChecksClick,
+  lead,
   className,
   style,
   onClick,
@@ -356,10 +359,11 @@ export function PrRowCore({
   if (!withSlot) return row;
   return (
     <div
-      className="bd-wb-rowwrap"
+      className={clsx('bd-wb-rowwrap', lead !== undefined && 'bd-wb-rowwrap--lead')}
       data-key={animateKey ? key : undefined}
       data-selected={selected ? 'true' : undefined}
     >
+      {lead !== undefined && <span className="bd-row-lead">{lead}</span>}
       {row}
       {action !== null && action !== false && (
         <span className="bd-row-action" data-pr-card-action="">
