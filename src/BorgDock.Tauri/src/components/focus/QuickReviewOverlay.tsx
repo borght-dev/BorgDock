@@ -1131,6 +1131,8 @@ function QuickReviewWorkspace({
   /** A file named on the card (its panel, a folder): the walk opens on it. */
   function openFileFromCard(path: string) {
     if (!ready || !paths.includes(path)) return;
+    // Commits order shows commits, not the file.
+    if (order === 'commits') setOrder('folders');
     openFileFromContext(path);
     setMode('walk');
     update((d) => ({ ...d, walked: true }));
@@ -1779,7 +1781,7 @@ function QuickReviewWorkspace({
       unavailable: pr.checksUnavailable,
     },
     notItsDoing: fit.kind === 'ready' ? fit.bypass : null,
-    required: readiness.result?.complete ? readiness.result.checks : null,
+    required: readiness.result?.checks ?? null,
     headSha: detail.headSha ?? '',
     prUrl: detail.htmlUrl,
     conflicts: detail.mergeable === false,
@@ -1869,7 +1871,7 @@ function QuickReviewWorkspace({
                     checks={checks}
                     counts={{ ...contextCounts, files: files.length || undefined }}
                   >
-                    {contextContent[shownCardTab]}
+                    {walking ? null : contextContent[shownCardTab]}
                   </QuickReviewContext>
                 </>
               }

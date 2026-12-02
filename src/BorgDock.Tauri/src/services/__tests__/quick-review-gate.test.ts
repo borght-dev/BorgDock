@@ -69,6 +69,46 @@ describe('gateRows', () => {
     ]);
   });
 
+  it('names failures before running required checks, and folds only what is left', () => {
+    const required = [
+      { name: 'a', state: 'pending' },
+      { name: 'b', state: 'pending' },
+      { name: 'c', state: 'failure' },
+      { name: 'd', state: 'pending' },
+    ];
+    expect(gateRows(facts({ required })).map((r) => [r.tone, r.title])).toEqual([
+      ['bad', 'c failure'],
+      ['warn', 'a is still running'],
+      ['warn', '2 more required checks still running'],
+      ['ok', 'Proof: 2 screenshots'],
+    ]);
+  });
+
+  it('keeps known required results when coverage is partial', () => {
+    const rows = gateRows(
+      facts({
+        required: [
+          { name: 'build', state: 'missing' },
+          { name: 'lint', state: 'unverified' },
+        ],
+      }),
+    );
+    expect(rows[0]?.title).toBe('build has not reported');
+    expect(rows.map((r) => r.title)).not.toContain('lint has not reported');
+  });
+
+  it('does not call skipped checks passed', () => {
+    const rows = gateRows(facts({ checks: { failed: [], pending: [], passed: 0, total: 2 } }));
+    expect(rows[0]).toMatchObject({
+      tone: 'open',
+      title: 'No check passed',
+      detail: '0 of 2, the rest skipped',
+    });
+    expect(
+      gateRows(facts({ checks: { failed: [], pending: [], passed: 3, total: 4 } }))[0]?.detail,
+    ).toBe('3 of 4, the rest skipped');
+  });
+
   it('ignores unverified required checks', () => {
     expect(titles(facts({ required: [{ name: 'a', state: 'unverified' }] }))).toContain(
       'Checks passed',

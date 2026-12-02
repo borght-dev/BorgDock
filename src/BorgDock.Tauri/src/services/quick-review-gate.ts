@@ -76,9 +76,10 @@ export function stackedOnOf(body: string): number | null {
 
 function requiredRows(facts: GateFacts): GateRow[] {
   const sha = facts.headSha.slice(0, 7);
-  const issues = (facts.required ?? []).filter(
-    (check) => !FINE.has(check.state) && check.state !== 'unverified',
-  );
+  // Broken before running, so a failure is never the one folded into "more".
+  const issues = (facts.required ?? [])
+    .filter((check) => !FINE.has(check.state) && check.state !== 'unverified')
+    .sort((a, b) => Number(a.state === 'pending') - Number(b.state === 'pending'));
   const rows = issues.slice(0, NAMED_REQUIRED).map((check): GateRow => {
     const base = { id: `required:${check.name}`, tab: 'checks' as const, action: 'Checks' };
     if (check.state === 'missing')
@@ -96,8 +97,10 @@ function requiredRows(facts: GateFacts): GateRow[] {
   if (rest.length)
     rows.push({
       id: 'required:more',
-      tone: 'bad',
-      title: `${plural(rest.length, 'more required check')} not passed`,
+      tone: rest.every((check) => check.state === 'pending') ? 'warn' : 'bad',
+      title: rest.every((check) => check.state === 'pending')
+        ? `${plural(rest.length, 'more required check')} still running`
+        : `${plural(rest.length, 'more required check')} not passed`,
       detail: listed(rest.map((check) => check.name)),
       tab: 'checks',
       action: 'Checks',
@@ -145,12 +148,18 @@ function checkRows(facts: GateFacts, requiredNames: ReadonlySet<string>): GateRo
         ? {
             ...base,
             id: 'checks',
-            tone: 'ok',
-            title: 'Checks passed',
-            detail:
-              facts.required === null
-                ? `${passed} of ${total} · required checks unverified`
-                : `${passed} of ${total}`,
+            tone: passed > 0 ? 'ok' : 'open',
+            title: passed > 0 ? 'Checks passed' : 'No check passed',
+            detail: [
+              passed === total
+                ? `${passed} of ${total}`
+                : `${passed} of ${total}, the rest skipped`,
+              (facts.required === null ||
+                facts.required.some((check) => check.state === 'unverified')) &&
+                'required checks unverified',
+            ]
+              .filter(Boolean)
+              .join(' · '),
           }
         : { ...base, id: 'checks', tone: 'open', title: 'No checks ran' },
     );
