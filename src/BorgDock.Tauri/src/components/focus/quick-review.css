@@ -441,14 +441,6 @@
   border-style: dashed;
   color: var(--color-text-tertiary);
 }
-.qr-checks {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 14px;
-  font-size: 12.5px;
-  color: var(--color-text-secondary);
-}
 .qr-card__actions {
   position: sticky;
   z-index: 1;
@@ -1510,7 +1502,7 @@ button.qr-cb:disabled {
 }
 .qr-overview-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 260px;
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 32%, 440px);
   gap: 24px;
   flex: 1;
   min-height: 0;
@@ -1528,15 +1520,116 @@ button.qr-cb:disabled {
   gap: 24px;
 }
 .qr-overview-sidebar {
-  overflow-y: auto;
-  padding-right: 10px;
-  scrollbar-gutter: stable;
+  overflow: hidden;
   min-width: 0;
-  padding-left: 24px;
+  min-height: 0;
+  padding-left: 20px;
   border-left: 1px solid var(--color-separator);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 12px;
+}
+
+/* "Before you approve": what to look at first, worst first. */
+.qr-gate {
+  flex: none;
+  max-height: 55%;
+  overflow-y: auto;
+  border: 1px solid var(--color-separator);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+.qr-gate__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px 8px;
+}
+.qr-gate__head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.qr-gate__head span {
+  font-size: 11.5px;
+  color: var(--color-text-secondary);
+}
+.qr-gate ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.qr-gate__row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 7px 12px;
+  border-top: 1px solid var(--color-separator);
+}
+.qr-gate__dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+.qr-gate__row[data-tone="bad"] .qr-gate__dot {
+  background: var(--color-error-badge-bg);
+  color: var(--color-error-badge-fg);
+}
+.qr-gate__row[data-tone="warn"] .qr-gate__dot {
+  background: var(--color-warning-badge-bg);
+  color: var(--color-warning-badge-fg);
+}
+.qr-gate__row[data-tone="open"] .qr-gate__dot {
+  background: var(--color-neutral-badge-bg);
+  color: var(--color-neutral-badge-fg);
+}
+.qr-gate__row[data-tone="ok"] .qr-gate__dot {
+  background: var(--color-success-badge-bg);
+  color: var(--color-success-badge-fg);
+}
+.qr-gate__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.qr-gate__text b {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.qr-gate__text span {
+  font-size: 11.5px;
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The card's context panel: the walk's panel, in the sidebar, never folded. */
+.qr-side--fixed {
+  flex: 1;
+  border: 1px solid var(--color-separator);
+  border-radius: 10px;
+  overflow: hidden;
+}
+/* Five tabs in a narrow sidebar: closer together, and they scroll rather than clip. */
+.qr-side--fixed .qr-side__tabs > :first-child {
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.qr-card-files {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 /* Section labels read as chrome, so the description's own headings lead. */
 .qr-overview-section h3,
@@ -1748,30 +1841,6 @@ button.qr-cb:disabled {
   max-width: 300px;
   white-space: normal;
 }
-.qr-required-checks {
-  list-style: none;
-  margin: 10px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-.qr-required-checks li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-.qr-required-checks li b {
-  font-weight: 500;
-}
-.qr-required-checks [data-state="success"] {
-  color: var(--color-status-green);
-}
-.qr-required-checks [data-state="missing"],
-.qr-required-checks [data-state="skipped"] {
-  color: var(--color-warning-badge-fg);
-}
 .qr-card--overview .qr-card__actions {
   position: static;
   margin-top: 0;
@@ -1790,7 +1859,7 @@ button.qr-cb:disabled {
 }
 @media (max-width: 900px) {
   .qr-overview-grid {
-    grid-template-columns: minmax(0, 1fr) 230px;
+    grid-template-columns: minmax(0, 1fr) 330px;
     gap: 20px;
   }
   .qr-overview-sidebar {
@@ -1812,6 +1881,12 @@ button.qr-cb:disabled {
     border-left: 0;
     border-top: 1px solid var(--color-separator);
     padding-top: 20px;
+  }
+  .qr-gate {
+    max-height: none;
+  }
+  .qr-side--fixed {
+    min-height: 320px;
   }
 }
 

@@ -177,6 +177,8 @@ test('the row Review action opens Quick Review; Approve waits for the files', as
   // The row's action opened Quick Review, not the detail view.
   await expect(page.locator('.bd-viewstack')).toHaveAttribute('data-depth', '1');
   await expect(dialog.getByRole('article', { name: 'Pull request #3' })).toBeVisible();
+  // 5 is the card panel's Files tab; a click would leave focus on the tab for the Enter below.
+  await page.keyboard.press('5');
   await expect(dialog.getByText('3 of 3 to review, 2 generated')).toBeVisible();
   const approve = dialog.getByRole('button', { name: 'Approve', exact: true });
   await expect(approve).toBeDisabled();
@@ -542,7 +544,9 @@ test('overview shows description screenshots, required-check gaps and a read-onl
   await page.locator('.bd-wb-row[data-pr-key="test-org/borgdock#3"]').hover();
   await page.locator('.bd-wb-rowwrap[data-key="test-org/borgdock#3"]').getByRole('button', { name: 'Review #3' }).click();
   const review = page.getByRole('dialog', { name: 'Quick Review' });
-  await expect(review.getByText('1 required check needs attention')).toBeVisible();
+  const gate = review.getByRole('region', { name: 'Before you approve' });
+  const required = gate.locator('[data-gate-row="required:Backend build / test"]');
+  await expect(required).toBeVisible();
   await expect(review.getByText('fix/questionnaire → fix/parent')).toBeVisible();
   await expect(review.getByRole('region', { name: 'Developer proof' })).toHaveCount(0);
   const description = review.getByRole('region', { name: 'PR description' });
@@ -553,7 +557,8 @@ test('overview shows description screenshots, required-check gaps and a read-onl
   await description.getByAltText('First').scrollIntoViewIfNeeded();
   await page.screenshot({ path: test.info().outputPath('overview-description-light.png') });
   // The header carries the item too; the preview is read from the linked items.
-  const linkedItem = review.getByRole('region', { name: 'Linked work items' }).getByRole('link', { name: /Read AB#59671/ });
+  await review.getByRole('tab', { name: /Work item/ }).click();
+  const linkedItem = review.getByRole('tabpanel', { name: 'Work item' }).getByRole('link', { name: /Read AB#59671/ });
   await linkedItem.hover();
   await expect(page.getByRole('tooltip')).toContainText('The questionnaire must remain on the live activity.');
   await linkedItem.click();
@@ -565,6 +570,7 @@ test('overview shows description screenshots, required-check gaps and a read-onl
   await page.keyboard.press('Escape');
   await expect(workItem).toHaveCount(0);
   await expect(review).toBeVisible();
+  await review.getByRole('tab', { name: /Files/ }).click();
   await expect(review.locator('[data-quick-review-left]')).toContainText('3 of 3 to review');
   await review.getByRole('button', { name: /^Comments · / }).click();
   const comment = page.getByRole('dialog', { name: 'PR comments', exact: true });
@@ -580,7 +586,7 @@ test('overview shows description screenshots, required-check gaps and a read-onl
   await expect(review.getByRole('button', { name: 'Review files' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: test.info().outputPath('overview-description-narrow.png') });
-  await review.getByRole('heading', { name: 'Checks', exact: true }).scrollIntoViewIfNeeded();
-  await expect(review.getByText('Backend build / test')).toBeInViewport();
+  await required.scrollIntoViewIfNeeded();
+  await expect(required).toBeInViewport();
   await page.screenshot({ path: test.info().outputPath('overview-description-narrow-checks.png') });
 });

@@ -1715,6 +1715,16 @@ export const ChecksTabNarrow: Story = {
   },
 };
 
+/**
+ * The card's sidebar: "Before you approve" (a required check that never ran,
+ * a failed one, the rest still running, no proof) over the walk's panel,
+ * opened on the worst row's tab.
+ */
+export const BeforeYouApprove: Story = {
+  decorators: [checksTabDecorator, redChecksDecorator],
+  beforeEach: startRedChecks,
+};
+
 /** Who wrote what: people, an agent posting from a normal account, review bots and a workflow. */
 function commentsByKind(): ClaudeReviewComment[] {
   const comment = (

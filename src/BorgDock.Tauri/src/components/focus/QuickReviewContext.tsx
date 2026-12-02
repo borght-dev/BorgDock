@@ -5,21 +5,25 @@ import {
   CircleDashed,
   CircleX,
   ClipboardList,
+  Files,
   Image,
   MessageSquare,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { type CheckBarState, IconButton, Tabs } from '@/components/shared/primitives';
 
-export type ContextTab = 'proof' | 'checks' | 'work' | 'comments';
-/** In tab order: keys 1–4 pick them. */
+export type ContextTab = 'proof' | 'checks' | 'work' | 'comments' | 'files';
+/** The walk's tabs, in order: keys 1–4 pick them. The walk shows the files in its tree. */
 export const CONTEXT_TABS: readonly ContextTab[] = ['proof', 'checks', 'work', 'comments'];
+/** The card's tabs, in order: keys 1–5 pick them. */
+export const CARD_TABS: readonly ContextTab[] = [...CONTEXT_TABS, 'files'];
 
 const LABEL: Record<ContextTab, string> = {
   proof: 'Proof',
   checks: 'Checks',
   work: 'Work item',
   comments: 'Comments',
+  files: 'Files',
 };
 
 const RAIL_ICON = { size: 16, strokeWidth: 2, 'aria-hidden': true } as const;
@@ -35,6 +39,7 @@ const ICON: Record<ContextTab, (state: CheckBarState) => ReactNode> = {
   checks: (state) => <ChecksIcon state={state} />,
   work: () => <ClipboardList {...RAIL_ICON} />,
   comments: () => <MessageSquare {...RAIL_ICON} />,
+  files: () => <Files {...RAIL_ICON} />,
 };
 
 interface Props {
@@ -42,7 +47,10 @@ interface Props {
   tab: ContextTab;
   /** Opens the panel on `tab`. */
   onTab: (tab: ContextTab) => void;
-  onToggle: () => void;
+  /** Folds the panel into its rail; without it the panel never folds (the card). */
+  onToggle?: () => void;
+  /** The tabs, in order; the walk's four by default. */
+  tabs?: readonly ContextTab[];
   /** A number, or a word for what matters (`3 open`); the folded rail shows its number. */
   counts: Partial<Record<ContextTab, number | string>>;
   checks: CheckBarState;
@@ -53,18 +61,20 @@ interface Props {
 /**
  * The file walk's right-hand panel: Proof, Checks, Work item and Comments
  * beside the diff. `]` folds it into a rail of icons that keeps the counts
- * in view; a rail icon opens the panel on its tab.
+ * in view; a rail icon opens the panel on its tab. The card shows the same
+ * panel with a Files tab, under its "Before you approve" list, and never folds.
  */
 export function QuickReviewContext({
   open,
   tab,
   onTab,
   onToggle,
+  tabs = CONTEXT_TABS,
   counts,
   checks,
   children,
 }: Props) {
-  if (!open)
+  if (!open && onToggle)
     return (
       <aside className="qr-rail" aria-label="Context">
         <IconButton
@@ -75,7 +85,7 @@ export function QuickReviewContext({
           onClick={onToggle}
         />
         <span className="qr-rail__sep" />
-        {CONTEXT_TABS.map((id) => {
+        {tabs.map((id) => {
           const count = counts[id];
           return (
             <button
@@ -96,25 +106,27 @@ export function QuickReviewContext({
       </aside>
     );
   return (
-    <aside className="qr-side" aria-label="Context">
+    <aside className={onToggle ? 'qr-side' : 'qr-side qr-side--fixed'} aria-label="Context">
       <div className="qr-side__tabs">
         <Tabs
           dense
           value={tab}
           onChange={(id) => onTab(id as ContextTab)}
-          tabs={CONTEXT_TABS.map((id) => ({
+          tabs={tabs.map((id) => ({
             id,
             label: LABEL[id],
             count: counts[id] || undefined,
           }))}
         />
-        <IconButton
-          icon={<ChevronsRight {...RAIL_ICON} />}
-          tooltip="Hide context panel (])"
-          aria-label="Hide context panel"
-          aria-keyshortcuts="]"
-          onClick={onToggle}
-        />
+        {onToggle && (
+          <IconButton
+            icon={<ChevronsRight {...RAIL_ICON} />}
+            tooltip="Hide context panel (])"
+            aria-label="Hide context panel"
+            aria-keyshortcuts="]"
+            onClick={onToggle}
+          />
+        )}
       </div>
       <div className="qr-side__body" role="tabpanel" aria-label={LABEL[tab]}>
         {children}

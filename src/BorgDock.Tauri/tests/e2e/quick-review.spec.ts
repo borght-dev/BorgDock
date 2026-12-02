@@ -95,6 +95,7 @@ test('reviews every file in the walk, then approves from the card', async ({ pag
   await openReview(page);
   const approve = page.getByRole('button', { name: 'Approve', exact: true });
   await expect(approve).toBeDisabled();
+  await page.getByRole('tab', { name: /Files/ }).click();
   await expect(page.getByText('5 of 5 to review, 0 generated')).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('card-unreviewed.png') });
 
@@ -135,6 +136,7 @@ test('can approve with unread files by default', async ({ page }) => {
   });
   await openReview(page);
   await expect(page.getByRole('button', { name: 'Approve', exact: true })).toBeEnabled();
+  await page.getByRole('tab', { name: /Files/ }).click();
   await expect(page.getByText('5 of 5 to review, 0 generated')).toBeVisible();
   await page.getByRole('dialog', { name: 'Quick Review' }).screenshot({
     path: test.info().outputPath('card-approval-available.png'),

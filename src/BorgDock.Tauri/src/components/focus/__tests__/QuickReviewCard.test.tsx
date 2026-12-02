@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApproveButton, ciNote, QuickReviewCard } from '../QuickReviewCard';
+import { QuickReviewFiles } from '../QuickReviewOverview';
 import { makePr, resetSeq } from './helpers';
 
 // Mock react-markdown to render children as plain text
@@ -23,10 +25,25 @@ const FILES = [
   'src/generated/changelog.ts',
 ];
 
-function card(overrides: Parameters<typeof makePr>[0] = {}, reviewed: string[] = []) {
+const UNKNOWN = { result: null, loading: false };
+
+function card(
+  overrides: Parameters<typeof makePr>[0] = {},
+  more: { sidebar?: ReactNode; body?: ReactNode } = {},
+) {
   const pr = makePr(overrides);
   return render(
-    <QuickReviewCard pr={pr} files={FILES} reviewed={reviewed} actions={<button>Act</button>} />,
+    <QuickReviewCard pr={pr} readiness={UNKNOWN} actions={<button>Act</button>} {...more} />,
+  );
+}
+
+function files(
+  overrides: Parameters<typeof makePr>[0] = {},
+  reviewed: string[] = [],
+  list: string[] | null = FILES,
+) {
+  return render(
+    <QuickReviewFiles detail={makePr(overrides).pullRequest} files={list} reviewed={reviewed} />,
   );
 }
 
@@ -50,76 +67,26 @@ describe('QuickReviewCard', () => {
     expect(screen.getByRole('article', { name: 'Pull request #42' })).toBeInTheDocument();
   });
 
-  it('shows the branch in the header and the size over the files', () => {
-    card({
-      headRef: 'feature/login',
-      baseRef: 'develop',
-      additions: 100,
-      deletions: 50,
-      changedFiles: 8,
-      commitCount: 1,
-    });
+  it('shows the branch in the header', () => {
+    card({ headRef: 'feature/login', baseRef: 'develop' });
     expect(screen.getByText('feature/login → develop')).toBeInTheDocument();
-    const files = screen.getByRole('region', { name: 'Files by folder' });
-    expect(files.querySelector('h4 .qr-left')).toHaveTextContent('8 files · +100 −50 · 1 commit');
   });
 
-  it('shows facts as grey chips and keeps colour for what needs you', () => {
+  it('keeps its own chips grey: what needs you is in the sidebar list', () => {
     const { container } = card({ body: 'Stacked on #12. Retarget after it merges.' });
     const header = within(container.querySelector<HTMLElement>('.qr-prhead')!);
-    expect(header.getByText('Stacked on #12').closest('.bd-pill')).toHaveClass('bd-pill--warning');
+    expect(header.queryByText('Stacked on #12')).toBeNull();
     expect(header.getByText('Required checks unverified').closest('.bd-pill')).toHaveClass(
       'bd-pill--ghost',
     );
     expect(screen.queryByText(/\d+\/\d+ reviewed/)).toBeNull();
   });
 
-  it('counts files per folder, biggest first, with generated files pooled last', () => {
-    card();
-    const region = screen.getByRole('region', { name: 'Files by folder' });
-    expect([...region.querySelectorAll('summary')].map((item) => item.textContent)).toEqual([
-      'src/services2',
-      'Repository root1',
-      'components/pr1',
-      'Generated2',
-    ]);
-    const generated = region.querySelector('[data-generated]');
-    expect(generated).not.toHaveAttribute('open');
-    fireEvent.click(region.querySelector('summary')!);
-    expect(region.querySelector('button[title="src/services/a.ts"]')).toBeInTheDocument();
-  });
-
-  it('says how many files are left to review, excluding generated ones', () => {
-    const { rerender } = card({}, ['src/services/a.ts', 'bun.lock']);
-    expect(screen.getByText('3 of 4 to review, 2 generated')).toBeInTheDocument();
-    rerender(
-      <QuickReviewCard
-        pr={makePr()}
-        files={FILES}
-        reviewed={FILES.filter((f) => !f.includes('generated') && f !== 'bun.lock')}
-        actions={null}
-      />,
-    );
-    expect(screen.getByText('0 of 4 to review, 2 generated')).toBeInTheDocument();
-  });
-
-  it('shows a loading line until the files arrive', () => {
-    render(<QuickReviewCard pr={makePr()} files={null} reviewed={[]} actions={null} />);
-    expect(screen.getByText('Loading changed files…')).toBeInTheDocument();
-  });
-
-  it('draws the checks with a one-line CI note', () => {
-    const pr = {
-      ...makePr(),
-      failedCheckNames: ['build'],
-      passedCount: 5,
-      totalCheckCount: 6,
-    };
-    render(<QuickReviewCard pr={pr} files={[]} reviewed={[]} actions={null} />);
-    expect(screen.getByText('1 failing')).toBeInTheDocument();
+  it('puts the sidebar beside the description', () => {
+    card({}, { sidebar: <p>Before you approve</p> });
     expect(
-      within(screen.getByRole('region', { name: 'Checks' })).getByText(
-        'CI is failing, review can wait',
+      within(screen.getByRole('complementary', { name: 'Review overview' })).getByText(
+        'Before you approve',
       ),
     ).toBeInTheDocument();
   });
@@ -128,6 +95,7 @@ describe('QuickReviewCard', () => {
     [{ failed: 0, pending: 1, passed: 3, total: 4 }, 'CI still running'],
     [{ failed: 0, pending: 0, passed: 4, total: 4 }, 'Reported checks passing'],
     [{ failed: 0, pending: 0, passed: 0, total: 0 }, 'No checks on this PR'],
+    [{ failed: 1, pending: 0, passed: 5, total: 6 }, 'CI is failing, review can wait'],
   ])('CI note for %o is "%s"', (c, note) => {
     const pr = {
       ...makePr(),
@@ -154,18 +122,53 @@ describe('QuickReviewCard', () => {
     expect(screen.getByText('No description provided.')).toBeInTheDocument();
   });
 
-  it('replaces the summary with a custom body (the composer)', () => {
-    render(
-      <QuickReviewCard
-        pr={makePr()}
-        files={FILES}
-        reviewed={[]}
-        body={<p>Composer</p>}
-        actions={null}
-      />,
-    );
+  it('replaces the summary and its sidebar with a custom body (the composer)', () => {
+    card({}, { body: <p>Composer</p>, sidebar: <p>Before you approve</p> });
     expect(screen.getByText('Composer')).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Files by folder' })).toBeNull();
+    expect(screen.queryByText('Before you approve')).toBeNull();
+  });
+});
+
+describe('QuickReviewFiles', () => {
+  beforeEach(() => {
+    resetSeq();
+  });
+
+  it('shows the size over the files', () => {
+    files({ additions: 100, deletions: 50, changedFiles: 8, commitCount: 1 });
+    const region = screen.getByRole('region', { name: 'Files by folder' });
+    expect(region.querySelector('h4 .qr-left')).toHaveTextContent('8 files · +100 −50 · 1 commit');
+  });
+
+  it('counts files per folder, biggest first, with generated files pooled last', () => {
+    files();
+    const region = screen.getByRole('region', { name: 'Files by folder' });
+    expect([...region.querySelectorAll('summary')].map((item) => item.textContent)).toEqual([
+      'src/services2',
+      'Repository root1',
+      'components/pr1',
+      'Generated2',
+    ]);
+    const generated = region.querySelector('[data-generated]');
+    expect(generated).not.toHaveAttribute('open');
+    fireEvent.click(region.querySelector('summary')!);
+    expect(region.querySelector('button[title="src/services/a.ts"]')).toBeInTheDocument();
+  });
+
+  it('says how many files are left to review, excluding generated ones', () => {
+    files({}, ['src/services/a.ts', 'bun.lock']);
+    expect(screen.getByText('3 of 4 to review, 2 generated')).toBeInTheDocument();
+    cleanup();
+    files(
+      {},
+      FILES.filter((f) => !f.includes('generated') && f !== 'bun.lock'),
+    );
+    expect(screen.getByText('0 of 4 to review, 2 generated')).toBeInTheDocument();
+  });
+
+  it('shows a loading line until the files arrive', () => {
+    files({}, [], null);
+    expect(screen.getByText('Loading changed files…')).toBeInTheDocument();
   });
 });
 
