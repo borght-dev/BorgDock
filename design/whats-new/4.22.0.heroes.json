@@ -1,0 +1,15 @@
+[
+  {
+    "slug": "queue-in-the-list",
+    "storyId": "pr-prlist--queue-marks",
+    "theme": "light",
+    "viewport": { "width": 1280, "height": 720 },
+    "delay": 4000
+  },
+  {
+    "slug": "queue-tab",
+    "storyId": "pr-prlist--queue-tab-dark",
+    "viewport": { "width": 1280, "height": 480 },
+    "delay": 4000
+  }
+]
