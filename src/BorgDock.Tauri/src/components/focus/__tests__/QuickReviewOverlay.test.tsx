@@ -8,7 +8,6 @@ import { getAllComments, getReviews } from '@/services/github/reviews';
 import { getReviewThreads } from '@/services/github/reviewThreads';
 import { loadCachedReviewSnapshot } from '@/services/quick-review';
 import { useQuickReviewStore } from '@/stores/quick-review-store';
-import { resetRiskAssessments } from '@/stores/risk-assessment-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useToastStore } from '@/stores/toast-store';
 import type { PullRequestWithChecks, ReviewThread } from '@/types';
@@ -100,12 +99,10 @@ let pr = makePr();
 const DEFAULT_SETTINGS = useSettingsStore.getState().settings;
 beforeEach(() => {
   vi.clearAllMocks();
-  // No agent runs here: the risk assessment has its own suite.
-  resetRiskAssessments();
   useSettingsStore.setState({
     settings: {
       ...DEFAULT_SETTINGS,
-      summaries: { ...DEFAULT_SETTINGS.summaries!, autoRiskAssessment: false },
+      summaries: { ...DEFAULT_SETTINGS.summaries! },
     },
   });
   mockClient = { ...mockClient };

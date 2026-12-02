@@ -2804,26 +2804,162 @@ body:has(.qr-overlay) .bd-toasts {
   font-size: 13px;
   color: var(--color-text-tertiary);
 }
-.qr-guide__focus {
-  display: grid;
-  gap: 4px;
-  margin: 10px 0 0;
+.qr-guide__patches {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.qr-guide__patches svg {
+  flex: none;
+}
+
+/* What could break (design/risk-in-guide/mockups.html). */
+.qr-breaks {
+  margin: 12px 0 0;
+  overflow: hidden;
+  border: 1px solid var(--color-warning-badge-border);
+  border-radius: 10px;
+}
+.qr-breaks__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 7px 12px;
+  background: var(--color-warning-badge-bg);
+  color: var(--color-warning-badge-fg);
+  font-size: 12px;
+  font-weight: 600;
+}
+.qr-breaks ul {
+  margin: 0;
   padding: 0;
   list-style: none;
+}
+.qr-breaks li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 12px;
+  padding: 9px 12px;
+  border-top: 1px solid var(--color-separator);
   font-size: 13px;
   line-height: 1.45;
+}
+.qr-breaks li b {
+  grid-column: 1;
+  font-weight: 600;
   color: var(--color-text-primary);
 }
-.qr-guide__focus li {
+.qr-breaks li p {
+  grid-column: 1;
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+.qr-breaks li[data-unmatched] b {
+  color: var(--color-text-secondary);
+}
+.qr-breaks__cite,
+.qr-breaks__none {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: start;
+}
+.qr-breaks__cite {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--color-strong-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: 11.5px var(--font-code);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.qr-breaks__cite:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+.qr-breaks__cite:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.qr-breaks__none {
+  font-size: 11.5px;
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+}
+
+/* The walk: a mark in the tree, a strip above the diff, a note under the quoted line. */
+.qr-break-tag {
+  display: inline-flex;
+  flex: none;
+  margin-right: 5px;
+  color: var(--color-warning-badge-fg);
+}
+.qr-break-strips {
+  display: grid;
+  flex-shrink: 0;
+}
+.qr-break-strip {
   display: flex;
   align-items: flex-start;
   gap: 8px;
+  margin: 0;
+  padding: 7px 14px;
+  border-bottom: 1px solid var(--color-separator);
+  background: var(--color-warning-badge-bg);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--color-text-primary);
 }
-.qr-guide__focus svg {
+.qr-break-strip > svg {
   flex: none;
   margin-top: 2px;
-  color: var(--color-status-amber);
+  color: var(--color-warning-badge-fg);
 }
+.qr-break-strip b {
+  font-weight: 600;
+  color: var(--color-warning-badge-fg);
+}
+.qr-break-strip em {
+  margin-left: 8px;
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--color-text-tertiary);
+}
+.qr-break-mark {
+  display: grid;
+  gap: 2px;
+  padding: 4px 10px 5px 92px;
+  border-left: 3px solid var(--color-status-yellow);
+  background: color-mix(in srgb, var(--color-status-yellow) 7%, transparent);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+.qr-break-mark p {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+}
+.qr-break-mark svg {
+  flex: none;
+  align-self: center;
+  color: var(--color-warning-badge-fg);
+}
+.qr-break-mark b {
+  font-weight: 600;
+  color: var(--color-warning-badge-fg);
+}
+
 .qr-guide__chapters {
   display: grid;
   gap: 2px;

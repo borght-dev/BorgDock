@@ -119,6 +119,21 @@ pub struct RepoSettings {
     /// Deployments the activity journal follows for this repository.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deployments: Option<RepoDeployments>,
+    /// Path patterns for Quick Review's header chips; a missing kind uses the defaults.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub review_signals: Option<RepoReviewSignals>,
+}
+
+/// `.gitignore`-style patterns per chip kind. `None` keeps the app's defaults,
+/// an empty list turns the kind off.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(test, derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct RepoReviewSignals {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub database: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contracts: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -641,9 +656,6 @@ pub struct SummarySettings {
     /// Guides are written ahead, in the background, for every open pull request I can review.
     #[serde(default)]
     pub background_review_guides: bool,
-    /// Quick Review assesses a PR's regression risk as soon as it opens; off, only on a click.
-    #[serde(default = "default_true")]
-    pub auto_risk_assessment: bool,
     /// Reasoning effort the summary agent runs with. Absent: the CLI's default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub effort: Option<String>,
@@ -673,7 +685,6 @@ impl Default for SummarySettings {
             enabled: true,
             auto_review_guide: true,
             background_review_guides: false,
-            auto_risk_assessment: true,
             effort: None,
             fast: false,
             guide_instructions: None,
@@ -993,6 +1004,22 @@ mod redesign_field_tests {
     }
 
     #[test]
+    fn review_signal_patterns_survive_a_save() {
+        let json = r#"{"repos":[{"owner":"acme","name":"shop","reviewSignals":{"database":["Database/Migrations"],"contracts":[]}}]}"#;
+        let s: AppSettings = serde_json::from_str(json).unwrap();
+        let saved = serde_json::to_value(&s).unwrap();
+        assert_eq!(
+            saved["repos"][0]["reviewSignals"],
+            serde_json::json!({ "database": ["Database/Migrations"], "contracts": [] })
+        );
+        let none: AppSettings =
+            serde_json::from_str(r#"{"repos":[{"owner":"acme","name":"shop"}]}"#).unwrap();
+        assert!(serde_json::to_value(&none).unwrap()["repos"][0]
+            .get("reviewSignals")
+            .is_none());
+    }
+
+    #[test]
     fn agent_and_summary_defaults_are_current() {
         let s: AppSettings = serde_json::from_str("{}").unwrap();
         assert_eq!(s.agents.default_provider, "claude");
@@ -1002,7 +1029,6 @@ mod redesign_field_tests {
         assert!(s.summaries.enabled);
         assert!(s.summaries.auto_review_guide);
         assert!(!s.summaries.background_review_guides);
-        assert!(s.summaries.auto_risk_assessment);
     }
 }
 

@@ -275,19 +275,13 @@ export const SETTINGS_FIELDS: ReadonlyArray<FieldEntry> = [
     sectionId: 'agents',
     anchorId: 'review-guide-auto',
     label: 'Write review guides automatically',
-    keywords: ['quick review', 'guide', 'summaries', 'claude', 'codex'],
+    keywords: ['quick review', 'guide', 'risk', 'break', 'summaries', 'claude', 'codex'],
   },
   {
     sectionId: 'agents',
     anchorId: 'review-guide-background',
     label: 'Write review guides ahead',
     keywords: ['quick review', 'guide', 'background', 'ahead', 'prepare', 'summaries'],
-  },
-  {
-    sectionId: 'agents',
-    anchorId: 'risk-assessment-auto',
-    label: 'Assess regression risk automatically',
-    keywords: ['quick review', 'risk', 'regression', 'break', 'summaries', 'claude', 'codex'],
   },
 
   // Updates

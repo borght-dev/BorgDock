@@ -1,10 +1,33 @@
 use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
 use std::process::Stdio;
 use std::time::Duration;
 use tokio::io::AsyncWriteExt;
 
-mod sources;
-use sources::{neutral_directory, PromptSource, SourceBundle, SourceRead};
+/// An empty folder to start Claude in: started inside a repository the CLI
+/// spends seconds on it at boot. Codex starts here when there is no checkout.
+fn neutral_directory() -> Result<PathBuf, String> {
+    let directory = std::env::temp_dir().join("borgdock-summary-agent");
+    std::fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&directory, std::fs::Permissions::from_mode(0o700))
+            .map_err(|e| e.to_string())?;
+    }
+    let canonical = directory.canonicalize().map_err(|e| e.to_string())?;
+    #[cfg(windows)]
+    {
+        let path = canonical.to_string_lossy();
+        if let Some(unc) = path.strip_prefix(r"\\?\UNC\") {
+            return Ok(PathBuf::from(format!(r"\\{unc}")));
+        }
+        if let Some(path) = path.strip_prefix(r"\\?\") {
+            return Ok(PathBuf::from(path));
+        }
+    }
+    Ok(canonical)
+}
 
 #[derive(Debug, Deserialize)]
 #[cfg_attr(test, derive(specta::Type))]
@@ -20,7 +43,6 @@ pub struct HeadlessPromptRequest {
     pub effort: Option<String>,
     /// Codex's fast service tier. Claude has none and ignores it.
     pub fast: Option<bool>,
-    pub sources: Option<Vec<PromptSource>>,
 }
 
 #[derive(Debug, Serialize)]
@@ -39,7 +61,6 @@ pub struct HeadlessPromptResult {
     pub provider: String,
     pub model: String,
     pub duration_ms: u64,
-    pub reads: Option<Vec<SourceRead>>,
 }
 
 pub(crate) fn hidden_tokio_command(program: &str) -> tokio::process::Command {
@@ -236,7 +257,7 @@ fn stderr_tail(stderr: &[u8]) -> String {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn run_headless_prompt(
-    mut request: HeadlessPromptRequest,
+    request: HeadlessPromptRequest,
 ) -> Result<HeadlessPromptResult, String> {
     let started = std::time::Instant::now();
     let provider = request.provider.to_lowercase();
@@ -246,29 +267,14 @@ pub async fn run_headless_prompt(
         .filter(|v| !v.trim().is_empty())
         .unwrap_or_else(|| provider.clone());
     let checkout = request.cwd.as_deref().filter(|v| !v.is_empty());
-    let bundle = request
-        .sources
-        .as_ref()
-        .map(|sources| SourceBundle::create(sources, &mut request.prompt))
-        .transpose()?;
     let mut command = hidden_tokio_command(&executable);
     match provider.as_str() {
         "claude" => {
-            let mut args = claude_args(
+            command.args(claude_args(
                 request.model.as_deref(),
                 request.effort.as_deref(),
                 checkout,
-            );
-            if bundle.is_some() {
-                let format = args
-                    .iter()
-                    .position(|arg| arg == "--output-format")
-                    .unwrap()
-                    + 1;
-                args[format] = "stream-json".into();
-                args.push("--verbose".into());
-            }
-            command.args(args);
+            ));
             command.current_dir(neutral_directory()?);
         }
         "codex" => {
@@ -353,15 +359,11 @@ pub async fn run_headless_prompt(
         "codex" => parse_codex_output(&output.stdout),
         _ => unreachable!(),
     }?;
-    let reads = bundle
-        .as_ref()
-        .map(|bundle| bundle.reads(&provider, &output.stdout));
     Ok(HeadlessPromptResult {
         text,
         provider,
         model: requested_model,
         duration_ms: started.elapsed().as_millis().min(u128::from(u64::MAX)) as u64,
-        reads,
     })
 }
 
@@ -379,74 +381,6 @@ mod tests {
         assert!(args
             .windows(2)
             .any(|pair| pair == ["-c", "windows.sandbox=\"elevated\""]));
-    }
-
-    #[tokio::test]
-    #[ignore = "uses an installed, authenticated subscription CLI"]
-    async fn installed_provider_reads_snapshot_with_auditable_tool_output() {
-        let provider = std::env::var("BORGDOCK_TEST_PROVIDER").unwrap();
-        let result = run_headless_prompt(HeadlessPromptRequest {
-            provider,
-            prompt: "Read every line of {{source:file-1}} with your read tools. Return DONE after reading it. Do not modify files or run tests.".into(),
-            cwd: None, model: None,
-            executable: std::env::var("BORGDOCK_TEST_EXECUTABLE").ok(),
-            timeout_seconds: Some(120), effort: None, fast: None,
-            sources: Some(vec![PromptSource { id: "file-1".into(), text: "Synthetic review snapshot.\nA new guard checks that the ID matches.\nExisting actions stay disabled until it does.".into() }]),
-        }).await.unwrap();
-        assert!(result.text.contains("DONE"), "{}", result.text);
-        assert_eq!(result.reads.unwrap()[0].lines, vec![1, 2, 3]);
-    }
-
-    #[cfg(windows)]
-    #[tokio::test]
-    async fn snapshots_are_read_through_cli_tools_and_cleaned_for_both_providers() {
-        let root = tempfile::tempdir().unwrap();
-        let script = root.path().join("fake-agent.ps1");
-        std::fs::write(&script, r#"
-$prompt = [Console]::In.ReadToEnd()
-$path = $prompt.Substring(5) | ConvertFrom-Json
-$content = [IO.File]::ReadAllText($path)
-if ($args -contains 'claude') {
-  @{type='assistant';message=@{content=@(@{type='tool_use';id='r';name='Read'})}} | ConvertTo-Json -Depth 8 -Compress
-  @{type='user';message=@{content=@(@{type='tool_result';tool_use_id='r';content=$content})}} | ConvertTo-Json -Depth 8 -Compress
-  @{type='result';result=$path} | ConvertTo-Json -Compress
-} else {
-  @{type='item.completed';item=@{type='command_execution';status='completed';exit_code=0;aggregated_output=$content}} | ConvertTo-Json -Depth 8 -Compress
-  @{type='item.completed';item=@{type='agent_message';text=$path}} | ConvertTo-Json -Depth 8 -Compress
-}
-"#).unwrap();
-        let shim = root.path().join("fake-agent.cmd");
-        for provider in ["claude", "codex"] {
-            std::fs::write(
-                &shim,
-                format!(
-                "@powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"{}\" {provider}\r\n",
-                script.display()
-            ),
-            )
-            .unwrap();
-            let result = run_headless_prompt(HeadlessPromptRequest {
-                provider: provider.into(),
-                prompt: "Read {{source:file-1}}".into(),
-                cwd: None,
-                model: None,
-                executable: Some(shim.to_string_lossy().into()),
-                timeout_seconds: Some(30),
-                effort: None,
-                fast: None,
-                sources: Some(vec![PromptSource {
-                    id: "file-1".into(),
-                    text: "first\nlast".into(),
-                }]),
-            })
-            .await
-            .unwrap();
-            assert_eq!(result.reads.unwrap()[0].lines, vec![1, 2], "{provider}");
-            assert!(
-                !std::path::Path::new(&result.text).exists(),
-                "snapshot survived {provider} completion"
-            );
-        }
     }
 
     #[cfg(windows)]

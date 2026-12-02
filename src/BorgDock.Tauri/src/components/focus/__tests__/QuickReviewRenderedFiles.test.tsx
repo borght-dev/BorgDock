@@ -5,7 +5,6 @@ import { resetRenderedFiles } from '@/hooks/useRenderedFile';
 import { submitReview } from '@/services/github/mutations';
 import { getPRFiles, getPRReviewDetails } from '@/services/github/pulls';
 import { useQuickReviewStore } from '@/stores/quick-review-store';
-import { resetRiskAssessments } from '@/stores/risk-assessment-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useToastStore } from '@/stores/toast-store';
 import type { PullRequestWithChecks } from '@/types';
@@ -94,12 +93,11 @@ beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   resetRenderedFiles();
-  resetRiskAssessments();
   useSettingsStore.setState({
     settings: {
       ...DEFAULT_SETTINGS,
       ui: { ...DEFAULT_SETTINGS.ui, quickReviewRequireAllFiles: true },
-      summaries: { ...DEFAULT_SETTINGS.summaries!, autoRiskAssessment: false },
+      summaries: { ...DEFAULT_SETTINGS.summaries! },
     },
   });
   resetSeq();

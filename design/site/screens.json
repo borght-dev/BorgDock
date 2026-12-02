@@ -976,28 +976,28 @@
   },
   {
     "slug": "regression-risk",
-    "storyId": "focus-quick-review--risk-on-card",
+    "storyId": "focus-quick-review--breaks-on-card",
     "viewport": {
       "width": 1440,
       "height": 940
     },
     "delay": 2500,
     "theme": "dark",
-    "alt": "Regression risk with reasons and code evidence above the review guide",
+    "alt": "The Review Guide with what could break, each pinned to the line it quotes, and chips for what the pull request touches",
     "title": "See what could break before you merge",
     "page": "Quick review"
   },
   {
     "slug": "regression-risk-walk",
-    "storyId": "focus-quick-review--risk-walk",
+    "storyId": "focus-quick-review--breaks-walk",
     "viewport": {
       "width": 1440,
       "height": 940
     },
     "delay": 3500,
     "theme": "dark",
-    "alt": "Risk reasons and cited lines in the Quick Review file walk",
-    "title": "Follow a risk to the code",
+    "alt": "What could break, marked under the line it quotes in the Quick Review file walk",
+    "title": "See where it could break",
     "page": "Quick review"
   },
   {

@@ -1,6 +1,18 @@
-import { BookOpenText, LoaderCircle, RefreshCw, TriangleAlert } from 'lucide-react';
+import {
+  ArrowRight,
+  BookOpenText,
+  Eye,
+  LoaderCircle,
+  RefreshCw,
+  TriangleAlert,
+} from 'lucide-react';
 import { Button, IconButton, Seg2 } from '@/components/shared/primitives';
-import type { ReviewGuide } from '@/services/review-guide';
+import type {
+  GuideBreak,
+  GuideBreakLine,
+  GuidePatches,
+  ReviewGuide,
+} from '@/services/review-guide';
 import type { ReviewGuideEntry } from '@/stores/review-guide-store';
 
 /** How the walk orders its files: the guide's chapters, by folder, or commit by commit. */
@@ -151,18 +163,138 @@ export function ChapterStrip({
   );
 }
 
+const base = (path: string) => path.split('/').pop() ?? path;
+
+/** Where a break is, as its cite reads: `calculate.ts:139`, `(removed)` on the old side. */
+export function breakPlace(at: GuideBreakLine): string {
+  return `${base(at.path)}:${at.line}${at.side === 'old' ? ' (removed)' : ''}`;
+}
+
+/** What the guide's prompt held of the patches, in one line; null for older guides. */
+function patchesLine(patches: GuidePatches | undefined): string | null {
+  if (!patches || patches.readable === 0) return null;
+  if (patches.full === patches.readable)
+    return patches.readable === 1
+      ? 'Had the full patch.'
+      : `Had the full patch of all ${patches.readable} files.`;
+  const cut = patches.readable - patches.full;
+  return `Had the full patch of ${patches.full} of ${patches.readable} files; ${cut} cut short. What could break covers what it saw.`;
+}
+
 /**
- * The card's account of the PR before the walk: what it does, the risks to
- * look for, and the chapters to read it in. A chapter opens the walk at its
- * first file.
+ * "What could break": each break with the line it quotes, which opens the
+ * walk there. A cite whose quote matched no line of the diff says so.
+ */
+function GuideBreaks({
+  breaks,
+  onOpenBreak,
+}: {
+  breaks: readonly GuideBreak[];
+  onOpenBreak?: (at: GuideBreakLine) => void;
+}) {
+  return (
+    <div className="qr-breaks" role="group" aria-label="What could break">
+      <p className="qr-breaks__head">
+        <TriangleAlert {...ICON} />
+        What could break
+      </p>
+      <ul>
+        {breaks.map((item) => (
+          <li key={item.title} data-unmatched={item.unmatched || undefined}>
+            <b>{item.title}</b>
+            {item.because && <p>{item.because}</p>}
+            {item.at ? (
+              <button
+                type="button"
+                className="qr-breaks__cite"
+                disabled={!onOpenBreak}
+                onClick={() => item.at && onOpenBreak?.(item.at)}
+              >
+                <ArrowRight size={12} strokeWidth={2.25} aria-hidden="true" />
+                {breakPlace(item.at)}
+              </button>
+            ) : item.unmatched ? (
+              <span className="qr-breaks__none" title="The line it quoted is not in this diff">
+                No matching line
+              </span>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * Above the diff in the walk, in every reading order: the breaks that cite
+ * this file and their lines.
+ */
+export function GuideBreakStrip({ breaks }: { breaks: readonly GuideBreak[] }) {
+  if (!breaks.length) return null;
+  return (
+    <div className="qr-break-strips" data-quick-review-breaks="">
+      {breaks.map((item) => (
+        <p key={item.title} className="qr-break-strip">
+          <TriangleAlert {...ICON} />
+          <span>
+            <b>Could break:</b> {item.title}
+            {item.at && (
+              <em>
+                line {item.at.line}
+                {item.at.side === 'old' ? ' (removed)' : ''}
+              </em>
+            )}
+          </span>
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/** Under the diff line a break quotes. */
+export function GuideBreakMark({ breaks }: { breaks: readonly GuideBreak[] }) {
+  return (
+    <div className="qr-break-mark">
+      {breaks.map((item) => (
+        <p key={item.title}>
+          <TriangleAlert size={12} strokeWidth={2.25} aria-hidden="true" />
+          <span>
+            <b>Could break:</b> {item.because || item.title}
+          </span>
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/** Beside a file in the walk's tree when a break cites it. */
+export function BreakTreeMark({ count }: { count: number }) {
+  if (!count) return null;
+  return (
+    <span
+      className="qr-break-tag"
+      role="img"
+      aria-label={count === 1 ? 'Could break here' : `${count} things could break here`}
+    >
+      <TriangleAlert size={11} strokeWidth={2.25} aria-hidden="true" />
+    </span>
+  );
+}
+
+/**
+ * The card's account of the PR before the walk: what it does, what could
+ * break, and the chapters to read it in. A chapter opens the walk at its
+ * first file, a break at the line it quotes.
  */
 export function QuickReviewGuideSection({
   entry,
   onOpenFile,
+  onOpenBreak,
   onWrite,
 }: {
   entry: ReviewGuideEntry | null;
   onOpenFile?: (path: string) => void;
+  onOpenBreak?: (at: GuideBreakLine) => void;
   /** Writes the guide now: the first one or a retry. */
   onWrite: () => void;
 }) {
@@ -192,8 +324,8 @@ export function QuickReviewGuideSection({
       ) : entry.status === 'loading' ? (
         <p className="qr-guide__pending" role="status">
           <LoaderCircle {...ICON} className="qr-spin" />
-          {agentName(entry.provider)} is reading the diff. The walk follows its chapters once it is
-          done.
+          {agentName(entry.provider)} is reading the diff. The walk follows its chapters and lists
+          what could break once it is done.
         </p>
       ) : entry.status === 'error' ? (
         <p className="qr-warning" data-tone="error">
@@ -205,15 +337,14 @@ export function QuickReviewGuideSection({
       ) : (
         <>
           {entry.guide.summary && <p className="qr-guide__summary">{entry.guide.summary}</p>}
-          {entry.guide.focus.length > 0 && (
-            <ul className="qr-guide__focus" aria-label="Watch out for">
-              {entry.guide.focus.map((risk) => (
-                <li key={risk}>
-                  <TriangleAlert {...ICON} />
-                  {risk}
-                </li>
-              ))}
-            </ul>
+          {patchesLine(entry.guide.patches) && (
+            <p className="qr-guide__patches">
+              <Eye size={13} strokeWidth={2.25} aria-hidden="true" />
+              {patchesLine(entry.guide.patches)}
+            </p>
+          )}
+          {entry.guide.breaks.length > 0 && (
+            <GuideBreaks breaks={entry.guide.breaks} onOpenBreak={onOpenBreak} />
           )}
           <ol className="qr-guide__chapters">
             {entry.guide.chapters.map((chapter, i) => (

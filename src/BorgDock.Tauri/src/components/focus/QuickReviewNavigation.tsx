@@ -10,8 +10,7 @@ import {
 } from '@/services/quick-review';
 import type { FileNoise } from '@/services/review-noise';
 import type { ThreadCounts } from '@/services/review-threads';
-import type { RiskReason } from '@/services/risk-assessment';
-import { RiskTreeTags } from './QuickReviewRisk';
+import { BreakTreeMark } from './QuickReviewGuide';
 
 interface Props {
   document: ReviewDocument;
@@ -32,8 +31,8 @@ interface Props {
   noise?: ReadonlyMap<string, FileNoise>;
   /** What a done file is: `reviewed`, or `read` on a walk-through of my own PR. */
   doneWord?: 'reviewed' | 'read';
-  /** The regression risk's reasons that cite each file, tagged beside it. */
-  riskTags?: ReadonlyMap<string, readonly RiskReason[]>;
+  /** How many of the guide's breaks quote a line of each file, marked beside it. */
+  breakCounts?: ReadonlyMap<string, number>;
   /** Each file's review threads: a count beside it, amber while one is open. */
   threads?: ReadonlyMap<string, ThreadCounts>;
 }
@@ -74,7 +73,7 @@ export function QuickReviewNavigation({
   onToggleReviewed,
   header,
   noise,
-  riskTags,
+  breakCounts,
   threads,
   doneWord = 'reviewed',
 }: Props) {
@@ -183,7 +182,7 @@ export function QuickReviewNavigation({
                     >
                       <FileName name={name} />
                       <span className="qr-delta">
-                        <RiskTreeTags reasons={riskTags?.get(file.filename) ?? []} />
+                        <BreakTreeMark count={breakCounts?.get(file.filename) ?? 0} />
                         {talk && (
                           <span
                             className="qr-tree-threads"

@@ -25,6 +25,16 @@ export interface RepoSettings {
   githubAccount?: string;
   /** Deployments the activity journal follows for this repository. */
   deployments?: RepoDeployments;
+  /** Path patterns for Quick Review's header chips; a missing kind uses the defaults. */
+  reviewSignals?: RepoReviewSignals;
+}
+
+/** `.gitignore`-style patterns per chip kind (`services/review-signals.ts`). */
+export interface RepoReviewSignals {
+  /** Database changes: migrations, schema, stored procedures. */
+  database?: string[];
+  /** API contracts: OpenAPI files, protobuf, GraphQL schemas. */
+  contracts?: string[];
 }
 
 export interface RepoDeployments {
@@ -202,8 +212,6 @@ export interface SummarySettings {
   autoReviewGuide?: boolean;
   /** Guides are written ahead, in the background, for every open PR I can review. */
   backgroundReviewGuides?: boolean;
-  /** Quick Review assesses a PR's regression risk as soon as it opens; off, only on a click. */
-  autoRiskAssessment?: boolean;
   /** Reasoning effort; absent or empty uses the CLI's default. Values per provider: `SUMMARY_EFFORTS`. */
   effort?: string;
   /** Codex's fast service tier. Claude has none. */

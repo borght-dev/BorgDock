@@ -131,7 +131,7 @@ test('reviews every file in the walk, then approves from the card', async ({ pag
 test('can approve with unread files by default', async ({ page }) => {
   const reviews = await setup(page, 'open', false);
   await seedMainWindow(page, {
-    settings: { summaries: { autoReviewGuide: false, autoRiskAssessment: false } },
+    settings: { summaries: { autoReviewGuide: false } },
   });
   await openReview(page);
   await expect(page.getByRole('button', { name: 'Approve', exact: true })).toBeEnabled();

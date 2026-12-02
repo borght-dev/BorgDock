@@ -424,7 +424,7 @@ export function AgentSection({ agents, summaries, onAgentsChange, onSummariesCha
         <div id="field-review-guide-auto">
           <ToggleRow
             label="Write review guides automatically"
-            hint="Quick Review asks for a PR's guide as soon as it opens. Off, it waits for Write guide. A small change or a dependency update gets no guide unless you ask."
+            hint="Quick Review asks for a PR's guide, and what could break, as soon as it opens. Off, it waits for Write guide. A small change or a dependency update gets no guide unless you ask."
             on={summaries.autoReviewGuide !== false}
             onChange={(autoReviewGuide) => onSummariesChange({ ...summaries, autoReviewGuide })}
           />
@@ -436,16 +436,6 @@ export function AgentSection({ agents, summaries, onAgentsChange, onSummariesCha
             on={!!summaries.backgroundReviewGuides}
             onChange={(backgroundReviewGuides) =>
               onSummariesChange({ ...summaries, backgroundReviewGuides })
-            }
-          />
-        </div>
-        <div id="field-risk-assessment-auto">
-          <ToggleRow
-            label="Assess regression risk automatically"
-            hint="Quick Review asks what could break as soon as a PR opens, small changes and dependency updates too, and once per new push. Off, it waits for Assess risk. After a failed run it waits ten minutes before starting another on its own."
-            on={summaries.autoRiskAssessment !== false}
-            onChange={(autoRiskAssessment) =>
-              onSummariesChange({ ...summaries, autoRiskAssessment })
             }
             last
           />

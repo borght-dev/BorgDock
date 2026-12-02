@@ -3,11 +3,15 @@ import { makePr } from '@/components/focus/__tests__/helpers';
 import type { DiffFile } from '@/types';
 import {
   buildGuidePrompt,
+  cachedGuide,
   guideEntryFor,
   guideGroups,
+  guidePatches,
   guideSkipReason,
   OTHER_CHAPTER,
   parseGuide,
+  pinQuote,
+  type ReviewGuide,
 } from '../review-guide';
 
 const META = {
@@ -52,7 +56,6 @@ describe('parseGuide', () => {
             files: [{ path: 'src/workspace.tsx', why: 'new section' }, 'src/Workspace.test.tsx'],
           },
         ],
-        focus: ['a', 'b', 'c', 'd'],
       })}\n\`\`\``,
       PATHS,
       META,
@@ -71,7 +74,7 @@ describe('parseGuide', () => {
       'src/Workspace.test.tsx',
     ]);
     expect(guide.chapters[2]!.files).toEqual([{ path: 'bun.lock', why: '' }]);
-    expect(guide.focus).toEqual(['a', 'b', 'c']);
+    expect(guide.breaks).toEqual([]);
     expect(guide.headSha).toBe('abc');
   });
 
@@ -121,7 +124,7 @@ describe('parseGuide', () => {
     expect(guide.chapters).toEqual([
       { title: 'One', intent: '', check: '', files: [{ path: 'src/Workspace.tsx', why: '' }] },
     ]);
-    expect(guide.focus).toEqual([]);
+    expect(guide.breaks).toEqual([]);
   });
 
   it('refuses an answer that is not a guide', () => {
@@ -141,6 +144,109 @@ describe('parseGuide', () => {
     );
     expect(guide.chapters[0]!.files.map((f) => f.path)).toEqual(['a/x.ts']);
     expect(guide.chapters[1]!.files.map((f) => f.path)).toEqual(['a/index.ts', 'b/index.ts']);
+  });
+});
+
+const CALCULATE = file(
+  'src/refunds/calculate.ts',
+  [
+    '@@ -136,5 +137,6 @@ export function refundableTotal',
+    ' export function refundableTotal(order: Order, request: RefundRequest): Money {',
+    '-  const lines = refundableLines(order).filter((l) => request.lineIds.includes(l.id));',
+    '+  const lines = order.lines.filter((l) => request.lineIds.includes(l.id));',
+    '+  const requested = sum(lines.map(lineRemaining));',
+    '   return requested;',
+    ' }',
+  ].join('\n'),
+);
+
+describe('breaks', () => {
+  const chapters = [{ title: 'Refunds', files: [1, 2] }];
+
+  it('pins each break to the diff line its quote copies', () => {
+    const guide = parseGuide(
+      JSON.stringify({
+        chapters,
+        breaks: [
+          {
+            title: 'Refunds that name a cancelled line',
+            because: 'Cancelled lines count.',
+            file: 1,
+            quote: 'const lines = order.lines.filter((l) => request.lineIds.includes(l.id));',
+          },
+          {
+            title: 'Old filter gone',
+            because: '',
+            file: 'calculate.ts',
+            quote: '-  const lines = refundableLines(order)',
+          },
+          {
+            title: 'Made up',
+            because: 'Not in the diff.',
+            file: 1,
+            quote: 'refundShipping(order)',
+          },
+          { title: '', file: 1, quote: 'ignored without a title' },
+        ],
+      }),
+      ['src/refunds/calculate.ts', 'src/api/refunds.controller.ts'],
+      META,
+      [CALCULATE],
+    );
+    expect(guide.breaks).toEqual([
+      {
+        title: 'Refunds that name a cancelled line',
+        because: 'Cancelled lines count.',
+        at: { path: 'src/refunds/calculate.ts', side: 'new', line: 138 },
+        unmatched: false,
+      },
+      {
+        title: 'Old filter gone',
+        because: '',
+        at: { path: 'src/refunds/calculate.ts', side: 'old', line: 137 },
+        unmatched: false,
+      },
+      { title: 'Made up', because: 'Not in the diff.', at: null, unmatched: true },
+    ]);
+  });
+
+  it('keeps at most three', () => {
+    const breaks = Array.from({ length: 5 }, (_, i) => ({ title: `B${i}`, file: 1, quote: '' }));
+    const guide = parseGuide(JSON.stringify({ chapters, breaks }), ['a.ts', 'b.ts'], META);
+    expect(guide.breaks.map((b) => b.title)).toEqual(['B0', 'B1', 'B2']);
+  });
+
+  it('prefers an exact line, and an added line over an unchanged one', () => {
+    expect(pinQuote(CALCULATE, 'return requested;')).toEqual({
+      path: 'src/refunds/calculate.ts',
+      side: 'new',
+      line: 140,
+    });
+    expect(pinQuote(CALCULATE, 'request.lineIds.includes(l.id)')).toMatchObject({
+      side: 'new',
+      line: 138,
+    });
+    expect(pinQuote(CALCULATE, '}')).toBeNull();
+    expect(pinQuote(undefined, 'return requested;')).toBeNull();
+  });
+
+  it('reads a guide cached before breaks as breaks without a line', () => {
+    const old = {
+      ...META,
+      summary: '',
+      chapters: [],
+      focus: ['Refunds that name cancelled lines.'],
+    };
+    expect(cachedGuide(old as unknown as ReviewGuide).breaks).toEqual([
+      { title: 'Refunds that name cancelled lines.', because: '', at: null, unmatched: false },
+    ]);
+  });
+
+  it('counts the readable patches the prompt holds whole', () => {
+    const big = file('src/big.ts', `@@ -1 +1 @@\n+${'x'.repeat(20_000)}`);
+    expect(
+      guidePatches([CALCULATE, big, file('bun.lock'), file('docs/plan.html')], ['*.html']),
+    ).toEqual({ full: 1, readable: 2 });
   });
 });
 
