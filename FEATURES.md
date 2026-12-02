@@ -2,7 +2,7 @@
 
 A catalog of every feature in BorgDock, the developer desktop app for keeping on top of GitHub pull requests, Azure DevOps work items, the coding agents working on them, notes, worktrees, and SQL Server — from one window, a tray flyout, and a set of hotkey tool windows. Built with Tauri 2 + React 19 + TypeScript + Rust.
 
-Current as of **4.18.0** (2026-11-29). `/CHANGELOG.md` records what changed per release; this file describes what exists now. Settings that are stored but not yet wired up, and known defects, are listed under [Known gaps](#known-gaps) rather than as features.
+Current as of **4.22.0** (2026-12-02). `/CHANGELOG.md` records what changed per release; this file describes what exists now. Settings that are stored but not yet wired up, and known defects, are listed under [Known gaps](#known-gaps) rather than as features.
 
 ---
 
@@ -22,7 +22,7 @@ Current as of **4.18.0** (2026-11-29). `/CHANGELOG.md` records what changed per 
 
   | View | Left | Right |
   |---|---|---|
-  | Focus | focus computed · weights from settings | List: `R` Quick Review · `Ctrl+R` refresh. Board: `J K` move · `H L` columns · `R` Quick Review · `Ctrl+R` refresh |
+  | Focus | focus computed · weights from settings | `R` Quick Review · `Ctrl+R` refresh |
   | Dispatch | your work in Azure DevOps and its T3 threads | `J K` move · `Enter` open · `A` act · `S` start · `M` move state · `O` open in T3 |
   | Pull requests | synced time · rate for the tightest account and pool | `/` search · `R` refresh · `Ctrl+F7` worktrees · `Ctrl+F8` quick note · `Ctrl+F9` ADO |
   | Work items | `ado: org/project` | `/` search · `R` refresh · `J K` move · `Enter` open |
@@ -45,7 +45,7 @@ Current as of **4.18.0** (2026-11-29). `/CHANGELOG.md` records what changed per 
 ### Toasts
 - In-window toasts at the bottom right of the main window: tone stripe, optional action, Dismiss
 - Default 5 s; at most 3 shown, plain toasts hidden first so an Undo stays reachable
-- Undo for queued merges (`M` in Focus, 3 s) and snoozes (Later on the Focus board)
+- Undo for queued merges (`M` in Focus, 3 s) and snoozes (Later in a Focus row's right-click menu)
 - Errors such as "Failed to merge PR #n: …" and "Review not submitted: …"
 
 ### System Tray
@@ -74,9 +74,10 @@ Current as of **4.18.0** (2026-11-29). `/CHANGELOG.md` records what changed per 
 
 ### Views, Filters & Layout
 Design: `design/pr-overview/mockups.html`; rules: `docs/superpowers/specs/2026-11-11-pr-overview.md`.
-- View tabs with counts: **All**, **Your turn**, **Mine**, **Failing**, **Ready to merge**, **Stale**, then your saved views and **+ View**
+- View tabs with counts: **Queue** (your review queue, see below), **All**, **Your turn**, **Mine**, **Failing**, **Ready to merge**, **Stale**, then your saved views and **+ View**
   - Your turn: a review requested from you or your team, or your own PR that fails (not when every failure is a shared one that is not its doing), has conflicts, changes requested or comments to answer; never a draft
 - Search ("Search, or author:me is:failing repo:…") takes free text (title, author, head branch, owner/repo, labels, number) and qualifiers: `is:` (yourturn, mine, failing, running, passing, ready, draft, conflicts, stale, shared, automerge), `status:`, `author:` (`me`), `review:` (me, changes, commented, others, approved, none), `reviewer:`, `checks:`, `waiting:` (you, author, reviewers, ci), `repo:`, `label:`, `base:`, `ab:`, `age:` / `updated:` (`>7d`, `<12h`), `size:` (`<100` or xs–xl); commas for any of, `-` to exclude, quotes for spaces; Enter applies at once, `Esc` clears
+- When nothing in the list matches, the search asks GitHub: words or a PR number search the repositories you track (open, merged and closed), and a pasted PR link also opens a PR from a repository you haven't added, when your GitHub account can read it; results list under **On GitHub**, ready to open like any other row
 - Qualifiers show as chips ("Author is sam"); × removes one, a click changes its values, **Clear** removes them all
 - **+ Filter**: pick a field (Repository, Author, Requested reviewer, Review state, Checks, Waiting on, Status, Label, Base branch, Work item, Age, Size, State), then values with counts; "is any of" / "is none of"
 - **Saved views**: **+ View** names the current tab, query and display; its tab shows its count, a dot while the list differs from it, and a menu (save changes, discard, rename, delete); **Update view** / **Discard** in the view bar
@@ -90,21 +91,32 @@ Design: `design/pr-overview/mockups.html`; rules: `docs/superpowers/specs/2026-1
 - **Review load** group (a reviewer row filters to `reviewer:<login>`) and **Recently closed** group (virtualized above 50 rows) in list and table
 - Narrow window (the docked sidebar): no column headings; title on its own line, checks and next step beside the meta line
 
+### Review Queue
+Design: `design/review-queue/mockups.html`.
+- Pick the PRs you want to review and the order: the circle at the start of a row (shows on hover), `Q` on the selected row, the context menu, the check on a board card or **Add to queue** on the PR's page; Shift-click a circle adds every row in between
+- A queued PR keeps its place in every list, faded, with a grey check (an × on hover takes it out) and "in your queue" on its meta line; hover, selection or keyboard focus bring it back to full strength
+- **Queue** tab: the queue in your order with plain order numbers; drag a row or `Alt+↑`/`Alt+↓` to reorder, × takes one out, "N new commits since you queued it", search the queue, **Clear queue**
+- A PR you submit a review on (approve, comment or request changes) moves to **Reviewed** with its verdict until **Clear**; a merged or closed PR leaves with one line saying so (**Dismiss**)
+- **Review queue N** / **Review N in this order** runs Quick Review over the queue in that order
+- On a queued PR's page: "2 of 4 in your queue" with previous and next, `Shift+J` / `Shift+K`; also in the pop-out's title bar
+- Saved in `ui-state.json` and kept across restarts; not synced to the phone
+
 ### PR Row (table and list)
-- Status mark (Your turn, Failing, Waiting, Ready, Draft, Closed), title with its conventional-commit scope muted, `AB#` items as chips with the work item hover card, up to two labels; meta line "shop-web #6398 · sam · opened 2 d ago · stale" without what the grouping already says
+- The review queue's circle in the gutter, then the status mark (Your turn, Failing, Waiting, Ready, Draft, Closed), title with its conventional-commit scope muted, `AB#` items as chips with the work item hover card, up to two labels; meta line "shop-web #6398 · sam · opened 2 d ago · stale" without what the grouping already says
 - Columns: **Checks** (bar and count; hover card; a shared failure as a "shared ×4" / "not this PR" chip that opens the PRs it fails), **Reviews** (reviewer avatars ringed by verdict, "Awaiting you", "Changes requested", "Approved"), **Next step** (who acts and what: Your review, Fix checks, Resolve conflicts, Reply to comments, Address changes · author, Blocked by shared CI, Checks running, Merge, Review · maria, Needs a reviewer), **Size** (XS–XL, +/−), **Updated** (amber when stale); sortable headings for title, size, created and updated
 - Density (Settings → Appearance or Display → Compact rows): **Comfortable** 42 px rows with a meta line, **Compact** 32 px title-only rows
 - One trailing action on hover, keyboard focus and selection: **Review** (opens Quick Review), **Approve** (dependency update) or **Merge** (Merging → Merged)
 - Click, `Enter` or `Space` opens the PR full screen; Ctrl/Cmd+click, middle-click or `Ctrl+Enter` opens the pop-out window; the check bar opens the Checks tab
 
 ### Board
-- One column per group of the chosen grouping (Status by default), cards in the list's order: status mark, two-line title, author, repository, number, age, check bar, next step and the row's action on hover
+- One column per group of the chosen grouping (Status by default), cards in the list's order: status mark, two-line title with the review queue's check, author, repository, number, age, check bar, next step and the row's action on hover
 - `J`/`K` walk the cards column by column; the same clicks and context menu as rows
 
 ### Context Menu
 Also on Focus rows and board cards.
+- Add to review queue / Remove from review queue
 - Dependency updates first: Approve, Approve all dependency updates…
-- Walk through this PR (your own), Review <author>'s PRs, oldest first (others')
+- Walk through this PR (your own, or any merged or closed PR), Review <author>'s PRs, oldest first (others')
 - Open in GitHub, Open in window
 - Copy branch name, Copy PR URL, Copy errors for Claude, Copy monitor prompt, Copy fix prompt
 - Checkout branch, Open a new thread in T3
@@ -114,7 +126,7 @@ Also on Focus rows and board cards.
 - Items are disabled when they can't apply (no failing checks, no worktree path, PR not mergeable)
 
 ### Rerun Failed Checks
-- From the context menu, the Focus board and the detail view
+- From the context menu and the detail view
 - Reads the head commit's failed check runs (failure, timed out, startup failure); reruns the failed jobs of each GitHub Actions workflow run once, and re-requests each other app's check suite once
 - "No failed checks to re-run" when nothing failed
 
@@ -134,29 +146,21 @@ Also on Focus rows and board cards.
 ## 3. Focus & Quick Review
 
 ### Focus
-- Header: "Focus", a **Merged today** tally, **List / Board** toggle (also Settings → Appearance → Focus layout), **Start Quick Review** (everything waiting on your review, or all of Focus if nothing is)
-- Summary: "Showing all N open pull requests." or "Showing N of M open pull requests; the rest stay in Pull requests."
-- **Why not the others?** breakdown of excluded PRs with reasons and counts
-- Cards above the list, each shown only when it has something to say:
-  - **Since you last checked**: what the activity journal recorded since your last visit
+- One page that scrolls, with the toolbar and the tabs staying put
+- Toolbar: one pill per thing outside the PR list that wants you, each shown only when it has something to say and opening a card under itself:
   - **AI limits**: an account that ran out, when it is back, the threads that stopped on it and which account still has room
   - **Low disk**: a machine running out of space, until it recovers
-  - **Dispatch**: one square per item in each ADO state, the items waiting on you with their latest message, **Open Dispatch**
-  - **Shared CI failures** nobody owns yet, gone quiet, or with a fix merged
-  - **Notes**: Today and the number of open tasks
+  - **Shared CI failures** on your pull requests
+  - **Tasks**: today's note and tasks tagged `#focus`
+- Then a **Merged today** tally and **Start Quick Review** (everything waiting on your review, or all of Focus if nothing is)
+- **Dispatch** tiles: one per ADO state; a tile opens its items with their actions
+- **N left out**: the open PRs Focus leaves out, with reasons and counts
 - Contents: every PR with a priority score above zero (others' drafts get none), plus any Needs you PR that scored zero
 - Buckets, assigned in order: **Stale** (no update in the "Stale after" setting's days), **Needs you** (snoozed PRs go to waiting), **Ready to merge**, **Waiting on others**
-- **List**: a count strip to filter by bucket or Everything; rows are comfortable PR rows whose meta line reads "repo · reason"
-- **Board**: the four buckets side by side; stale cards are compact without actions
+- Tabs per bucket and **Everything**; rows are comfortable PR rows whose meta line reads "repo · reason"
 - Reason sentences, e.g. "mira asked for your review 2 d ago.", "Your PR, 2 checks failing.", "Approved and all N checks passed.", "No update in N days.", "Snoozed until tomorrow."
-- Board card actions:
-  - Ready: **Merge**, **Open**
-  - Your failing PR: **Fix** (labelled for the default agent), **Rerun**
-  - Review waiting on you: **Review**, **Later**
-  - Changes or comments on yours: **Open comments**, **Checkout**
-  - Anything else: **Open**
-- **Later** snoozes until midnight ("#N snoozed until tomorrow", Undo); snoozes persist; **Bring back** on snoozed cards and rows
-- Keys: `R` Quick Review for the selected PR, `M` merge (ready PRs only, squash, after a 3 s Undo toast), `Shift+R` Quick Review over everything waiting on you (any section), `O` open on GitHub, `H`/`L` or `←`/`→` move between board columns
+- **Later** (a row's right-click menu, for a PR that needs you) snoozes until midnight ("#N snoozed until tomorrow", Undo); snoozes persist; **Bring back** on snoozed rows
+- Keys: `R` Quick Review for the selected PR, `M` merge (ready PRs only, squash, after a 3 s Undo toast), `Shift+R` Quick Review over everything waiting on you (any section), `O` open on GitHub, `Q` put the selected PR in your review queue
 
 ### Priority Factors
 | Signal | Points |
@@ -176,22 +180,25 @@ Also on Focus rows and board cards.
 Ties break on oldest update, then smallest PR. The weights are fixed in code.
 
 ### Quick Review
-- Opens from a row's Review, the board, the detail view, the tray flyout, `R`, `Shift+R` or Start Quick Review; your own PR opens as a **walk-through** (Walk through in the detail bar or context menu): same guide, risk, tree and diff, files marked read, **Done** posts nothing, line notes can be posted as one comment
+- Opens from a row's Review, the board, the detail view, the tray flyout, `R`, `Shift+R` or Start Quick Review; your own PR opens as a **walk-through** (Walk through in the detail bar or context menu): same guide, what could break, tree and diff, files marked read, **Done** posts nothing, line notes can be posted as one comment; merged and closed PRs offer Walk through too, the same way
+- **Queue run**: **Review N in this order** on the Queue tab walks your review queue in your order; Review later keeps a PR in its place, and the end card offers **Review the N left** and **Open the Queue tab**
 - Card deck: the current PR on top with the next two behind; title bar "Quick review", "PR i / n" with progress, **Previous PR**, maximize / restore the BorgDock window, Close
 - PR header: title and labels in their GitHub colours, author, repository and branch, with CI, conflicts and the work item as chips; hovering the CI chip opens the checks card (what failed and why, what runs, what passed; rerun or fix from it), clicking it opens the Checks panel
 - PR card: description with its screenshots (Show more), file and commit counts, +/−, review chip, files by folder, check bar, proof from the description, the E2E verdict
-- **Regression risk**, first on the card and as a header chip: Low / Medium / High / Unknown from the summary agent, set by its most serious reason; **What could break** and **What keeps it down** with cited lines (expandable evidence, **Open in walk**), **What it read** (in full, cut, by name only, outside the diff), commit and agent; stale when the head moved (**Assess head**), **Try again** after a failure; every PR including dependency updates and small changes (Settings → Agents → Summaries → Assess regression risk automatically)
-  - In the walk: reason tags in the tree, a strip above the diff and a mark under cited lines
+- **Before you approve**, first on the card: what needs a look, worst on top (a required check that never ran on the head, failing or running checks, conflicts or the PR it is stacked on, open threads, proof, linked work items), each with a button to the answer; below it the walk's panel with a **Files** tab (folders and review progress), `1`–`5` switch tabs
+- **What could break**: up to three things from the review guide's run, each pinned to the diff line it quotes (greyed "No matching line" when the quote matches nothing), on the card and in the walk
+- Header chips from path rules: Database change, API contract, CI workflow, Deploy config, No tests changed / Tests changed, Tests only / Docs only; database and contract paths per repository (Settings → Repositories → Review signals)
 - **Review guide**: the summary agent groups the changed files into chapters with a note per file, once per head commit and cached; skipped for small changes, dependency updates and generated-only PRs (**Write guide** asks anyway); the next PR's guide is written while you read the current one, and **Write review guides ahead** writes guides for every PR you can review in the background (Settings → Agents → Summaries: provider, model, effort, Codex fast mode, guide instructions, files the guide skips)
 - Card buttons: **Review later**, **Review files** (or Continue reviewing / Review files again), **Write review**, **Approve** / **Approve & auto-merge**; card keys `→` approve, `←` review later, `Enter` review files, `W` write review, `Z` undo approval, `Esc` close
 - **Approve** is available while files are still unread; Settings → Appearance → Quick Review → **Require file review before approving** locks it until every non-generated file is marked ("Approve · N left")
 - File walk:
   - Reading orders **Guide** (default), **Folders** and **Commits**, cycled with `O`; Commits walks the commits in order, tracks which you read and offers to mark their files reviewed
-  - Tree marks reviewed files, drafts and risk reasons; mechanical files muted; resizable, width remembered
+  - Tree marks reviewed files, drafts, what could break and each file's open threads; mechanical files muted; resizable, width remembered
   - Folds whitespace-only, import-only and moved hunks
   - **Re-review**: back at a PR you reviewed, only files changed since your review (`S` shows all)
   - Image files as Before / After with zoom and pan; Markdown, HTML and SVG render as the page (`E` switches to the diff), with change marks and comments on changed text in Markdown, and before / after side by side for HTML
-  - Context panel beside the diff: Proof, Checks, Work items, Comments (`1`–`4`, `]` folds it)
+  - Context panel beside the diff: Proof, Checks, Work items, Comments (`1`–`4`, `]` folds it); its left edge resizes it
+  - Review threads under the lines they are about, in Unified and Split view: open threads in full, resolved ones folded to one line, comments on code that has since changed in a strip above the file; reply, resolve or open on GitHub; `T` / `Shift+T` next and previous open thread, across files
   - **Skip generated** (lockfiles, `*.generated.*`, `*.g.*`, `generated/`, snapshots, minified files, source maps, root `dist/` / `obj/`), **Previous**, **Next file**, **Mark reviewed & next**
   - Footer decision bar from the first file: overall comment, **Request changes** (`R`), **Comment** (`C`), **Approve** (`A`, or `Enter` once every file is reviewed), **Approve & auto-merge** when auto-merge is off, **Approve & merge** when the PR is red only from failures that are not its doing (admin merge pinned to the reviewed head)
   - Keys: `v` mark reviewed and next, `n`/`p` next / previous file, `j`/`k` scroll, `h`/`l` scroll sideways, `w` wrap lines, `i` first proof, `d` description, `Esc` back to the card
@@ -202,7 +209,8 @@ Ties break on oldest update, then smallest PR. The weights are fixed in code.
 - **Inline comment drafts** beside diff lines — save, edit, delete; drafts on changed code are flagged outdated and can be re-anchored with "Choose new line"
 - **Write review** ("Your review"): Approve / Comment / Request changes with an overall comment (required for Request changes); posts as a single GitHub review
 - Drafts, reviewed files, and position persisted per account and PR ("Drafts saved on this device"); reconciled against file fingerprints with "New changes are available." and **Reload files**
-- Comments pane: newest first, filter Everyone / PR author / Other commenters with counts, refresh, view on GitHub; screenshots render inline and open full size
+- Comments tab: replies kept with the comment they answer, each thread's file, line, code and state (open, resolved, outdated); **All**, **On code**, **General**; filter by **Humans**, **Agents**, **Bots**, **Actions** (combinable; Settings → Agents → Comment authors, or right-click a comment to move its author); sort newest, oldest or by file; click a thread's place to jump to it in the diff; screenshots render inline and open full size
+- Checks tab: every job of the head commit by workflow on one timeline; why a failed job failed (test, error, expected and actual, file); a running job's step; jobs waiting for a runner; the required checks a blocked merge waits for
 - Session summary ("Review complete", or "Walk-through complete") with approved / commented / skipped counts
 
 ---
@@ -218,7 +226,8 @@ The same detail opens full screen in the main window (default) or in a pop-out w
 ### Action Bar
 - **Full screen**:
   - Primary action: **Rerun failed** when checks are red, else **Merge** when ready (repo's merge method), else **Review** when your review is requested, else **Checkout** for your own PR, else **Open in GitHub**
-  - **Walk through** on your own PR (Quick Review without posting)
+  - **Walk through** on your own PR and on merged or closed PRs (Quick Review without posting)
+  - **Add to queue** / **In your queue · N** (`Q`); a queued PR's page shows "2 of 4 in your queue" with previous and next (`Shift+K` / `Shift+J`)
   - **Fix** (labelled for the default agent) when checks fail; **Checkout**, **Open in T3**, **Open in GitHub**; **Resolve conflicts** when conflicting
   - **More actions** menu with the row context menu's items
   - Keys: `R` rerun failed checks and `F` fix (both when checks fail), `J`/`K` switch tabs
@@ -388,7 +397,7 @@ The only place worktrees are listed; there is no Worktrees section in the main w
 - Something that needs you (an agent's question or plan, a failed check on your PR, a review request, …) counts until it is over, wherever you handled it
 - **Recent** (the bell at the rail's foot): what needs you now with an action per row, then what happened earlier today; **All history** and **Notification settings** at the bottom
 - **History** window: filters Needs you / Unread / All, search (`Ctrl+K`), group chips and a source filter, mark read / unread, dismiss; keys `J K` move, `Enter` act, `E` read, `U` unread, `#` dismiss, `Z` undo
-- **Since you last checked** card at the top of Focus; optional count on the taskbar icon
+- Optional count on the taskbar icon
 
 ### Toasts
 - Rendered in the tray flyout's toast area near the tray, or as an in-flyout banner when the flyout is open
@@ -523,7 +532,7 @@ Each has a Popup and a Phone switch (Settings → Notifications → What pops up
   - Poll interval (30–900s), test connection
 - **SQL Server** — connection profiles with add / edit / delete
 - **Appearance**
-  - Look and layout: Theme (System / Light / Dark), **Reduce motion**, Focus layout (List / Board), Pull request density (Comfortable / Compact), Stale after (days)
+  - Look and layout: Theme (System / Light / Dark), **Reduce motion**, Pull request density (Comfortable / Compact), Stale after (days)
   - Hotkeys: main window and flyout hotkey recorders
   - Quick Review: Require file review before approving
   - Terminal & startup: Windows Terminal profile, run at startup, start minimized to tray
@@ -597,7 +606,7 @@ Tool-window hotkeys hide a focused window, raise a buried one without losing inp
   - `1`–`5` switch sections, `/` search
   - `J`/`K` or `↓`/`↑` move, `Enter` open full screen, `Ctrl+Enter` open in window, `Esc` clear the selection
   - `O` open on GitHub, `E` collapse groups, `R` refresh, `Shift+R` Quick Review over everything waiting on you
-  - Focus: `R` Quick Review for the selected PR, `M` merge with Undo, `H`/`L` or `←`/`→` board columns
+  - Focus: `R` Quick Review for the selected PR, `M` merge with Undo, `Q` review queue
   - Dispatch: `A` the selected item's first action, `S` start an agent on it, `M` move its state, `O` open its thread in T3, `Esc` close the drawer, then clear the briefing filter
 - **Notes**: `Ctrl+O` open a note, `Ctrl+Shift+F` search all notes, `Ctrl+N` new note, `Ctrl+Enter` tick a task
 - **Detail views**: `Esc`, `Alt+←` or mouse back to go back, `J`/`K` switch tabs; PR detail `R` rerun failed and `F` fix when checks fail

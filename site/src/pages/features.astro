@@ -13,6 +13,7 @@ import Recording from '~/components/ui/Recording.astro';
 
 const toc = [
   { id: 'watch', label: 'Pull requests' },
+  { id: 'queue', label: 'Review queue' },
   { id: 'failures', label: 'Shared failures' },
   { id: 'decide', label: 'Focus' },
   { id: 'recent', label: 'Recent' },
@@ -101,7 +102,9 @@ const tools = [
           <code>author:vera is:failing</code> into the search, group by status, author, repository or
           who has to act next, and the rows slide to their new place. Every row says what has to
           happen next and whose move it is. Save a setup you like as a view of its own, or switch to
-          a board with a column per status.
+          a board with a column per status. When nothing in the list matches, BorgDock searches the repositories you track on GitHub,
+          merged and closed pull requests included. Paste a link to open one from a repository you
+          haven't added.
         </p>
         <p>
           Click a row and the pull request opens full screen in the same window, with its whole
@@ -111,7 +114,26 @@ const tools = [
         <Capture slot="media" slug="filters-views" />
       </Job>
 
-      <Job id="failures" eyebrow="Shared failures" title="Find the cause of a shared CI failure" reverse reading>
+      <Job id="queue" eyebrow="Review queue" title="Review in the order you choose" reverse reading>
+        <p>
+          Pick the pull requests you want to review and line them up. Click the circle at the start of
+          a row, press Q, or choose Add to queue on a pull request's page. Shift-click a circle to add
+          every row in between. A queued pull request keeps its place in the list, faded, so the rest
+          stands out.
+        </p>
+        <p>
+          The Queue tab keeps your order until you change it, even after a restart. Drag a row or press
+          Alt+↑ and Alt+↓ to move it, and see when the author pushed after you queued it. Pull requests
+          you review move to Reviewed, and merged or closed ones leave on their own.
+        </p>
+        <p>
+          Review in this order runs Quick review through the queue. On a queued pull request's page,
+          Shift+J and Shift+K take you to the next and previous one.
+        </p>
+        <Capture slot="media" slug="review-queue" />
+      </Job>
+
+      <Job id="failures" eyebrow="Shared failures" title="Find the cause of a shared CI failure" reading>
         <p>
           When the same CI failure breaks several pull requests, it gets one row above the list: the
           failing test, how many pull requests it blocks and who is on it. A pull request that is red
@@ -128,7 +150,7 @@ const tools = [
         <Capture slot="media" slug="ci-shared" />
       </Job>
 
-      <Job id="decide" eyebrow="Focus" title="Decide what needs you" reading>
+      <Job id="decide" eyebrow="Focus" title="Decide what needs you" reverse reading>
         <p>
           Focus shows only the pull requests that need something from you, and says why: a review
           request, a failing check, a conflict.
@@ -148,7 +170,7 @@ const tools = [
         <Recording slot="media" slug="focus-merge" />
       </Job>
 
-      <Job id="recent" eyebrow="Recent" title="Catch up on what changed while you were away" reverse reading>
+      <Job id="recent" eyebrow="Recent" title="Catch up on what changed while you were away" reading>
         <p>
           The bell in the corner of the rail counts what still needs you: a question from an agent, a
           plan waiting for your approval, a failed check on your pull request, a review request.
@@ -162,7 +184,7 @@ const tools = [
         <Capture slot="media" slug="recent" />
       </Job>
 
-      <Job id="review" eyebrow="Quick review" title="Read the files that need your review" reading>
+      <Job id="review" eyebrow="Quick review" title="Read the files that need your review" reverse reading>
         <p>
           Press Start Quick Review in Focus and every pull request that waits for your review lines up.
           The pull request stays above the diff, with its labels, CI and work item, and its proof sits
@@ -174,12 +196,12 @@ const tools = [
           so you can still undo one.
         </p>
         <p>Back at a pull request you reviewed before? You see only the files that changed since.</p>
-        <p>The Checks tab shows every job on one timeline and why each red one failed. Filter the comments to the humans, agents or bots you want to hear from.</p>
+        <p>Each card opens with what to look at before you approve. Reviewers' comments sit under the lines they are about, and the Checks tab shows every job on one timeline and why each red one failed.</p>
         <p><a class="link" href="/quick-review">Everything Quick review does</a></p>
         <Recording slot="media" slug="review-guide" />
       </Job>
 
-      <Job id="dispatch" eyebrow="Dispatch" title="Walk your work every morning" reverse reading>
+      <Job id="dispatch" eyebrow="Dispatch" title="Walk your work every morning" reading>
         <p>
           Dispatch puts every Azure DevOps item assigned to you next to the T3 Code threads and the
           pull request that belong to it. It opens on a briefing: how many items need you, are out of
@@ -197,7 +219,7 @@ const tools = [
         <Recording slot="media" slug="dispatch-briefing" />
       </Job>
 
-      <Job id="agents" eyebrow="Dispatch" title="Start and answer your agents" reading>
+      <Job id="agents" eyebrow="Dispatch" title="Start and answer your agents" reverse reading>
         <p>
           Start in T3 asks where the agent works: the machine T3 runs on, the repository and the branch
           to start from. T3 makes a fresh worktree for the thread, so there is nothing to keep free.

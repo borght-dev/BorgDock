@@ -12,9 +12,9 @@ BorgDock is a free desktop app for developers who live in pull requests. It show
 
 ![Focus: the pills, the Dispatch tiles and the ranked list](site/public/screens/focus-agents-dark@2x.png)
 
-**Pull requests.** Every open pull request across your repositories, with checks, reviews and merge state. Tabs for Your turn, Mine, Failing, Ready to merge and Stale; filter by typing (`author:`, `repo:`, `label:`); group, sort and save views; show them as a table, list or board.
+**Pull requests.** Every open pull request across your repositories, with checks, reviews and merge state. Tabs for Your turn, Mine, Failing, Ready to merge and Stale; filter by typing (`author:`, `repo:`, `label:`), or, when nothing matches, search the repositories you track on GitHub or open a pull request from another repository by its link; group, sort and save views; show them as a table, list or board. Line up the ones you want to review in a queue and review them in your order.
 
-**Quick Review.** Walk a pull request file by file. Generated files, whitespace-only and moved code fold away. An agent can write a reading guide and a regression-risk note before you start. Markdown, HTML and SVG files show rendered. Draft comments inline and send one GitHub review; Approve waits a few seconds so you can undo it.
+**Quick Review.** Walk a pull request file by file. Generated files, whitespace-only and moved code fold away. An agent can write a reading guide, with what the change could break, before you start, and the card lists what to look at before you approve. Reviewers' comments show under the lines they are about. Markdown, HTML and SVG files show rendered. Draft comments inline and send one GitHub review; Approve waits a few seconds so you can undo it.
 
 ![Quick Review](site/public/screens/quick-review-walk-dark@2x.png)
 

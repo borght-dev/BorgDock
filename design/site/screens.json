@@ -553,6 +553,19 @@
     "title": "Pull request description and linked work"
   },
   {
+    "slug": "quick-review-before-you-approve",
+    "storyId": "focus-quick-review--before-you-approve",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "theme": "both",
+    "delay": 9000,
+    "alt": "A Quick Review card opening with Before you approve: a failed required check, a required check that never ran on the latest commit, a failing check, no proof yet and a check still running, each with a button to the answer",
+    "title": "Before you approve",
+    "page": "Quick review"
+  },
+  {
     "slug": "quick-review-decide",
     "storyId": "focus-quick-review--all-files-reviewed",
     "viewport": {
@@ -766,6 +779,51 @@
     "page": "Pull requests"
   },
   {
+    "slug": "review-queue",
+    "storyId": {
+      "light": "pr-prlist--queue-tab",
+      "dark": "pr-prlist--queue-tab-dark"
+    },
+    "viewport": {
+      "width": 1280,
+      "height": 460
+    },
+    "theme": "both",
+    "delay": 3000,
+    "alt": "The Queue tab: four pull requests in the order you picked, one with new commits since you queued it, a merged one that left the queue, and two you already reviewed",
+    "title": "Your review queue, in your order",
+    "page": "Pull requests"
+  },
+  {
+    "slug": "review-queue-marks",
+    "storyId": {
+      "light": "pr-prlist--queue-marks",
+      "dark": "pr-prlist--queue-marks-dark"
+    },
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "theme": "both",
+    "delay": 3000,
+    "alt": "The Pull requests table with two queued pull requests faded in place, each with a grey check and 'in your queue'",
+    "title": "Queued pull requests stay in place",
+    "page": "Pull requests"
+  },
+  {
+    "slug": "pr-github-search",
+    "storyId": "pr-prlist--git-hub-search",
+    "viewport": {
+      "width": 1280,
+      "height": 460
+    },
+    "theme": "dark",
+    "delay": 4000,
+    "alt": "A search that matches nothing in the list, with the pull requests GitHub found listed under On GitHub",
+    "title": "Search GitHub from the list",
+    "page": "Pull requests"
+  },
+  {
     "slug": "pr-board",
     "storyId": "pr-prlist--board",
     "viewport": {
@@ -973,6 +1031,19 @@
     "alt": "Quick Review's Comments tab filtered to Humans and Agents, with bots and GitHub Actions left out",
     "page": "Quick review",
     "title": "Comments by who wrote them"
+  },
+  {
+    "slug": "quick-review-threads",
+    "storyId": "focus-quick-review--threads-in-walk",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "theme": "both",
+    "delay": 9000,
+    "alt": "An open review thread under the line it is about in the Quick Review diff, with a resolved thread folded to one line below it",
+    "title": "Threads under their lines",
+    "page": "Quick review"
   },
   {
     "slug": "regression-risk",

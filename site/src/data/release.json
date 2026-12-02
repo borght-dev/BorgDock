@@ -1,29 +1,29 @@
 {
   "repo": "borght-dev/BorgDock",
-  "tag": "v4.18.0",
-  "version": "4.18.0",
-  "name": "BorgDock v4.18.0",
-  "date": "2026-11-29",
-  "url": "https://github.com/borght-dev/BorgDock/releases/tag/v4.18.0",
-  "fetchedAt": "2026-11-30T08:05:36.183Z",
+  "tag": "v4.22.0",
+  "version": "4.22.0",
+  "name": "BorgDock v4.22.0",
+  "date": "2026-12-02",
+  "url": "https://github.com/borght-dev/BorgDock/releases/tag/v4.22.0",
+  "fetchedAt": "2026-12-02T16:20:08.003Z",
   "assets": [
     {
-      "name": "BorgDock_4.18.0_x64-setup.exe",
-      "size": 56391221,
-      "url": "https://github.com/borght-dev/BorgDock/releases/download/v4.18.0/BorgDock_4.18.0_x64-setup.exe",
-      "digest": "sha256:48eedb1d07c43ac7675d724299d4d5a8a60894cf004f5474a1905a6e0ce18ae3"
+      "name": "BorgDock_4.22.0_x64-setup.exe",
+      "size": 65607470,
+      "url": "https://github.com/borght-dev/BorgDock/releases/download/v4.22.0/BorgDock_4.22.0_x64-setup.exe",
+      "digest": "sha256:59835daacbf5ef5cf5b707dcb69b047db50080207cd0e02bae676707d972ace3"
     },
     {
-      "name": "BorgDock_4.18.0_x64-setup.exe.sig",
+      "name": "BorgDock_4.22.0_x64-setup.exe.sig",
       "size": 420,
-      "url": "https://github.com/borght-dev/BorgDock/releases/download/v4.18.0/BorgDock_4.18.0_x64-setup.exe.sig",
-      "digest": "sha256:81dd8445bc3d1c699991b17a828522adb202bd97ebe0f94d6dd7685b7e80ab20"
+      "url": "https://github.com/borght-dev/BorgDock/releases/download/v4.22.0/BorgDock_4.22.0_x64-setup.exe.sig",
+      "digest": "sha256:07f62477b645f9bc0cb94272f716202c029c056426ae88c9218ea62bec522886"
     },
     {
       "name": "latest.json",
-      "size": 2676,
-      "url": "https://github.com/borght-dev/BorgDock/releases/download/v4.18.0/latest.json",
-      "digest": "sha256:d457b43dbebf62b05e12578da01fa64ed9bd4eb821805ba6f61a35e6e351320c"
+      "size": 2552,
+      "url": "https://github.com/borght-dev/BorgDock/releases/download/v4.22.0/latest.json",
+      "digest": "sha256:3d9fb29ac0c62076e31ed499a3ea06790c9ef6a553be333da1cc106e4506e3d4"
     }
   ]
 }
