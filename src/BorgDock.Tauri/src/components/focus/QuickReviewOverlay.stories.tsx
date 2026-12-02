@@ -778,6 +778,25 @@ export const OwnPrWalkThrough: Story = {
   beforeEach: startOwnWalkThrough,
 };
 
+/** Someone else's merged PR on the card: the same walk-through, nothing to approve. */
+export const MergedPrWalkThrough: Story = {
+  decorators: [planboardDecorator],
+  beforeEach: () => {
+    resetReviewDisplayPreferences();
+    localStorage.setItem('borgdock-quick-review-context-open', 'false');
+    useQuickReviewStore.setState({ documents: {} });
+    useQuickReviewStore.getState().startSinglePr({
+      ...planboard,
+      pullRequest: {
+        ...planboard.pullRequest,
+        state: 'closed',
+        mergedAt: '2026-12-02T08:30:00Z',
+        closedAt: '2026-12-02T08:30:00Z',
+      },
+    });
+  },
+};
+
 /** Every file of my own PR read: the footer offers Comment and Done. */
 export const OwnPrAllFilesRead: Story = {
   decorators: [planboardDecorator],

@@ -1196,6 +1196,23 @@ describe('Quick review walk (v2)', () => {
   });
 });
 
+describe('Walking through a merged PR', () => {
+  it('walks a merged PR of someone else without a verdict, and Done posts nothing', async () => {
+    pr = makePr({ state: 'closed', mergedAt: '2026-11-30T10:00:00Z', changedFiles: files.length });
+    vi.mocked(getPRReviewDetails).mockResolvedValue({ pr: pr.pullRequest, baseSha: 'base' });
+    useQuickReviewStore.getState().startSinglePr(pr);
+    render(<QuickReviewOverlay />);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Walk through files' })).toBeEnabled(),
+    );
+    expect(screen.getByRole('heading', { name: 'Walk-through' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    press('ArrowRight');
+    expect(useQuickReviewStore.getState().decisions.get(prRowKey(pr.pullRequest))).toBe('walked');
+    expect(submitReview).not.toHaveBeenCalled();
+  });
+});
+
 describe('Walking through my own PR', () => {
   /** One of my PRs (the store's user is `reviewer`), alone in the deck. */
   async function startOwn() {

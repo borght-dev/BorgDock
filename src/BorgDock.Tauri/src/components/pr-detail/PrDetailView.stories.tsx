@@ -313,6 +313,37 @@ export const DraftWithConflicts: Story = {
   args: target(draftConflictsPr),
 };
 
+const mergedPr: PullRequestWithChecks = makePr({
+  pullRequest: {
+    number: 1192,
+    title: 'Narrow rule globs and trim the rules',
+    headRef: 'refactor/trim-rules',
+    authorLogin: 'vera',
+    state: 'closed',
+    mergedAt: '2026-12-02T08:30:00Z',
+    closedAt: '2026-12-02T08:30:00Z',
+    reviewStatus: 'approved',
+    body: 'Each glob now names the folders where the code of the rule lives.',
+  },
+  overallStatus: 'green',
+});
+
+/** Someone else's merged PR: Walk through opens Quick Review on it, read-only. */
+export const Merged: Story = {
+  decorators: [
+    (Story) => {
+      usePrStore.setState({
+        pullRequests: [],
+        closedPullRequests: [mergedPr],
+        username: 'borght-dev',
+      });
+      return Story();
+    },
+    withPrDetail(mergedPr, { githubResponses: { getCheckRunsForRef: READY_CHECKS } }),
+  ],
+  args: target(mergedPr),
+};
+
 /** A PR that is not in the list: Back and the number while it loads. */
 export const Loading: Story = {
   decorators: [

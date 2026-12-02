@@ -304,6 +304,18 @@ describe('WorkbenchActionBar', () => {
     expect(screen.queryByRole('button', { name: 'Review' })).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['closed', { state: 'closed' as const }],
+    ['merged', { state: 'closed' as const, mergedAt: '2026-09-24T11:00:00Z' }],
+  ])('offers Walk through on a %s PR of anyone and opens Quick Review for it', (_label, fields) => {
+    const done = makePr(fields);
+    render(<WorkbenchActionBar pr={done} actions={actions()} />);
+    expect(button('walk')).toHaveTextContent('Walk through');
+    fireEvent.click(button('walk'));
+    expect(useQuickReviewStore.getState().currentPr()).toBe(done);
+    act(() => useQuickReviewStore.getState().endSession());
+  });
+
   it('keeps R and F quiet when nothing is failing', () => {
     render(<WorkbenchActionBar pr={makePr()} actions={actions()} />);
     fireEvent.keyDown(window, { key: 'r' });
