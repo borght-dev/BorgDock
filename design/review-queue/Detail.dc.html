@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PR page in the queue</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ffffff}
+sc-for,sc-if{display:contents}
+a{color:#4f46e5}a:hover{color:#3730a3}
+button{font:inherit}
+.app{font-family:Inter,system-ui,sans-serif;color:#17181c;background:#ffffff;display:flex;font-size:13px;box-sizing:border-box;overflow:hidden}
+.ic{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rail{flex:none;width:200px;box-sizing:border-box;border-right:1px solid #e5e6ea;padding:10px 8px;display:flex;flex-direction:column;gap:2px;background:#fafafb}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;padding:2px 8px 10px}
+.logo{width:18px;height:18px;border-radius:5px;background:#4f46e5;position:relative;flex:none}
+.logo::after{content:"";position:absolute;inset:5px 4px 5px 8px;background:#ffffff;border-radius:1px}
+.ri{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-radius:6px;color:#5d606a}
+.ri b{font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:400;color:#6d707a}
+.ri.on{background:rgba(79,70,229,.08);color:#4f46e5;font-weight:600}
+.ri.on b{color:#4f46e5}
+.rsp{flex:1}
+.rfoot{border-top:1px solid #e5e6ea;padding:8px 8px 0;display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:#5d606a}
+.rfoot + .rfoot{margin-top:6px}
+.rhead{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:#6d707a}
+.hl{display:flex;align-items:center;gap:6px;color:#17181c}
+.hl .free{margin-left:auto;font-family:"JetBrains Mono",monospace;font-size:11px;color:#5d606a}
+.lm{flex:1;height:5px;border-radius:3px;background:#e9eaee;position:relative;overflow:hidden}
+.lm i{position:absolute;top:0;bottom:0;left:0;background:#8f929c;border-radius:3px}
+.w62{width:62%}.w89{width:89%}
+.bdg{font-size:8.5px;font-weight:700;padding:2px 3px;border-radius:4px;color:#ffffff;flex:none;line-height:1}
+.b1{background:#6d4fe0}.b2{background:#0b7f95}
+.dot{width:7px;height:7px;border-radius:50%;background:#8f929c;flex:none}
+.rbar{flex-direction:row;align-items:center;gap:2px;padding:6px 2px 0}
+.ib{width:28px;height:28px;display:grid;place-items:center;border-radius:6px;color:#5d606a;border:0;background:transparent;padding:0}
+.ib.end{margin-left:auto}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.tb{display:flex;align-items:center;gap:2px;height:36px;flex:none;padding:0 6px 0 16px;border-bottom:1px solid #e5e6ea;background:#fbfbfc}
+.tb .t{font-size:13px;font-weight:600}
+.tb .sp{flex:1}
+.wbtn{width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:#5d606a;display:grid;place-items:center;padding:0}
+.sdot{width:8px;height:8px;border-radius:50%;background:#d64560;margin:0 8px}
+.head{padding:10px 24px 0;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid #e5e6ea}
+.dbar{display:flex;align-items:center;gap:10px;height:30px}
+.back{display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:#5d606a;padding:0 8px 0 4px;height:28px;border-radius:6px;font-size:12.5px}
+.back:hover{background:#f1f1f4;color:#17181c}
+.crumb{font-size:12.5px;color:#5d606a}
+.crumb b{font-weight:500;color:#17181c}
+.dbar .sp{flex:1}
+.qnav{position:relative;display:inline-flex;align-items:center;height:28px;border:1px solid #d4d6dc;border-radius:7px;background:#ffffff;overflow:visible}
+.qnav .lab{display:inline-flex;align-items:center;gap:6px;padding:0 10px;font-size:12px;color:#17181c;height:100%;border:0;background:transparent;border-right:1px solid #e5e6ea;text-decoration:none}
+.qnav .lab b{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:5px;background:#4f46e5;color:#ffffff;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.qnav .lab span{color:#5d606a}
+.qnav .lab:hover{color:#4f46e5}
+.qnav .step{width:28px;height:100%;display:grid;place-items:center;border:0;background:transparent;color:#5d606a;padding:0}
+.qnav .step + .step{border-left:1px solid #e5e6ea}
+.qnav .step:hover{background:#f7f7f9;color:#17181c}
+.qnav .step.hot{background:#f1f1f4;color:#17181c}
+.qtip{position:absolute;right:0;top:34px;z-index:3;width:300px;box-sizing:border-box;background:#17181c;color:#ffffff;font-size:12px;border-radius:8px;padding:8px 10px;box-shadow:0 8px 24px rgba(23,24,28,.22);display:flex;flex-direction:column;gap:3px}
+.qtip .k{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:#a9abb3}
+.qtip .tt{font-weight:500;line-height:1.35}
+.qtip .mm{color:#c4c6cc;font-size:11.5px}
+.pop{width:28px;height:28px;border:1px solid #d4d6dc;border-radius:7px;background:#ffffff;color:#5d606a;display:grid;place-items:center;padding:0}
+.titlerow{display:flex;align-items:flex-start;gap:12px}
+.bigav{width:32px;height:32px;border-radius:50%;background:#0b7f95;color:#ffffff;font-size:12px;font-weight:700;display:grid;place-items:center;flex:none}
+.tt h1{margin:0;font-size:19px;line-height:1.3;font-weight:650;letter-spacing:-.005em}
+.labels{display:flex;gap:6px;margin-top:5px}
+.ab{flex:none;font-size:11px;color:#4f46e5;background:rgba(79,70,229,.08);border-radius:4px;padding:1px 6px;font-weight:500}
+.lbl{flex:none;font-size:10.5px;color:#5d606a;border:1px solid #e5e6ea;border-radius:999px;padding:0 6px;line-height:17px}
+.dmeta{margin:0;font-size:12.5px;color:#5d606a}
+.dmeta em{font-style:normal;color:#17181c;font-weight:500}
+.dmeta code{font-family:"JetBrains Mono",monospace;font-size:11.5px;background:#f3f3f6;border-radius:4px;padding:1px 5px;color:#17181c}
+.add{color:#1a7f57;font-family:"JetBrains Mono",monospace;font-size:11.5px}
+.del{color:#bf3552;font-family:"JetBrains Mono",monospace;font-size:11.5px}
+.ready{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#5d606a}
+.ready b{color:#17181c;font-weight:600}
+.rdot{width:8px;height:8px;border-radius:50%;background:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.18)}
+.actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.btn{height:30px;box-sizing:border-box;border:1px solid #d4d6dc;background:#ffffff;color:#17181c;border-radius:7px;padding:0 11px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap}
+.btn:hover{background:#f7f7f9}
+.btn.primary{background:#4f46e5;border-color:#4f46e5;color:#ffffff;font-weight:600}
+.btn.qon{background:rgba(79,70,229,.08);border-color:rgba(79,70,229,.45);color:#3f37c9;font-weight:600}
+.btn.qon .n{display:inline-grid;place-items:center;min-width:16px;height:16px;border-radius:4px;background:#4f46e5;color:#ffffff;font-size:10.5px;font-variant-numeric:tabular-nums}
+.btn.more{width:30px;padding:0;justify-content:center}
+.dtabs{display:flex;gap:2px;margin-top:2px}
+.dtab{font-size:12.5px;border:0;background:transparent;color:#5d606a;padding:8px 10px 9px;border-bottom:2px solid transparent;margin-bottom:-1px;display:inline-flex;gap:6px;align-items:center}
+.dtab i{font-style:normal;color:#6d707a;font-size:11.5px}
+.dtab.on{color:#17181c;font-weight:600;border-bottom-color:#4f46e5}
+.body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;padding:18px 24px;overflow:hidden}
+.desc{display:flex;flex-direction:column;gap:10px;font-size:13px;line-height:1.55;color:#2a2b30}
+.desc h2{margin:0;font-size:14px;font-weight:650;color:#17181c}
+.desc p{margin:0}
+.desc ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.desc code{font-family:"JetBrains Mono",monospace;font-size:11.5px;background:#f3f3f6;border-radius:4px;padding:1px 5px}
+.side{display:flex;flex-direction:column;gap:12px}
+.card{border:1px solid #e5e6ea;border-radius:9px;padding:12px;display:flex;flex-direction:column;gap:6px;font-size:12.5px}
+.card .k{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:#6d707a}
+.card .wi{display:flex;align-items:center;gap:8px;font-weight:500}
+.card .st{font-size:11.5px;color:#5d606a}
+.bug{width:12px;height:12px;border-radius:3px;background:#cc293d;flex:none}
+.foot{display:flex;flex:none;justify-content:space-between;gap:16px;height:28px;align-items:center;padding:0 16px;border-top:1px solid #e5e6ea;font-size:11.5px;color:#6d707a;background:#fbfbfc;white-space:nowrap;overflow:hidden}
+.foot b{font-weight:600;color:#5d606a}
+</style>
+</helmet>
+<div class="app" style="width: 1280px; height: 720px">
+  <nav class="rail" aria-label="Sections">
+    <div class="brand"><span class="logo"></span>BorgDock</div>
+    <span class="ri">Focus <b>6</b></span>
+    <span class="ri">Dispatch <b>3</b></span>
+    <span class="ri on">Pull requests <b>31</b></span>
+    <span class="ri">Work items <b>18</b></span>
+    <span class="ri">Notes</span>
+    <span class="rsp"></span>
+    <div class="rfoot">
+      <span class="rhead">Limits left</span>
+      <span class="hl"><b class="bdg b1">AC</b><span class="lm"><i class="w62"></i></span><span class="free">62%</span></span>
+      <span class="hl"><b class="bdg b2">EX</b><span class="lm"><i class="w89"></i></span><span class="free">89%</span></span>
+    </div>
+    <div class="rfoot">
+      <span class="rhead">Machines</span>
+      <span class="hl"><span class="dot"></span>Laptop<span class="free">212 GiB</span></span>
+    </div>
+    <div class="rfoot"><span>Synced 12 s ago</span></div>
+    <div class="rfoot rbar">
+      <button type="button" class="ib" aria-label="Settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3"></path><path d="M12 19v3"></path><path d="m4.9 4.9 2.1 2.1"></path><path d="m17 17 2.1 2.1"></path><path d="M2 12h3"></path><path d="M19 12h3"></path><path d="m4.9 19.1 2.1-2.1"></path><path d="m17 7 2.1-2.1"></path></svg></button>
+      <button type="button" class="ib" aria-label="Open a window"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="3" y="14" rx="1"></rect><rect width="7" height="7" x="14" y="3" rx="1"></rect><path d="M17.5 14v7"></path><path d="M14 17.5h7"></path></svg></button>
+      <button type="button" class="ib" aria-label="Recent"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"></path><path d="M10 21h4"></path></svg></button>
+      <button type="button" class="ib end" aria-label="Fold the rail"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="16" x="3" y="4" rx="2"></rect><path d="M9 4v16"></path><path d="m16 10-2 2 2 2"></path></svg></button>
+    </div>
+  </nav>
+
+  <div class="main">
+    <div class="tb">
+      <span class="t">Pull requests</span>
+      <span class="sp"></span>
+      <span class="sdot" role="img" aria-label="Checks failing"></span>
+      <button type="button" class="wbtn" aria-label="Refresh"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg></button>
+      <button type="button" class="wbtn" aria-label="Minimize"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"></path></svg></button>
+      <button type="button" class="wbtn" aria-label="Maximize"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="12" height="12" x="6" y="6" rx="1"></rect></svg></button>
+      <button type="button" class="wbtn" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12"></path><path d="m18 6-12 12"></path></svg></button>
+    </div>
+
+    <header class="head">
+      <div class="dbar">
+        <a href="QueueTab.dc.html" class="back"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>Back</a>
+        <span class="crumb">acme/importer <b>#131</b></span>
+        <span class="sp"></span>
+        <div class="qnav" role="group" aria-label="Your review queue">
+          <a href="QueueTab.dc.html" class="lab" title="Open the Queue tab">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h11"></path><path d="M10 12h11"></path><path d="M10 18h11"></path><path d="M4 6h1v4"></path><path d="M4 10h2"></path><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path></svg>
+            <b>2</b><span>of 4 in your queue</span>
+          </a>
+          <button type="button" class="step" aria-label="Previous in queue: storefront #866"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button>
+          <button type="button" class="step hot" aria-label="Next in queue: storefront #889"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
+          <div class="qtip" aria-hidden="true">
+            <span class="k">Next in your queue · 3 of 4</span>
+            <span class="tt">fix(cart): keep the basket when the session renews</span>
+            <span class="mm">sam-acme · storefront #889 · +130 −22</span>
+          </div>
+        </div>
+        <button type="button" class="pop" aria-label="Open in window"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M2 8h20"></path><path d="M6 4v4"></path><path d="M10 4v4"></path></svg></button>
+      </div>
+
+      <div class="titlerow">
+        <span class="bigav" aria-hidden="true">TA</span>
+        <div class="tt">
+          <h1>Importer: read an empty optional date as no value</h1>
+          <div class="labels"><span class="ab">AB#4231</span><span class="lbl">importer</span></div>
+        </div>
+      </div>
+      <p class="dmeta"><em>tom-acme</em> wants to merge <code>fix/empty-optional-date</code> into <code>main</code> · <span class="add">+48</span> <span class="del">−6</span>, 3 files</p>
+      <div class="ready"><span class="rdot" aria-hidden="true"></span><b>Your review</b><span>· tom-acme asked you 22 h ago · 9 checks passing · no conflicts</span></div>
+
+      <div class="actions">
+        <button type="button" class="btn primary">Review</button>
+        <button type="button" class="btn">Walk through</button>
+        <sc-if value="{{queued}}" hint-placeholder-val="{{ true }}">
+          <button type="button" class="btn qon" aria-pressed="true" title="Take it out of your queue (Q)" onClick="{{toggle}}">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>In your queue <span class="n">2</span>
+          </button>
+        </sc-if>
+        <sc-if value="{{free}}" hint-placeholder-val="{{ false }}">
+          <button type="button" class="btn" aria-pressed="false" title="Add to your review queue (Q)" onClick="{{toggle}}">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>Add to queue
+          </button>
+        </sc-if>
+        <button type="button" class="btn">Checkout</button>
+        <button type="button" class="btn">Open in T3</button>
+        <button type="button" class="btn">Open in GitHub</button>
+        <button type="button" class="btn more" aria-label="More actions"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle></svg></button>
+      </div>
+
+      <nav class="dtabs" aria-label="Pull request sections">
+        <button type="button" class="dtab on">Overview</button>
+        <button type="button" class="dtab">Commits <i>2</i></button>
+        <button type="button" class="dtab">Files <i>3</i></button>
+        <button type="button" class="dtab">Checks <i>9</i></button>
+        <button type="button" class="dtab">Discussion</button>
+        <button type="button" class="dtab">Notes</button>
+      </nav>
+    </header>
+
+    <div class="body">
+      <div class="desc">
+        <h2>What changed</h2>
+        <p>The supplier import stopped on rows where an optional date column was empty. The parser now reads an empty optional date as no value instead of failing the whole file.</p>
+        <ul>
+          <li><code>DateColumn.parse</code> returns <code>null</code> for an empty cell when the column is optional.</li>
+          <li>Required date columns still fail, with the row number in the message.</li>
+          <li>Two new cases in <code>date-column.test.ts</code>.</li>
+        </ul>
+        <h2>How to check</h2>
+        <p>Import <code>fixtures/supplier-empty-dates.csv</code>. All 120 rows land; the 14 rows without a delivery date have none.</p>
+      </div>
+      <aside class="side">
+        <div class="card">
+          <span class="k">Work item</span>
+          <span class="wi"><span class="bug" aria-hidden="true"></span>AB#4231 Import fails on an empty optional date</span>
+          <span class="st">Bug · Active · assigned to tom-acme</span>
+        </div>
+      </aside>
+    </div>
+
+    <div class="foot"><span>Back returns to the Queue tab, as you left it</span><span><b>Q</b> add or remove · <b>Shift+J / Shift+K</b> next or previous in your queue</span></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const queued = !(this.state && this.state.out);
+    return {
+      queued,
+      free: !queued,
+      toggle: () => this.setState({ out: queued }),
+    };
+  }
+}
+</script>
+</body>
+</html>

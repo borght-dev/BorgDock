@@ -61,7 +61,7 @@ export function useStatusBar(section: ActiveSection): StatusBarCopy {
       const ratePart = rate ? ` · rate${loginPart} ${rate.remaining}/${rate.limit}${poolPart}` : '';
       return {
         left: `synced ${ago(lastPollTime)}${ratePart}`,
-        right: keys('Ctrl+F7 worktrees · Ctrl+F8 quick note · Ctrl+F9 ADO'),
+        right: keys('Q queue · Ctrl+F7 worktrees · Ctrl+F8 quick note · Ctrl+F9 ADO'),
       };
     }
     case 'workitems':

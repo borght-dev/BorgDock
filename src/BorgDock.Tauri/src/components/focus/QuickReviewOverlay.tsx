@@ -9,6 +9,7 @@ import {
   CircleCheck,
   GitCommitHorizontal,
   History,
+  ListOrdered,
   Maximize2,
   MessageSquare,
   Minimize2,
@@ -59,6 +60,7 @@ import { useE2eStore } from '@/services/e2e/load';
 import { isImagePath } from '@/services/github/images';
 import { postComment } from '@/services/github/mutations';
 import { getClientForRepo } from '@/services/github/singleton';
+import { showSection } from '@/services/navigation';
 import { isWalkThrough } from '@/services/pr-grouping';
 import type { ApprovalMerge } from '@/services/pr-review';
 import {
@@ -81,6 +83,7 @@ import {
 } from '@/services/review-guide';
 import { classifyNoise } from '@/services/review-noise';
 import { firstProofMedia, type ProofImage } from '@/services/review-proof';
+import { queuedOpenPrs } from '@/services/review-queue';
 import { reviewSignals } from '@/services/review-signals';
 import { reviewVerb } from '@/services/review-since';
 import {
@@ -95,8 +98,10 @@ import {
 } from '@/services/review-threads';
 import { useCiFailuresStore } from '@/stores/ci-failures-store';
 import { usePrStore } from '@/stores/pr-store';
+import { usePrViewStore } from '@/stores/pr-view-store';
 import { type ReviewDecision, useQuickReviewStore } from '@/stores/quick-review-store';
 import { ensureReviewGuide, guideKey, useReviewGuideStore } from '@/stores/review-guide-store';
+import { useReviewQueueStore } from '@/stores/review-queue-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { toastError } from '@/stores/toast-store';
 import type { DiffLine, PullRequestWithChecks, ReviewThread } from '@/types';
@@ -364,6 +369,8 @@ export function QuickReviewOverlay() {
   const decisions = useQuickReviewStore((s) => s.decisions);
   const activity = useQuickReviewStore((s) => s.activity);
   const run = useQuickReviewStore((s) => s.run);
+  const fromQueue = useQuickReviewStore((s) => s.fromQueue);
+  const reviewQueue = useReviewQueueStore((s) => s.queue);
   const needsMyReview = usePrStore((s) => s.needsMyReview());
   const prs = usePrStore((s) => s.pullRequests);
   const username = usePrStore((s) => s.username);
@@ -419,19 +426,21 @@ export function QuickReviewOverlay() {
     ...queue.map(prKey),
   ]);
   const lastAuthor = queue.length === 1 ? queue[0]?.pullRequest.authorLogin : undefined;
-  const continueAuthor = complete ? (run?.author ?? lastAuthor) : undefined;
-  const nextPr = complete
-    ? orderQuickReviewPrs(
-        [...new Map([...needsMyReview, ...prs].map((pr) => [prKey(pr), pr])).values()].filter(
-          (pr) =>
-            (!continueAuthor ||
-              pr.pullRequest.authorLogin.toLowerCase() !== continueAuthor.toLowerCase()) &&
-            authorCandidates([pr], pr.pullRequest.authorLogin, username).length > 0 &&
-            pr.pullRequest.mergeable !== false &&
-            pr.pullRequest.reviewStatus !== 'changesRequested',
-        ),
-      ).find((pr) => !reviewedKeys.has(prKey(pr)))
-    : undefined;
+  // The end of my queue offers the rest of the queue, not other PRs.
+  const continueAuthor = complete && !fromQueue ? (run?.author ?? lastAuthor) : undefined;
+  const nextPr =
+    complete && !fromQueue
+      ? orderQuickReviewPrs(
+          [...new Map([...needsMyReview, ...prs].map((pr) => [prKey(pr), pr])).values()].filter(
+            (pr) =>
+              (!continueAuthor ||
+                pr.pullRequest.authorLogin.toLowerCase() !== continueAuthor.toLowerCase()) &&
+              authorCandidates([pr], pr.pullRequest.authorLogin, username).length > 0 &&
+              pr.pullRequest.mergeable !== false &&
+              pr.pullRequest.reviewStatus !== 'changesRequested',
+          ),
+        ).find((pr) => !reviewedKeys.has(prKey(pr)))
+      : undefined;
   const authorNext = continueAuthor
     ? nextFromAuthor(
         { prs, entries: e2eEntries, groups: ciGroups },
@@ -461,9 +470,34 @@ export function QuickReviewOverlay() {
     markHandled();
     void startAuthorRun(authorNext, new Set(handledInRun.current));
   };
+  // Queued PRs still open that this session did not approve or comment on.
+  const queueLeft =
+    complete && fromQueue
+      ? queuedOpenPrs(reviewQueue, prs).filter((pr) => {
+          const decision = decisions.get(prKey(pr));
+          return decision !== 'approved' && decision !== 'commented';
+        })
+      : [];
+  const reviewQueueLeft = () => {
+    if (queueLeft.length === 0) return;
+    markHandled();
+    useQuickReviewStore.getState().startQueue(queueLeft);
+  };
+  const openQueueTab = () => {
+    requestClose();
+    usePrViewStore.getState().showQueue();
+    void showSection('prs');
+  };
   const preferAuthor =
     authorNext && (authorNext.overallStatus === 'green' || nextPr?.overallStatus !== 'green');
-  const enterNext = preferAuthor ? reviewAuthorNext : nextPr ? reviewNext : undefined;
+  const enterNext =
+    queueLeft.length > 0
+      ? reviewQueueLeft
+      : preferAuthor
+        ? reviewAuthorNext
+        : nextPr
+          ? reviewNext
+          : undefined;
   useQuickReviewKeyboard(
     complete && !closing
       ? {
@@ -513,6 +547,12 @@ export function QuickReviewOverlay() {
                 <UserRound size={13} strokeWidth={2.25} aria-hidden="true" />
                 {run.author} · oldest first
                 {run.filling && <span className="qr-muted"> · finding the rest…</span>}
+              </span>
+            )}
+            {fromQueue && (
+              <span className="qr-run" title="Your review queue, in the order you put it">
+                <ListOrdered size={13} strokeWidth={2.25} aria-hidden="true" />
+                Your queue · your order
               </span>
             )}
             {upNext && (
@@ -579,13 +619,22 @@ export function QuickReviewOverlay() {
                       <QuickReviewSummary
                         queue={queue}
                         decisions={decisions}
-                        activity={Object.values(activity)}
+                        activity={fromQueue ? undefined : Object.values(activity)}
                         nextPr={nextPr}
                         onNext={reviewNext}
                         authorNext={authorNext}
                         held={run?.held ?? []}
                         onAuthorNext={reviewAuthorNext}
                         onClose={requestClose}
+                        queueMode={
+                          fromQueue
+                            ? {
+                                left: queueLeft.length,
+                                onReviewLeft: reviewQueueLeft,
+                                onOpenQueue: openQueueTab,
+                              }
+                            : undefined
+                        }
                       />
                     </div>
                     {deck.leaving && (
@@ -601,11 +650,16 @@ export function QuickReviewOverlay() {
               <footer className="qr-footer">
                 <Shortcuts
                   keys={[
-                    ...(preferAuthor
-                      ? [['Enter', `next from ${authorNext.pullRequest.authorLogin}`] as const]
-                      : nextPr
-                        ? [['Enter', 'review next PR'] as const]
-                        : []),
+                    ...(queueLeft.length > 0
+                      ? [['Enter', `review the ${queueLeft.length} left`] as const]
+                      : []),
+                    ...(queueLeft.length > 0
+                      ? []
+                      : preferAuthor
+                        ? [['Enter', `next from ${authorNext.pullRequest.authorLogin}`] as const]
+                        : nextPr
+                          ? [['Enter', 'review next PR'] as const]
+                          : []),
                     ['Esc', 'close'],
                   ]}
                 />

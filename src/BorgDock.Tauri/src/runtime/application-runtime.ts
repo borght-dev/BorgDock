@@ -13,6 +13,7 @@ import { startNotesSync } from './notes-sync';
 import { startPhoneLinkSync } from './phone-link-sync';
 import { startPrViewsSync } from './pr-views-sync';
 import { startReviewGuideWriter } from './review-guide-writer';
+import { startReviewQueueOwner } from './review-queue-sync';
 import { followT3Sessions } from './t3-sessions';
 import { followUpdateStatus } from './update-status';
 import { startVisibilityTracking } from './visibility';
@@ -39,6 +40,7 @@ export function startApplicationRuntime(): () => void {
   const stopPhoneLink = startPhoneLinkSync();
   const stopPrViews = startPrViewsSync();
   const stopGuideWriter = startReviewGuideWriter();
+  const stopReviewQueue = startReviewQueueOwner();
   const stopAiUsage = startAiUsageSync();
   const stopUpdateStatus = followUpdateStatus({ notify: true });
   const getSettings = () => useSettingsStore.getState().settings;
@@ -141,6 +143,7 @@ export function startApplicationRuntime(): () => void {
     stopPhoneLink();
     stopPrViews();
     stopGuideWriter();
+    stopReviewQueue();
     stopAiUsage();
     stopUpdateStatus();
     document.removeEventListener('borgdock-refresh', refresh);

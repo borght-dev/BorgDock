@@ -7,6 +7,7 @@ import { isMyPr } from '@/services/pr-grouping';
 import { usePrStore } from '@/stores/pr-store';
 import type { CheckRun, PullRequestWithChecks } from '@/types';
 import { WorkbenchActionBar } from './ActionBar';
+import { QueueNavigator } from './QueueControls';
 import { ReadinessLine } from './ReadinessLine';
 import type { PrActions } from './usePrActions';
 
@@ -36,6 +37,7 @@ export function PrDetailHeader({ pr, actions, checks, onOpenInWindow }: PrDetail
         <span className="bd-detail__crumb">
           {p.repoOwner}/{p.repoName} <span className="bd-detail__num">#{p.number}</span>
         </span>
+        <QueueNavigator pr={pr} />
         <IconButton
           className="bd-detail__popout"
           icon={<AppWindow size={14} strokeWidth={2.25} aria-hidden="true" />}

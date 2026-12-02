@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BorgDock · Review queue mockups</title>
+<style>
+  body { margin: 0; padding: 24px; background: #e9eaee; font-family: Inter, system-ui, sans-serif; color: #17181c; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p { margin: 0 0 20px; color: #5d606a; font-size: 13px; max-width: 760px; line-height: 1.5; }
+  h2 { font-size: 14px; margin: 28px 0 8px; }
+  .decided { max-width: 760px; margin: 0 0 20px; padding: 12px 14px; border-left: 3px solid #4f6bed; background: #fff; border-radius: 6px; font-size: 13px; line-height: 1.5; }
+  iframe { display: block; border: 1px solid #c9cbd2; border-radius: 8px; background: #fff; max-width: 100%; }
+</style>
+</head>
+<body>
+<h1>Review queue</h1>
+<p>Pick the pull requests you want to review and the order to review them in. The artboards of the
+chosen direction (A: a Queue tab and a mark on every row). Each is a Design canvas artboard
+(<code>*.dc.html</code>); <code>support.js</code> is a small stand-in for the canvas runtime so they
+open from a local static server (<code>python3 -m http.server</code> in this folder).</p>
+<div class="decided"><b>Decided.</b> Direction A, with these calls: a PR you approve, comment on or
+request changes on moves to Reviewed until Clear; "Review later" in Quick Review keeps it in place;
+merged or closed PRs leave with one line saying so; the queue is saved in <code>ui-state.json</code>
+(no phone sync); Q toggles the selected row, Shift-click on a circle adds the rows between,
+Alt+↑/↓ reorders, Shift+J/K steps through the queue on the PR page.</div>
+<div class="decided"><b>Built differently.</b> The artboards show a queued PR's place as a filled
+number badge. That drew too much attention: a queued PR now fades in place with a grey check and
+"in your queue" on its meta line, and the Queue tab shows plain grey digits
+(<a href="queued-look.html">queued-look.html</a>, option A).</div>
+<h2>A1 · Pull requests: put PRs in your queue</h2>
+<iframe src="Main.dc.html" width="1280" height="720" title="Pull requests"></iframe>
+<h2>A2 · The Queue tab, in your order</h2>
+<iframe src="QueueTab.dc.html" width="1280" height="720" title="Queue tab"></iframe>
+<h2>A3 · PR page: in the queue, 2 of 4</h2>
+<iframe src="Detail.dc.html" width="1280" height="720" title="PR page"></iframe>
+<h2>A4 · Quick Review over the queue</h2>
+<iframe src="QuickReview.dc.html" width="1280" height="720" title="Quick Review"></iframe>
+<h2>A5 · Right-click, board, Focus, the PR page's button</h2>
+<iframe src="Elsewhere.dc.html" width="1280" height="720" title="Elsewhere"></iframe>
+<h2>A6 · End of the queue</h2>
+<iframe src="QueueDone.dc.html" width="880" height="520" title="End of the queue"></iframe>
+<h2>A7 · Empty queue</h2>
+<iframe src="QueueEmpty.dc.html" width="880" height="520" title="Empty queue"></iframe>
+</body>
+</html>

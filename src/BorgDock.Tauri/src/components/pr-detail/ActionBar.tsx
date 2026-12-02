@@ -25,6 +25,7 @@ import { isMyPr, isWaitingOnMe, isWalkThrough } from '@/services/pr-grouping';
 import { usePrStore } from '@/stores/pr-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import type { CheckRun, PullRequestWithChecks } from '@/types';
+import { QueueButton } from './QueueControls';
 import type { PrActions } from './usePrActions';
 
 interface ActionBarProps {
@@ -41,6 +42,8 @@ interface ActionBarProps {
   isDraft: boolean;
   /** PullRequest.mergeable. `false` reveals the Resolve Conflicts CTA. */
   mergeable: boolean | undefined;
+  /** The PR, for the review queue's button. */
+  pr?: PullRequestWithChecks;
 }
 
 /**
@@ -54,6 +57,7 @@ export function ActionBar({
   mergeable,
   onReview,
   own = false,
+  pr,
 }: ActionBarProps) {
   const isOpen = prState === 'open';
 
@@ -90,6 +94,7 @@ export function ActionBar({
           Walk through
         </Button>
       )}
+      {pr && <QueueButton pr={pr} size="sm" />}
       <span className="mx-1 inline-block h-[18px] w-px bg-[var(--color-subtle-border)]" />
       <Button
         variant="secondary"
@@ -378,6 +383,7 @@ export function WorkbenchActionBar({ pr, actions, checks = [] }: WorkbenchAction
           Walk through
         </Button>
       )}
+      <QueueButton pr={pr} />
       {failing && (
         <ProgressButton
           variant="secondary"

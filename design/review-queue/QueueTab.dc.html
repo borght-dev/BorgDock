@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Queue tab</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ffffff}
+sc-for,sc-if{display:contents}
+a{color:#4f46e5}a:hover{color:#3730a3}
+button{font:inherit}
+.app{font-family:Inter,system-ui,sans-serif;color:#17181c;background:#ffffff;display:flex;font-size:13px;box-sizing:border-box;overflow:hidden}
+.ic{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rail{flex:none;width:200px;box-sizing:border-box;border-right:1px solid #e5e6ea;padding:10px 8px;display:flex;flex-direction:column;gap:2px;background:#fafafb}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;padding:2px 8px 10px}
+.logo{width:18px;height:18px;border-radius:5px;background:#4f46e5;position:relative;flex:none}
+.logo::after{content:"";position:absolute;inset:5px 4px 5px 8px;background:#ffffff;border-radius:1px}
+.ri{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-radius:6px;color:#5d606a}
+.ri b{font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:400;color:#6d707a}
+.ri.on{background:rgba(79,70,229,.08);color:#4f46e5;font-weight:600}
+.ri.on b{color:#4f46e5}
+.rsp{flex:1}
+.rfoot{border-top:1px solid #e5e6ea;padding:8px 8px 0;display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:#5d606a}
+.rfoot + .rfoot{margin-top:6px}
+.rhead{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:#6d707a}
+.hl{display:flex;align-items:center;gap:6px;color:#17181c}
+.hl .free{margin-left:auto;font-family:"JetBrains Mono",monospace;font-size:11px;color:#5d606a}
+.lm{flex:1;height:5px;border-radius:3px;background:#e9eaee;position:relative;overflow:hidden}
+.lm i{position:absolute;top:0;bottom:0;left:0;background:#8f929c;border-radius:3px}
+.bdg{font-size:8.5px;font-weight:700;padding:2px 3px;border-radius:4px;color:#ffffff;flex:none;line-height:1}
+.b1{background:#6d4fe0}.b2{background:#0b7f95}
+.dot{width:7px;height:7px;border-radius:50%;background:#8f929c;flex:none}
+.rbar{flex-direction:row;align-items:center;gap:2px;padding:6px 2px 0}
+.ib{width:28px;height:28px;display:grid;place-items:center;border-radius:6px;color:#5d606a;border:0;background:transparent;padding:0}
+.ib.end{margin-left:auto}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.tb{display:flex;align-items:center;gap:2px;height:36px;flex:none;padding:0 6px 0 16px;border-bottom:1px solid #e5e6ea;background:#fbfbfc}
+.tb .t{font-size:13px;font-weight:600}
+.tb .sp{flex:1}
+.wbtn{width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:#5d606a;display:grid;place-items:center;padding:0}
+.sdot{width:8px;height:8px;border-radius:50%;background:#d64560;margin:0 8px}
+.views{display:flex;flex:none;align-items:flex-end;padding-right:12px;border-bottom:1px solid #e5e6ea}
+.tabs{display:flex;flex:1;min-width:0;align-items:flex-end;gap:2px;padding:0 12px;overflow:hidden}
+.tab{font-size:12.5px;border:0;background:transparent;color:#5d606a;padding:8px 9px 9px;border-bottom:2px solid transparent;white-space:nowrap;display:inline-flex;gap:6px;align-items:center;margin-bottom:-1px;flex:none;text-decoration:none}
+.tab i{font-style:normal;color:#6d707a;font-variant-numeric:tabular-nums;font-size:11.5px;font-weight:500}
+.tab:hover{color:#17181c}
+.tab.on{color:#17181c;border-bottom-color:#4f46e5;font-weight:600}
+.tab.q .qcount{color:#ffffff;background:#4f46e5;border-radius:999px;padding:0 6px;font-size:11px;font-weight:600;line-height:17px}
+.tab.add{color:#6d707a}
+.tdiv{width:1px;height:16px;background:#e5e6ea;align-self:center;margin:0 4px 2px;flex:none}
+.sess{display:inline-flex;flex:none;align-items:center;gap:8px;align-self:center;margin:0 10px 0 12px;font-size:12px;color:#6d707a;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sess b{color:#1a7f57;font-weight:600}
+.rq{font-size:12px;border:0;background:#4f46e5;color:#ffffff;border-radius:6px;height:26px;padding:0 10px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;font-weight:600;align-self:center;margin:0 6px 5px 0;text-decoration:none}
+.rq:hover{color:#ffffff;background:#4338ca}
+.bar{display:flex;flex:none;align-items:center;gap:12px;padding:8px 16px}
+.bl{display:flex;flex:1;min-width:0;align-items:center;gap:6px}
+.search{display:flex;align-items:center;gap:8px;height:28px;box-sizing:border-box;border:1px solid #d4d6dc;border-radius:7px;padding:0 6px 0 10px;color:#6d707a;font-size:12.5px;min-width:0;background:#ffffff;flex:1 1 240px;max-width:380px}
+.search input{border:0;outline:0;flex:1;min-width:0;font:inherit;color:#17181c;background:transparent}
+.search input::placeholder{color:#6d707a}
+.kbd{font-family:"JetBrains Mono",monospace;font-size:10.5px;border:1px solid #e5e6ea;border-radius:4px;padding:1px 5px;color:#6d707a;white-space:nowrap;background:#ffffff}
+.brt{display:flex;flex:none;align-items:center;gap:6px}
+.chipbtn{font-size:12px;height:28px;box-sizing:border-box;border:1px solid #d4d6dc;background:#ffffff;color:#17181c;border-radius:7px;padding:0 9px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:none}
+.chipbtn span{color:#6d707a}
+.chipbtn.quiet{border-color:transparent;color:#5d606a}
+.list{flex:1;min-height:0;overflow:hidden}
+.sum{display:flex;align-items:center;gap:10px;height:34px;padding:0 16px;font-size:12px;color:#5d606a}
+.sum b{color:#17181c;font-weight:600}
+.sum .size{font-family:"JetBrains Mono",monospace;font-size:11px;color:#6d707a}
+.sum .gline{flex:1;height:1px;background:#e5e6ea}
+.r{position:relative;display:grid;grid-template-columns:14px 22px 10px minmax(0,1fr) 200px 150px 24px;column-gap:10px;align-items:center;height:46px;box-sizing:border-box;border-bottom:1px solid #f1f1f4;padding:0 12px 0 8px;background:#ffffff}
+.r:hover,.r.hov{background:#f7f7f9}
+.grip{color:#a3a6b0;opacity:0;display:grid;place-items:center}
+.r:hover .grip,.r.hov .grip{opacity:1}
+.grip svg{width:14px;height:14px;fill:currentColor;stroke:none}
+.num{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;background:#4f46e5;color:#ffffff;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;justify-self:center}
+.ct{min-width:0;display:flex;flex-direction:column;gap:2px}
+.tl{display:flex;align-items:center;gap:6px;min-width:0}
+.scope{color:#6d707a;flex:none}
+.subj{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ab{flex:none;font-size:11px;color:#4f46e5;background:rgba(79,70,229,.08);border-radius:4px;padding:1px 5px;font-weight:500}
+.meta{font-size:11.5px;color:#6d707a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+.av{width:14px;height:14px;border-radius:50%;display:inline-grid;place-items:center;font-size:6.5px;font-weight:700;color:#ffffff;flex:none}
+.av1{background:#6d4fe0}.av2{background:#0b7f95}.av3{background:#b8357f}
+.moved{color:#8a5a00;background:rgba(201,138,18,.13);border-radius:4px;padding:0 5px;font-size:11px;font-weight:500}
+.glyph{width:10px;height:10px;border-radius:50%;display:block;box-sizing:border-box}
+.g-turn{background:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.18)}
+.cb{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}
+.cbar{display:flex;width:40px;height:4px;border-radius:2px;overflow:hidden;background:#ececf0;flex:none}
+.cbar span{display:block;height:100%}
+.s-ok{background:#1f9d6b}.s-fail{background:#d64560}
+.w0{width:0}.w10{width:10%}.w60{width:60%}.w62{width:62%}.w89{width:89%}.w90{width:90%}.w100{width:100%}
+.t-bad{color:#bf3552}.t-muted{color:#5d606a}
+.next{display:inline-flex;align-items:center;height:22px;font-size:11.5px;border-radius:999px;padding:0 10px;white-space:nowrap;box-sizing:border-box;border:1px solid #d4d6dc;color:#5d606a;background:#ffffff}
+.n-you{background:#4f46e5;border-color:#4f46e5;color:#ffffff;font-weight:600}
+.x{width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:#6d707a;display:grid;place-items:center;padding:0;opacity:0}
+.r:hover .x,.r.hov .x,.x:focus-visible{opacity:1}
+.x:hover{background:#ececf0;color:#17181c}
+.droptip{position:absolute;left:4px;top:-30px;z-index:2;display:inline-flex;align-items:center;gap:8px;background:#17181c;color:#ffffff;font-size:11.5px;border-radius:6px;padding:5px 6px 5px 10px;white-space:nowrap;box-shadow:0 4px 14px rgba(23,24,28,.18)}
+.droptip .kbd{background:#2a2b30;border-color:#3b3c42;color:#d8d9de}
+.left{display:flex;align-items:center;gap:8px;margin:10px 16px 0;font-size:12px;color:#5d606a}
+.left .ic{color:#6d707a}
+.left button{border:0;background:transparent;color:#4f46e5;padding:0;font-size:12px}
+.done{margin-top:10px}
+.dh{display:flex;align-items:center;gap:10px;height:34px;padding:0 16px;font-size:12px;color:#5d606a}
+.dh b{color:#17181c;font-weight:600}
+.dh .gline{flex:1;height:1px;background:#e5e6ea}
+.dh button{font-size:12px;border:1px solid #d4d6dc;background:#ffffff;color:#17181c;border-radius:6px;height:24px;padding:0 9px}
+.rd{display:grid;grid-template-columns:14px 22px minmax(0,1fr) 220px;column-gap:10px;align-items:center;height:40px;box-sizing:border-box;border-bottom:1px solid #f1f1f4;padding:0 12px 0 8px;color:#5d606a}
+.rd .subj{font-weight:400;color:#5d606a}
+.mark{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;justify-self:center}
+.mark .ic{width:12px;height:12px;stroke-width:2.5}
+.m-ok{background:rgba(31,157,107,.14);color:#1a7f57}
+.m-chg{background:rgba(214,69,96,.12);color:#bf3552}
+.verdict{justify-self:end;font-size:11.5px;white-space:nowrap}
+.v-ok{color:#1a7f57;font-weight:600}
+.v-chg{color:#bf3552;font-weight:600}
+.foot{display:flex;flex:none;justify-content:space-between;gap:16px;height:28px;align-items:center;padding:0 16px;border-top:1px solid #e5e6ea;font-size:11.5px;color:#6d707a;background:#fbfbfc;white-space:nowrap;overflow:hidden}
+.foot b{font-weight:600;color:#5d606a}
+</style>
+</helmet>
+<div class="app" style="width: 1280px; height: 720px">
+  <nav class="rail" aria-label="Sections">
+    <div class="brand"><span class="logo"></span>BorgDock</div>
+    <span class="ri">Focus <b>6</b></span>
+    <span class="ri">Dispatch <b>3</b></span>
+    <span class="ri on">Pull requests <b>31</b></span>
+    <span class="ri">Work items <b>18</b></span>
+    <span class="ri">Notes</span>
+    <span class="rsp"></span>
+    <div class="rfoot">
+      <span class="rhead">Limits left</span>
+      <span class="hl"><b class="bdg b1">AC</b><span class="lm"><i class="w62"></i></span><span class="free">62%</span></span>
+      <span class="hl"><b class="bdg b2">EX</b><span class="lm"><i class="w89"></i></span><span class="free">89%</span></span>
+    </div>
+    <div class="rfoot">
+      <span class="rhead">Machines</span>
+      <span class="hl"><span class="dot"></span>Laptop<span class="free">212 GiB</span></span>
+    </div>
+    <div class="rfoot"><span>Synced 12 s ago</span></div>
+    <div class="rfoot rbar">
+      <button type="button" class="ib" aria-label="Settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3"></path><path d="M12 19v3"></path><path d="m4.9 4.9 2.1 2.1"></path><path d="m17 17 2.1 2.1"></path><path d="M2 12h3"></path><path d="M19 12h3"></path><path d="m4.9 19.1 2.1-2.1"></path><path d="m17 7 2.1-2.1"></path></svg></button>
+      <button type="button" class="ib" aria-label="Open a window"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="3" y="14" rx="1"></rect><rect width="7" height="7" x="14" y="3" rx="1"></rect><path d="M17.5 14v7"></path><path d="M14 17.5h7"></path></svg></button>
+      <button type="button" class="ib" aria-label="Recent"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"></path><path d="M10 21h4"></path></svg></button>
+      <button type="button" class="ib end" aria-label="Fold the rail"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="16" x="3" y="4" rx="2"></rect><path d="M9 4v16"></path><path d="m16 10-2 2 2 2"></path></svg></button>
+    </div>
+  </nav>
+
+  <div class="main">
+    <div class="tb">
+      <span class="t">Pull requests</span>
+      <span class="sp"></span>
+      <span class="sdot" role="img" aria-label="Checks failing"></span>
+      <button type="button" class="wbtn" aria-label="Refresh"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg></button>
+      <button type="button" class="wbtn" aria-label="Minimize"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"></path></svg></button>
+      <button type="button" class="wbtn" aria-label="Maximize"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="12" height="12" x="6" y="6" rx="1"></rect></svg></button>
+      <button type="button" class="wbtn" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12"></path><path d="m18 6-12 12"></path></svg></button>
+    </div>
+
+    <div class="views">
+      <div class="tabs" aria-label="Pull request views">
+        <button type="button" class="tab q on" aria-pressed="true">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h11"></path><path d="M10 12h11"></path><path d="M10 18h11"></path><path d="M4 6h1v4"></path><path d="M4 10h2"></path><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path></svg>
+          Queue
+          <sc-if value="{{hasQueue}}" hint-placeholder-val="{{ true }}"><span class="qcount">{{qcount}}</span></sc-if>
+        </button>
+        <span class="tdiv" aria-hidden="true"></span>
+        <a href="Main.dc.html" class="tab">All <i>66</i></a>
+        <a href="Main.dc.html" class="tab">Your turn <i>37</i></a>
+        <a href="Main.dc.html" class="tab">Mine <i>18</i></a>
+        <a href="Main.dc.html" class="tab">Failing <i>31</i></a>
+        <a href="Main.dc.html" class="tab">Ready to merge <i>3</i></a>
+        <a href="Main.dc.html" class="tab">Stale <i>4</i></a>
+      </div>
+      <span class="sess" role="status" aria-label="Review progress this app session"><b>2 approved</b><span>4 reviewed</span></span>
+      <sc-if value="{{hasQueue}}" hint-placeholder-val="{{ true }}">
+        <a href="QuickReview.dc.html" class="rq">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
+          Review {{qcount}} in this order
+        </a>
+      </sc-if>
+      <button type="button" class="tab add"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>View</button>
+    </div>
+
+    <div class="bar" role="toolbar" aria-label="Search and order">
+      <div class="bl">
+        <label class="search">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+          <input type="text" placeholder="Search the queue" aria-label="Search the queue">
+          <span class="kbd">Ctrl+K</span>
+        </label>
+      </div>
+      <div class="brt">
+        <button type="button" class="chipbtn" title="Drag a row, or Alt+↑ and Alt+↓ on the selected row"><span>Order</span> Yours</button>
+        <button type="button" class="chipbtn">Display</button>
+        <button type="button" class="chipbtn quiet" onClick="{{clearAll}}">Clear queue</button>
+      </div>
+    </div>
+
+    <div class="list">
+      <div class="sum">
+        <b>{{qcount}} to review</b>
+        <span class="size">+686 −156</span>
+        <span>Quick Review goes top to bottom. Drag to change the order.</span>
+        <span class="gline"></span>
+      </div>
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+        <div class="r {{r.hov}}">
+          <sc-if value="{{r.hov}}" hint-placeholder-val="{{ false }}">
+            <span class="droptip" aria-hidden="true">Drag to move it <span class="kbd">Alt+↑</span><span class="kbd">Alt+↓</span></span>
+          </sc-if>
+          <span class="grip" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.6"></circle><circle cx="9" cy="12" r="1.6"></circle><circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle></svg></span>
+          <span class="num" aria-label="Number {{r.qn}}">{{r.qn}}</span>
+          <span class="glyph g-turn" aria-hidden="true"></span>
+          <div class="ct">
+            <div class="tl">
+              <span class="scope">{{r.scope}}</span><span class="subj">{{r.subj}}</span>
+              <sc-if value="{{r.ab}}" hint-placeholder-val="{{ true }}"><span class="ab">{{r.ab}}</span></sc-if>
+            </div>
+            <div class="meta">
+              <span class="av {{r.avc}}" aria-hidden="true">{{r.ini}}</span>
+              <span>{{r.meta}}</span>
+              <sc-if value="{{r.moved}}" hint-placeholder-val="{{ false }}"><span class="moved">{{r.moved}}</span></sc-if>
+            </div>
+          </div>
+          <div class="cb">
+            <span class="cbar" aria-hidden="true"><span class="s-ok {{r.okW}}"></span><span class="s-fail {{r.failW}}"></span></span>
+            <span class="{{r.ccls}}">{{r.checks}}</span>
+          </div>
+          <div><span class="next n-you">{{r.action}}</span></div>
+          <button type="button" class="x" aria-label="{{r.removeLabel}}" title="Take it out of the queue (Q)" onClick="{{r.remove}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+        </div>
+      </sc-for>
+
+      <div class="left">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg>
+        <span>storefront #799 left the queue at 11:03: tom-acme merged it.</span>
+      </div>
+
+      <sc-if value="{{showDone}}" hint-placeholder-val="{{ true }}">
+        <div class="done">
+          <div class="dh">
+            <b>Reviewed</b><span>2</span>
+            <span class="gline"></span>
+            <button type="button" onClick="{{clearDone}}">Clear</button>
+          </div>
+          <div class="rd">
+            <span></span>
+            <span class="mark m-ok" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg></span>
+            <div class="ct">
+              <div class="tl"><span class="scope">chore(catalog):</span><span class="subj">migrate to the new image pipeline</span></div>
+              <div class="meta"><span class="av av1" aria-hidden="true">LA</span><span>lena-acme · storefront #840</span></div>
+            </div>
+            <span class="verdict"><span class="v-ok">Approved</span> at 10:42</span>
+          </div>
+          <div class="rd">
+            <span></span>
+            <span class="mark m-chg" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M12 7v6"></path><path d="M12 17h.01"></path></svg></span>
+            <div class="ct">
+              <div class="tl"><span class="scope">docs(database):</span><span class="subj">date the retired order archive table</span></div>
+              <div class="meta"><span class="av av2" aria-hidden="true">TA</span><span>tom-acme · storefront #871</span></div>
+            </div>
+            <span class="verdict"><span class="v-chg">Changes requested</span> at 09:15</span>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+
+    <div class="foot"><span>Saved with your views. It is still here after a restart.</span><span><b>Alt+↑ / Alt+↓</b> move · <b>Q</b> take out · <b>Enter</b> open · <b>Shift+Enter</b> Quick Review from here</span></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const all = [
+      { id: '866', scope: 'feat(quotes):', subj: 'recover missing prices from the supplier feed', ab: 'AB#4203', ini: 'LA', avc: 'av1', meta: 'lena-acme · storefront #866 · queued yesterday', moved: '2 new commits since you queued it', okW: 'w100', failW: 'w0', checks: '38 passing', action: 'Review' },
+      { id: '131', scope: '', subj: 'Importer: read an empty optional date as no value', ab: 'AB#4231', ini: 'TA', avc: 'av2', meta: 'tom-acme · importer #131 · queued 2 h ago', moved: '', okW: 'w100', failW: 'w0', checks: '9 passing', action: 'Review', hov: true },
+      { id: '889', scope: 'fix(cart):', subj: 'keep the basket when the session renews', ab: 'AB#4244', ini: 'SA', avc: 'av3', meta: 'sam-acme · storefront #889 · queued 40 min ago', moved: '', okW: 'w60', failW: 'w0', checks: '12 passing, 3 running', action: 'Review' },
+      { id: '893', scope: 'perf(api):', subj: 'page the order history query', ab: 'AB#4251', ini: 'LA', avc: 'av1', meta: 'lena-acme · storefront #893 · queued 12 min ago', moved: '', okW: 'w90', failW: 'w10', checks: '1 failing', action: 'Review' },
+    ];
+    const ids = (this.state && this.state.ids) || all.map((p) => p.id);
+    const showDone = !(this.state && this.state.doneCleared);
+    const rows = ids.map((id, i) => {
+      const p = all.find((x) => x.id === id);
+      return {
+        ...p,
+        qn: String(i + 1),
+        hov: p.hov ? 'hov' : '',
+        ccls: p.failW === 'w0' ? 't-muted' : 't-bad',
+        removeLabel: 'Take #' + p.id + ' out of the queue',
+        remove: () => this.setState({ ids: ids.filter((x) => x !== id) }),
+      };
+    });
+    return {
+      rows,
+      qcount: String(ids.length),
+      hasQueue: ids.length > 0,
+      showDone,
+      clearDone: () => this.setState({ doneCleared: true }),
+      clearAll: () => this.setState({ ids: [] }),
+    };
+  }
+}
+</script>
+</body>
+</html>

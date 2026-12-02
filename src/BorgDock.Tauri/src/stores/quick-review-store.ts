@@ -33,6 +33,8 @@ interface QuickReviewStoreState {
   queue: PullRequestWithChecks[];
   currentIndex: number;
   run: AuthorRun | null;
+  /** The session goes through my review queue, in its order (`startQueue`). */
+  fromQueue: boolean;
   /** Decision per PR, keyed `owner/repo#number` (`prRowKey`): numbers repeat across repos. */
   decisions: Map<string, ReviewDecision>;
   activity: Record<string, ReviewActivity>;
@@ -47,6 +49,8 @@ interface QuickReviewStoreState {
 
   startSession: (prs: PullRequestWithChecks[]) => void;
   startSinglePr: (pr: PullRequestWithChecks) => void;
+  /** My review queue's open PRs, in the order I put them (no reordering). */
+  startQueue: (prs: PullRequestWithChecks[]) => void;
   /** Opens `first` at once as an author run; `fillRun` adds the rest when it is known. */
   startRun: (author: string, first: PullRequestWithChecks) => void;
   /** Appends `rest` to the run of `author`, if it is still open. */
@@ -71,6 +75,7 @@ export const useQuickReviewStore = create<QuickReviewStoreState>()(
       queue: [],
       currentIndex: 0,
       run: null,
+      fromQueue: false,
       decisions: new Map(),
       activity: {},
       forgetActivity: (pr) =>
@@ -109,6 +114,7 @@ export const useQuickReviewStore = create<QuickReviewStoreState>()(
           queue: orderQuickReviewPrs(prs),
           currentIndex: 0,
           run: null,
+          fromQueue: false,
           decisions: new Map(),
           error: null,
         });
@@ -120,6 +126,20 @@ export const useQuickReviewStore = create<QuickReviewStoreState>()(
           queue: [pr],
           currentIndex: 0,
           run: null,
+          fromQueue: false,
+          decisions: new Map(),
+          error: null,
+        });
+      },
+
+      startQueue: (prs) => {
+        if (prs.length === 0) return;
+        set({
+          state: 'reviewing',
+          queue: prs,
+          currentIndex: 0,
+          run: null,
+          fromQueue: true,
           decisions: new Map(),
           error: null,
         });
@@ -131,6 +151,7 @@ export const useQuickReviewStore = create<QuickReviewStoreState>()(
           queue: [first],
           currentIndex: 0,
           run: { author, held: [], filling: true },
+          fromQueue: false,
           decisions: new Map(),
           error: null,
         });
@@ -192,7 +213,13 @@ export const useQuickReviewStore = create<QuickReviewStoreState>()(
           error: error ?? null,
           ...(index >= 0
             ? { currentIndex: index, decisions: next }
-            : { queue: [pr], currentIndex: 0, run: null, decisions: new Map() }),
+            : {
+                queue: [pr],
+                currentIndex: 0,
+                run: null,
+                fromQueue: false,
+                decisions: new Map(),
+              }),
         });
       },
 
@@ -208,6 +235,7 @@ export const useQuickReviewStore = create<QuickReviewStoreState>()(
           queue: [],
           currentIndex: 0,
           run: null,
+          fromQueue: false,
           decisions: new Map(),
           error: null,
         }),

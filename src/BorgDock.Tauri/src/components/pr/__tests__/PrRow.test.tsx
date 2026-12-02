@@ -288,9 +288,13 @@ describe('PrRow action slot', () => {
     const wrap = button.closest('.bd-wb-rowwrap');
     expect(wrap).toHaveAttribute('data-key', 'acme/app#7');
     expect(wrap?.querySelector('.bd-wb-row')).not.toHaveAttribute('data-key');
-    // Tab order: the row, then its action.
+    // Tab order: the review queue's circle, the row, then its action.
     const tabbables = [...wrap!.querySelectorAll<HTMLElement>('[tabindex="0"], button')];
-    expect(tabbables.map((el) => el.className.split(' ')[0])).toEqual(['bd-wb-row', 'bd-btn']);
+    expect(tabbables.map((el) => el.className.split(' ')[0])).toEqual([
+      'bd-queue-toggle',
+      'bd-wb-row',
+      'bd-btn',
+    ]);
   });
 
   it('keeps the wrapper when a PR has no action, so the row does not remount', () => {

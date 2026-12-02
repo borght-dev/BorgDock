@@ -7,6 +7,7 @@ import { NextStepPill, PrTitle, StatusMark } from './PrListRow';
 import { usePrRowBehaviour } from './PrRow';
 import { PrRowOverlays } from './PrRowOverlays';
 import { avatarInitials } from './pr-card-data';
+import { QueueToggle } from './QueueToggle';
 
 /**
  * PrBoardCard — one PR on the board: title over two lines, who and where,
@@ -47,6 +48,7 @@ const PrBoardCard = memo(function PrBoardCard({ facts, now }: { facts: PrFacts; 
         <div className="bd-prl-card__title">
           <StatusMark facts={facts} />
           <PrTitle facts={facts} />
+          <QueueToggle pr={facts.pr} className="bd-queue-toggle--card" />
         </div>
         <div className="bd-prl-card__meta">
           <Avatar

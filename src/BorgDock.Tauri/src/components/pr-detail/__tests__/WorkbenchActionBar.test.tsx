@@ -148,12 +148,12 @@ describe('WorkbenchActionBar', () => {
     vi.useRealTimers();
   });
 
-  it('orders the primary action, then Checkout, Open in T3, Open in GitHub, More', () => {
+  it('orders the primary action, the queue, then Checkout, Open in T3, Open in GitHub, More', () => {
     render(<WorkbenchActionBar pr={makePr()} actions={actions()} />);
     const order = [...document.querySelectorAll('[data-action-bar-action]')].map(
       (el) => (el as HTMLElement).dataset.actionBarAction,
     );
-    expect(order).toEqual(['merge', 'review', 'checkout', 't3', 'browser', 'more']);
+    expect(order).toEqual(['merge', 'review', 'queue', 'checkout', 't3', 'browser', 'more']);
     expect(button('merge')).toHaveClass('bd-btn--primary');
   });
 

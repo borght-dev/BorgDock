@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pull requests with a review queue</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ffffff}
+sc-for,sc-if{display:contents}
+a{color:#4f46e5}a:hover{color:#3730a3}
+button{font:inherit}
+.app{font-family:Inter,system-ui,sans-serif;color:#17181c;background:#ffffff;display:flex;font-size:13px;box-sizing:border-box;overflow:hidden}
+.ic{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rail{flex:none;width:200px;box-sizing:border-box;border-right:1px solid #e5e6ea;padding:10px 8px;display:flex;flex-direction:column;gap:2px;background:#fafafb}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;padding:2px 8px 10px}
+.logo{width:18px;height:18px;border-radius:5px;background:#4f46e5;position:relative;flex:none}
+.logo::after{content:"";position:absolute;inset:5px 4px 5px 8px;background:#ffffff;border-radius:1px}
+.ri{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-radius:6px;color:#5d606a}
+.ri b{font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:400;color:#6d707a}
+.ri.on{background:rgba(79,70,229,.08);color:#4f46e5;font-weight:600}
+.ri.on b{color:#4f46e5}
+.rsp{flex:1}
+.rfoot{border-top:1px solid #e5e6ea;padding:8px 8px 0;display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:#5d606a}
+.rfoot + .rfoot{margin-top:6px}
+.rhead{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:#6d707a}
+.hl{display:flex;align-items:center;gap:6px;color:#17181c}
+.hl .free{margin-left:auto;font-family:"JetBrains Mono",monospace;font-size:11px;color:#5d606a}
+.lm{flex:1;height:5px;border-radius:3px;background:#e9eaee;position:relative;overflow:hidden}
+.lm i{position:absolute;top:0;bottom:0;left:0;background:#8f929c;border-radius:3px}
+.bdg{font-size:8.5px;font-weight:700;padding:2px 3px;border-radius:4px;color:#ffffff;flex:none;line-height:1}
+.b1{background:#6d4fe0}.b2{background:#0b7f95}
+.dot{width:7px;height:7px;border-radius:50%;background:#8f929c;flex:none}
+.rbar{flex-direction:row;align-items:center;gap:2px;padding:6px 2px 0}
+.ib{width:28px;height:28px;display:grid;place-items:center;border-radius:6px;color:#5d606a;border:0;background:transparent;padding:0}
+.ib.end{margin-left:auto}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.tb{display:flex;align-items:center;gap:2px;height:36px;flex:none;padding:0 6px 0 16px;border-bottom:1px solid #e5e6ea;background:#fbfbfc}
+.tb .t{font-size:13px;font-weight:600}
+.tb .sp{flex:1}
+.wbtn{width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:#5d606a;display:grid;place-items:center;padding:0}
+.sdot{width:8px;height:8px;border-radius:50%;background:#d64560;margin:0 8px}
+.views{display:flex;flex:none;align-items:flex-end;padding-right:12px;border-bottom:1px solid #e5e6ea}
+.tabs{display:flex;flex:1;min-width:0;align-items:flex-end;gap:2px;padding:0 12px;overflow:hidden}
+.tab{font-size:12.5px;border:0;background:transparent;color:#5d606a;padding:8px 9px 9px;border-bottom:2px solid transparent;white-space:nowrap;display:inline-flex;gap:6px;align-items:center;margin-bottom:-1px;flex:none;text-decoration:none}
+.tab i{font-style:normal;color:#6d707a;font-variant-numeric:tabular-nums;font-size:11.5px;font-weight:500}
+.tab.on{color:#17181c;border-bottom-color:#4f46e5;font-weight:600}
+.tab.on i{color:#4f46e5}
+.tab.q{color:#17181c;font-weight:500}
+.tab.q .qcount{color:#ffffff;background:#4f46e5;border-radius:999px;padding:0 6px;font-size:11px;font-weight:600;line-height:17px}
+.tab.q:hover{color:#4f46e5}
+.tab.add{color:#6d707a}
+.tdiv{width:1px;height:16px;background:#e5e6ea;align-self:center;margin:0 4px 2px;flex:none}
+.sess{display:inline-flex;flex:none;align-items:center;gap:8px;align-self:center;margin:0 10px 0 12px;font-size:12px;color:#6d707a;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sess b{color:#1a7f57;font-weight:600}
+.rq{font-size:12px;border:0;background:#4f46e5;color:#ffffff;border-radius:6px;height:26px;padding:0 6px 0 10px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;font-weight:600;align-self:center;margin:0 6px 5px 0;text-decoration:none}
+.rq:hover{color:#ffffff;background:#4338ca}
+.rq .n{background:rgba(255,255,255,.22);border-radius:4px;padding:0 5px;font-size:11px;line-height:17px;font-variant-numeric:tabular-nums}
+.bar{display:flex;flex:none;align-items:center;gap:12px;padding:8px 16px}
+.bl{display:flex;flex:1;min-width:0;align-items:center;gap:6px}
+.search{display:flex;align-items:center;gap:8px;height:28px;box-sizing:border-box;border:1px solid #d4d6dc;border-radius:7px;padding:0 6px 0 10px;color:#6d707a;font-size:12.5px;min-width:0;background:#ffffff;flex:1 1 240px;max-width:380px}
+.search input{border:0;outline:0;flex:1;min-width:0;font:inherit;color:#17181c;background:transparent}
+.search input::placeholder{color:#6d707a}
+.kbd{font-family:"JetBrains Mono",monospace;font-size:10.5px;border:1px solid #e5e6ea;border-radius:4px;padding:1px 5px;color:#6d707a;white-space:nowrap;background:#ffffff}
+.brt{display:flex;flex:none;align-items:center;gap:6px}
+.chipbtn{font-size:12px;height:28px;box-sizing:border-box;border:1px solid #d4d6dc;background:#ffffff;color:#17181c;border-radius:7px;padding:0 9px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:none}
+.chipbtn span{color:#6d707a}
+.chipbtn.ghost{border-style:dashed;color:#5d606a}
+.list{flex:1;min-height:0;overflow:hidden}
+.gh{display:flex;align-items:center;gap:10px;height:34px;padding:0 16px}
+.gh .lab{font-weight:600}
+.gh .n{color:#6d707a;font-variant-numeric:tabular-nums}
+.gh .gline{flex:1;height:1px;background:#e5e6ea}
+.gh .gq{font-size:12px;color:#4f46e5;font-weight:500}
+.gstats{font-size:12px;color:#5d606a}
+.av{width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;font-size:8px;font-weight:700;color:#ffffff;flex:none}
+.av1{background:#6d4fe0}.av2{background:#0b7f95}.av3{background:#b8357f}
+.r{position:relative;display:grid;grid-template-columns:22px 10px minmax(0,1fr) 200px 150px;column-gap:12px;align-items:center;height:42px;box-sizing:border-box;border-bottom:1px solid #f1f1f4;padding:0 16px 0 10px}
+.r:hover,.r.hov{background:#f7f7f9}
+.qcell{display:grid;place-items:center}
+.qbtn{width:20px;height:20px;border-radius:6px;padding:0;display:grid;place-items:center;box-sizing:border-box}
+.qadd{border:1.5px dashed #a3a6b0;background:#ffffff;color:#5d606a;opacity:0}
+.qadd .ic{width:12px;height:12px}
+.r:hover .qadd,.r.hov .qadd,.qadd:focus-visible{opacity:1}
+.qon{border:0;background:#4f46e5;color:#ffffff;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.qon:hover{background:#3730a3}
+.qtip{position:absolute;left:2px;top:-30px;z-index:2;display:inline-flex;align-items:center;gap:8px;background:#17181c;color:#ffffff;font-size:11.5px;border-radius:6px;padding:5px 6px 5px 10px;white-space:nowrap;box-shadow:0 4px 14px rgba(23,24,28,.18)}
+.qtip .kbd{background:#2a2b30;border-color:#3b3c42;color:#d8d9de}
+.ct{min-width:0;display:flex;flex-direction:column;gap:1px}
+.tl{display:flex;align-items:center;gap:6px;min-width:0}
+.scope{color:#6d707a;flex:none}
+.subj{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ab{flex:none;font-size:11px;color:#4f46e5;background:rgba(79,70,229,.08);border-radius:4px;padding:1px 5px;font-weight:500}
+.lbl{flex:none;font-size:10.5px;color:#5d606a;border:1px solid #e5e6ea;border-radius:999px;padding:0 6px}
+.meta{font-size:11.5px;color:#6d707a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.glyph{width:10px;height:10px;border-radius:50%;display:block;box-sizing:border-box}
+.g-turn{background:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.18)}
+.g-waiting{border:2px solid #c98a12}
+.cb{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}
+.cbar{display:flex;width:40px;height:4px;border-radius:2px;overflow:hidden;background:#ececf0;flex:none}
+.cbar span{display:block;height:100%}
+.s-ok{background:#1f9d6b}.s-fail{background:#d64560}
+.w0{width:0}.w10{width:10%}.w20{width:20%}.w30{width:30%}.w60{width:60%}.w62{width:62%}.w70{width:70%}.w80{width:80%}.w89{width:89%}.w90{width:90%}.w100{width:100%}
+.t-bad{color:#bf3552}.t-muted{color:#5d606a}
+.shared{font-size:10.5px;color:#bf3552;border:1px solid rgba(214,69,96,.5);border-radius:4px;padding:0 5px}
+.next{display:inline-flex;align-items:center;height:22px;font-size:11.5px;border-radius:999px;padding:0 10px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;border:1px solid #d4d6dc;color:#5d606a;background:#ffffff}
+.n-you{background:#4f46e5;border-color:#4f46e5;color:#ffffff;font-weight:600}
+.foot{display:flex;flex:none;justify-content:space-between;gap:16px;height:28px;align-items:center;padding:0 16px;border-top:1px solid #e5e6ea;font-size:11.5px;color:#6d707a;background:#fbfbfc;white-space:nowrap;overflow:hidden}
+.foot b{font-weight:600;color:#5d606a}
+</style>
+</helmet>
+<div class="app" style="width: 1280px; height: 720px">
+  <nav class="rail" aria-label="Sections">
+    <div class="brand"><span class="logo"></span>BorgDock</div>
+    <span class="ri">Focus <b>6</b></span>
+    <span class="ri">Dispatch <b>3</b></span>
+    <span class="ri on">Pull requests <b>31</b></span>
+    <span class="ri">Work items <b>18</b></span>
+    <span class="ri">Notes</span>
+    <span class="rsp"></span>
+    <div class="rfoot">
+      <span class="rhead">Limits left</span>
+      <span class="hl"><b class="bdg b1">AC</b><span class="lm"><i class="w62"></i></span><span class="free">62%</span></span>
+      <span class="hl"><b class="bdg b2">EX</b><span class="lm"><i class="w89"></i></span><span class="free">89%</span></span>
+    </div>
+    <div class="rfoot">
+      <span class="rhead">Machines</span>
+      <span class="hl"><span class="dot"></span>Laptop<span class="free">212 GiB</span></span>
+    </div>
+    <div class="rfoot"><span>Synced 12 s ago</span></div>
+    <div class="rfoot rbar">
+      <button type="button" class="ib" aria-label="Settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3"></path><path d="M12 19v3"></path><path d="m4.9 4.9 2.1 2.1"></path><path d="m17 17 2.1 2.1"></path><path d="M2 12h3"></path><path d="M19 12h3"></path><path d="m4.9 19.1 2.1-2.1"></path><path d="m17 7 2.1-2.1"></path></svg></button>
+      <button type="button" class="ib" aria-label="Open a window"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="3" y="14" rx="1"></rect><rect width="7" height="7" x="14" y="3" rx="1"></rect><path d="M17.5 14v7"></path><path d="M14 17.5h7"></path></svg></button>
+      <button type="button" class="ib" aria-label="Recent"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"></path><path d="M10 21h4"></path></svg></button>
+      <button type="button" class="ib end" aria-label="Fold the rail"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="16" x="3" y="4" rx="2"></rect><path d="M9 4v16"></path><path d="m16 10-2 2 2 2"></path></svg></button>
+    </div>
+  </nav>
+
+  <div class="main">
+    <div class="tb">
+      <span class="t">Pull requests</span>
+      <span class="sp"></span>
+      <span class="sdot" role="img" aria-label="Checks failing"></span>
+      <button type="button" class="wbtn" aria-label="Refresh"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg></button>
+      <button type="button" class="wbtn" aria-label="Minimize"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"></path></svg></button>
+      <button type="button" class="wbtn" aria-label="Maximize"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="12" height="12" x="6" y="6" rx="1"></rect></svg></button>
+      <button type="button" class="wbtn" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12"></path><path d="m18 6-12 12"></path></svg></button>
+    </div>
+
+    <div class="views">
+      <div class="tabs" aria-label="Pull request views">
+        <a href="QueueTab.dc.html" class="tab q" title="Your review queue">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h11"></path><path d="M10 12h11"></path><path d="M10 18h11"></path><path d="M4 6h1v4"></path><path d="M4 10h2"></path><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path></svg>
+          Queue
+          <sc-if value="{{hasQueue}}" hint-placeholder-val="{{ true }}"><span class="qcount">{{qcount}}</span></sc-if>
+        </a>
+        <span class="tdiv" aria-hidden="true"></span>
+        <button type="button" class="tab on" aria-pressed="true">All <i>66</i></button>
+        <button type="button" class="tab">Your turn <i>37</i></button>
+        <button type="button" class="tab">Mine <i>18</i></button>
+        <button type="button" class="tab">Failing <i>31</i></button>
+        <button type="button" class="tab">Ready to merge <i>3</i></button>
+        <button type="button" class="tab">Stale <i>4</i></button>
+      </div>
+      <span class="sess" role="status" aria-label="Review progress this app session"><b>2 approved</b><span>4 reviewed</span></span>
+      <sc-if value="{{hasQueue}}" hint-placeholder-val="{{ true }}">
+        <a href="QuickReview.dc.html" class="rq">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
+          Review queue <span class="n">{{qcount}}</span>
+        </a>
+      </sc-if>
+      <button type="button" class="tab add"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>View</button>
+    </div>
+
+    <div class="bar" role="toolbar" aria-label="Search, filter and display">
+      <div class="bl">
+        <label class="search">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+          <input type="text" placeholder="Search, or author:me is:failing repo:…" aria-label="Search pull requests">
+          <span class="kbd">Ctrl+K</span>
+        </label>
+        <button type="button" class="chipbtn ghost"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"></path><path d="M7 12h10"></path><path d="M10 18h4"></path></svg>Filter</button>
+      </div>
+      <div class="brt">
+        <button type="button" class="chipbtn"><span>Group</span> Author</button>
+        <button type="button" class="chipbtn"><span>Sort</span> Created</button>
+        <button type="button" class="chipbtn">Display</button>
+      </div>
+    </div>
+
+    <div class="list">
+      <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+        <div class="gh">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+          <span class="av {{g.avc}}" aria-hidden="true">{{g.ini}}</span>
+          <span class="lab">{{g.login}}</span><span class="n">{{g.count}}</span>
+          <span class="gstats">{{g.stats}}</span>
+          <sc-if value="{{g.inQueue}}" hint-placeholder-val="{{ false }}"><span class="gq">{{g.queued}}</span></sc-if>
+          <span class="gline"></span>
+        </div>
+        <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
+          <div class="r {{r.hov}}">
+            <span class="qcell">
+              <sc-if value="{{r.queued}}" hint-placeholder-val="{{ false }}">
+                <button type="button" class="qbtn qon" aria-label="{{r.removeLabel}}" title="In your queue at {{r.qn}}. Click or press Q to take it out." onClick="{{r.toggle}}">{{r.qn}}</button>
+              </sc-if>
+              <sc-if value="{{r.free}}" hint-placeholder-val="{{ true }}">
+                <button type="button" class="qbtn qadd" aria-label="{{r.addLabel}}" title="Add to review queue (Q)" onClick="{{r.toggle}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></button>
+              </sc-if>
+            </span>
+            <sc-if value="{{r.showTip}}" hint-placeholder-val="{{ false }}">
+              <span class="qtip" aria-hidden="true">Add to review queue <span class="kbd">Q</span></span>
+            </sc-if>
+            <span class="glyph {{r.mark}}" aria-hidden="true"></span>
+            <div class="ct">
+              <div class="tl">
+                <span class="scope">{{r.scope}}</span><span class="subj">{{r.subj}}</span>
+                <sc-if value="{{r.ab}}" hint-placeholder-val="{{ true }}"><span class="ab">{{r.ab}}</span></sc-if>
+                <sc-for list="{{r.labels}}" as="l" hint-placeholder-count="1"><span class="lbl">{{l.t}}</span></sc-for>
+              </div>
+              <div class="meta">{{r.meta}}</div>
+            </div>
+            <div class="cb">
+              <span class="cbar" aria-hidden="true"><span class="s-ok {{r.okW}}"></span><span class="s-fail {{r.failW}}"></span></span>
+              <span class="{{r.ccls}}">{{r.checks}}</span>
+              <sc-if value="{{r.shared}}" hint-placeholder-val="{{ false }}"><span class="shared">{{r.shared}}</span></sc-if>
+            </div>
+            <div><span class="next {{r.acls}}">{{r.action}}</span></div>
+          </div>
+        </sc-for>
+      </sc-for>
+    </div>
+
+    <div class="foot"><span>synced 12 s ago · 4,812 of 5,000 GitHub requests left</span><span><b>Q</b> add or remove · <b>Shift-click</b> a circle adds the rows between · / search · R refresh</span></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const queue = (this.state && this.state.queue) || ['866', '131', '889', '893'];
+    const toggle = (id) => () => {
+      const next = queue.slice();
+      const at = next.indexOf(id);
+      if (at >= 0) next.splice(at, 1);
+      else next.push(id);
+      this.setState({ queue: next });
+    };
+    const row = (id, mark, scope, subj, ab, labels, meta, okW, failW, checks, shared, action, acls, tip) => {
+      const pos = queue.indexOf(id);
+      const queued = pos >= 0;
+      return {
+        mark, scope, subj, ab, labels: labels.map((t) => ({ t })), meta, okW, failW, checks, shared, action, acls,
+        ccls: failW === 'w0' ? 't-muted' : 't-bad',
+        queued, free: !queued, qn: queued ? String(pos + 1) : '',
+        showTip: !!tip && !queued, hov: tip && !queued ? 'hov' : '',
+        toggle: toggle(id),
+        addLabel: 'Add #' + id + ' to the review queue',
+        removeLabel: 'Number ' + (pos + 1) + ' in the review queue. Remove #' + id,
+      };
+    };
+    const group = (login, ini, avc, stats, rows) => {
+      const n = rows.filter((r) => r.queued).length;
+      return { login, ini, avc, count: String(rows.length), stats, rows, inQueue: n > 0, queued: n + ' in your queue' };
+    };
+    return {
+      qcount: String(queue.length),
+      hasQueue: queue.length > 0,
+      groups: [
+        group('lena-acme', 'LA', 'av1', '3 your turn', [
+          row('866', 'g-turn', 'feat(quotes):', 'recover missing prices from the supplier feed', 'AB#4203', ['core-api', 'database'], 'storefront #866 · opened 2 d ago · +412 −88', 'w100', 'w0', '38 passing', '', 'Review', 'n-you', false),
+          row('893', 'g-turn', 'perf(api):', 'page the order history query', 'AB#4251', ['core-api'], 'storefront #893 · opened 3 h ago · +96 −40', 'w90', 'w10', '1 failing', '', 'Review', 'n-you', false),
+          row('840', 'g-turn', 'chore(catalog):', 'migrate to the new image pipeline', 'AB#4190', ['web'], 'storefront #840 · opened 6 d ago · changes pushed', 'w100', 'w0', '22 passing', '', 'Re-review', 'n-you', true),
+          row('812', 'g-waiting', 'feat(checkout):', 'split a payment across two cards', 'AB#4127', ['core-api'], 'storefront #812 · opened 12 d ago', 'w80', 'w20', '4 failing', 'shared ×2', 'Waiting on author', '', false),
+        ]),
+        group('tom-acme', 'TA', 'av2', '2 your turn', [
+          row('131', 'g-turn', '', 'Importer: read an empty optional date as no value', 'AB#4231', [], 'importer #131 · opened 22 h ago · +48 −6', 'w100', 'w0', '9 passing', '', 'Review', 'n-you', false),
+          row('212', 'g-turn', 'fix(admin):', 'name what a switch covers', 'AB#4209', ['admin'], 'admin-portal #212 · opened 2 d ago', 'w100', 'w0', '114 passing', '', 'Review', 'n-you', false),
+          row('880', 'g-waiting', 'ci(e2e):', 'bound retries for the bulk import test', '', ['ci'], 'storefront #880 · opened yesterday', 'w70', 'w30', '2 failing', '', 'Waiting on author', '', false),
+        ]),
+        group('sam-acme', 'SA', 'av3', '1 your turn', [
+          row('889', 'g-turn', 'fix(cart):', 'keep the basket when the session renews', 'AB#4244', ['web'], 'storefront #889 · opened 9 h ago · +130 −22', 'w60', 'w0', '12 passing, 3 running', '', 'Review', 'n-you', false),
+          row('884', 'g-waiting', 'feat(search):', 'tolerate typos in product search', 'AB#4240', ['web'], 'storefront #884 · opened 20 h ago', 'w100', 'w0', '31 passing', '', 'Review · @web-team', '', false),
+        ]),
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

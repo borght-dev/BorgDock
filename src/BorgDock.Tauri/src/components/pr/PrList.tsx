@@ -39,6 +39,7 @@ import {
 } from './PrGroups';
 import { PrSearchField } from './PrToolbar';
 import { type PrViewChoice, PrViewTabs } from './PrViewTabs';
+import { ReviewQueueView } from './ReviewQueueView';
 import { ReviewSessionProgress } from './ReviewSessionProgress';
 import { ReviewSlaIndicator } from './ReviewSlaIndicator';
 import { ReviewerRow, useTeamReviewers } from './TeamReviewLoad';
@@ -126,6 +127,7 @@ export function PrList() {
   const needsMyReview = usePrStore((s) => s.needsMyReview());
   const display = usePrViewStore((s) => s.display);
   const activeViewId = usePrViewStore((s) => s.activeViewId);
+  const queueOpen = usePrViewStore((s) => s.queueOpen);
   const density = useSettingsStore((s) => s.settings.ui.prDensity ?? 'comfortable');
   const staleSetting = useSettingsStore((s) => s.settings.ui?.staleAfterDays);
   const { edited } = useActiveSavedView();
@@ -246,6 +248,16 @@ export function PrList() {
     (choice: PrViewChoice) => {
       settleChange();
       const views = usePrViewStore.getState();
+      // The Queue tab replaces the whole list: nothing to FLIP between them.
+      if (choice.kind === 'queue') {
+        views.showQueue();
+        return;
+      }
+      if (views.queueOpen) {
+        if (choice.kind === 'saved') views.showSavedView(choice.id);
+        else views.showBuiltInView(choice.key);
+        return;
+      }
       let overrides: Parameters<typeof readPrListModel>[0];
       if (choice.kind === 'saved') {
         const view = views.savedViews.find((v) => v.id === choice.id);
@@ -343,69 +355,86 @@ export function PrList() {
         onPick={handlePick}
         aside={<ReviewSessionProgress />}
       />
-      <div className="bd-prl-bar" data-view-bar="">
-        <div className="bd-prl-bar__query">
-          <PrSearchField />
-          <FilterChips terms={terms} facts={tabFacts} ctx={ctx} />
-          <AddFilterButton facts={tabFacts} ctx={ctx} />
-          {hideFailing && filter !== 'failing' && (
-            <span className="bd-prl-fchip bd-prl-fchip--state" data-hide-failing-chip="">
-              <span className="bd-prl-fchip__body bd-prl-fchip__body--static">
-                <EyeOff size={11} strokeWidth={2.25} aria-hidden="true" />
-                {hideFailing === 'except-unrelated' ? 'PR failures hidden' : 'Failing hidden'}
+      {!queueOpen && (
+        <div className="bd-prl-bar" data-view-bar="">
+          <div className="bd-prl-bar__query">
+            <PrSearchField />
+            <FilterChips terms={terms} facts={tabFacts} ctx={ctx} />
+            <AddFilterButton facts={tabFacts} ctx={ctx} />
+            {hideFailing && filter !== 'failing' && (
+              <span className="bd-prl-fchip bd-prl-fchip--state" data-hide-failing-chip="">
+                <span className="bd-prl-fchip__body bd-prl-fchip__body--static">
+                  <EyeOff size={11} strokeWidth={2.25} aria-hidden="true" />
+                  {hideFailing === 'except-unrelated' ? 'PR failures hidden' : 'Failing hidden'}
+                </span>
+                <button
+                  type="button"
+                  className="bd-prl-fchip__x"
+                  aria-label="Show PRs with failing checks again"
+                  onClick={() => handleHideFailing(false)}
+                >
+                  <X size={11} strokeWidth={2.25} aria-hidden="true" />
+                </button>
               </span>
-              <button
-                type="button"
-                className="bd-prl-fchip__x"
-                aria-label="Show PRs with failing checks again"
-                onClick={() => handleHideFailing(false)}
-              >
-                <X size={11} strokeWidth={2.25} aria-hidden="true" />
-              </button>
-            </span>
-          )}
-          {terms.length > 0 && (
-            <button
-              type="button"
-              className="bd-prl-btn bd-prl-btn--quiet"
-              onClick={() => usePrStore.getState().setSearchQuery(clearTerms(searchQuery))}
-            >
-              Clear
-            </button>
-          )}
-        </div>
-        <div className="bd-prl-bar__view">
-          {activeViewId && edited && (
-            <>
+            )}
+            {terms.length > 0 && (
               <button
                 type="button"
                 className="bd-prl-btn bd-prl-btn--quiet"
-                onClick={() => usePrViewStore.getState().revertActiveView()}
+                onClick={() => usePrStore.getState().setSearchQuery(clearTerms(searchQuery))}
               >
-                Discard
+                Clear
               </button>
-              <button
-                type="button"
-                className="bd-prl-btn bd-prl-btn--outline"
-                onClick={() => usePrViewStore.getState().updateActiveView()}
-                data-update-view=""
-              >
-                Update view
-              </button>
-            </>
-          )}
-          {canSave && <span className="bd-prl-bar__hint">“+ View” saves these filters</span>}
-          <GroupButton display={display} onChange={handleDisplay} />
-          <SortButton display={display} onChange={handleDisplay} />
-          <DisplayButton
-            display={display}
-            onChange={handleDisplay}
-            onHideFailing={handleHideFailing}
-          />
+            )}
+          </div>
+          <div className="bd-prl-bar__view">
+            {activeViewId && edited && (
+              <>
+                <button
+                  type="button"
+                  className="bd-prl-btn bd-prl-btn--quiet"
+                  onClick={() => usePrViewStore.getState().revertActiveView()}
+                >
+                  Discard
+                </button>
+                <button
+                  type="button"
+                  className="bd-prl-btn bd-prl-btn--outline"
+                  onClick={() => usePrViewStore.getState().updateActiveView()}
+                  data-update-view=""
+                >
+                  Update view
+                </button>
+              </>
+            )}
+            {canSave && <span className="bd-prl-bar__hint">“+ View” saves these filters</span>}
+            <GroupButton display={display} onChange={handleDisplay} />
+            <SortButton display={display} onChange={handleDisplay} />
+            <DisplayButton
+              display={display}
+              onChange={handleDisplay}
+              onHideFailing={handleHideFailing}
+            />
+          </div>
         </div>
-      </div>
+      )}
     </>
   );
+
+  if (queueOpen) {
+    return (
+      <div className="bd-wb-prs">
+        {head}
+        <ReviewQueueView
+          facts={model.facts}
+          density={density}
+          now={now}
+          me={username.toLowerCase()}
+          onShowYourTurn={() => handlePick({ kind: 'builtIn', key: 'needsYou' })}
+        />
+      </div>
+    );
+  }
 
   if (!lastPollTime && isPolling && !hasData) {
     return (

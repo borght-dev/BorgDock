@@ -1,13 +1,18 @@
 import clsx from 'clsx';
-import { MoreHorizontal, Plus } from 'lucide-react';
+import { ListOrdered, MoreHorizontal, Play, Plus } from 'lucide-react';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { BUILT_IN_VIEWS, type PrViewKey } from '@/services/pr-list/model';
+import { queuedOpenPrs } from '@/services/review-queue';
 import { usePrStore } from '@/stores/pr-store';
 import { useActiveSavedView, usePrViewStore } from '@/stores/pr-view-store';
+import { startQueueReview, useReviewQueueStore } from '@/stores/review-queue-store';
 import { PrPopover, usePopover } from './PrPopover';
 
 /** A tab change, handed to the list so it can animate the rows. */
-export type PrViewChoice = { kind: 'builtIn'; key: PrViewKey } | { kind: 'saved'; id: string };
+export type PrViewChoice =
+  | { kind: 'builtIn'; key: PrViewKey }
+  | { kind: 'saved'; id: string }
+  | { kind: 'queue' };
 
 interface NameFormProps {
   initial: string;
@@ -184,6 +189,32 @@ function SavedViewMenu({ id, name, edited }: { id: string; name: string; edited:
   );
 }
 
+/** Quick Review over the queue: "Review queue 4" beside the tabs, "Review 4 in this order" on the Queue tab. */
+function ReviewQueueButton({ onQueueTab }: { onQueueTab: boolean }) {
+  const queue = useReviewQueueStore((s) => s.queue);
+  const prs = usePrStore((s) => s.pullRequests);
+  const open = queuedOpenPrs(queue, prs).length;
+  if (open === 0) return null;
+  return (
+    <button
+      type="button"
+      className="bd-rq-start"
+      data-review-queue-start=""
+      title="Quick Review goes through your queue top to bottom"
+      onClick={() => startQueueReview()}
+    >
+      <Play size={12} strokeWidth={2.25} aria-hidden="true" />
+      {onQueueTab ? (
+        `Review ${open} in this order`
+      ) : (
+        <>
+          Review queue <span className="bd-rq-start__n">{open}</span>
+        </>
+      )}
+    </button>
+  );
+}
+
 interface PrViewTabsProps {
   /** The tab to show as chosen (the list passes a just-picked one before the stores have it). */
   pending: PrViewChoice | null;
@@ -204,14 +235,38 @@ export function PrViewTabs({ pending, counts, savedCounts, onPick, aside }: PrVi
   const filter = usePrStore((s) => s.filter);
   const savedViews = usePrViewStore((s) => s.savedViews);
   const activeId = usePrViewStore((s) => s.activeViewId);
+  const queueOpen = usePrViewStore((s) => s.queueOpen);
+  const queued = useReviewQueueStore((s) => s.queue.items.length);
   const { edited } = useActiveSavedView();
 
   const chosen: PrViewChoice =
-    pending ?? (activeId ? { kind: 'saved', id: activeId } : { kind: 'builtIn', key: filter });
+    pending ??
+    (queueOpen
+      ? { kind: 'queue' }
+      : activeId
+        ? { kind: 'saved', id: activeId }
+        : { kind: 'builtIn', key: filter });
+  const onQueue = chosen.kind === 'queue';
 
   return (
     <div className="bd-prl-views">
       <div className="bd-prl-tabs" role="tablist" aria-label="Pull request views">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={onQueue}
+          className={clsx('bd-prl-tab', 'bd-prl-tab--queue', onQueue && 'bd-prl-tab--on')}
+          data-view-key="queue"
+          title="Your review queue, in your order"
+          onClick={() => {
+            if (!onQueue) onPick({ kind: 'queue' });
+          }}
+        >
+          <ListOrdered size={14} strokeWidth={2} aria-hidden="true" />
+          Queue
+          {queued > 0 && <span className="bd-prl-tab__count">{queued}</span>}
+        </button>
+        <span className="bd-prl-tabs__sep" aria-hidden="true" />
         {BUILT_IN_VIEWS.map((v) => {
           const on = chosen.kind === 'builtIn' && chosen.key === v.key;
           return (
@@ -257,7 +312,8 @@ export function PrViewTabs({ pending, counts, savedCounts, onPick, aside }: PrVi
         })}
       </div>
       {aside}
-      <SaveViewButton />
+      <ReviewQueueButton onQueueTab={onQueue} />
+      {!onQueue && <SaveViewButton />}
     </div>
   );
 }

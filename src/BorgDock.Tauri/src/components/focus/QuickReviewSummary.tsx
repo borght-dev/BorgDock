@@ -17,6 +17,13 @@ interface QuickReviewSummaryProps {
   /** The run's author's PRs it left out, and why. */
   held?: readonly HeldPr[];
   onClose: () => void;
+  /** The session went through my review queue: offer the rest of it. */
+  queueMode?: {
+    /** Queued PRs still open that this session did not approve or comment on. */
+    left: number;
+    onReviewLeft: () => void;
+    onOpenQueue: () => void;
+  };
 }
 
 const DECISION_LABELS: Record<ReviewDecision, { label: string; tone: PillTone }> = {
@@ -43,6 +50,7 @@ export function QuickReviewSummary({
   onAuthorNext,
   held = [],
   onClose,
+  queueMode,
 }: QuickReviewSummaryProps) {
   const reviewed = activity?.length
     ? activity
@@ -60,13 +68,19 @@ export function QuickReviewSummary({
     <div data-quick-review-summary="" className="space-y-4">
       <div className="text-center">
         <div className="text-lg font-semibold text-[var(--color-text-primary)]">
-          {onlyWalks ? 'Walk-through complete' : 'Review complete'}
+          {queueMode
+            ? 'You went through your queue'
+            : onlyWalks
+              ? 'Walk-through complete'
+              : 'Review complete'}
         </div>
         <div className="mt-1 text-xs text-[var(--color-text-tertiary)]">
-          {onlyWalks
-            ? `${walked} of your PR${walked !== 1 ? 's' : ''} walked through`
-            : `${reviewedCount} PR${reviewedCount !== 1 ? 's' : ''} reviewed`}
-          {activity?.length ? ' this app session' : ''}
+          {queueMode
+            ? `${reviewedCount} reviewed, ${queueMode.left} left for later. The reviewed ones wait under Reviewed on the Queue tab until you clear them.`
+            : onlyWalks
+              ? `${walked} of your PR${walked !== 1 ? 's' : ''} walked through`
+              : `${reviewedCount} PR${reviewedCount !== 1 ? 's' : ''} reviewed`}
+          {activity?.length && !queueMode ? ' this app session' : ''}
         </div>
       </div>
 
@@ -101,7 +115,12 @@ export function QuickReviewSummary({
       {/* PR list */}
       <div className="bd-pr-panel max-h-[300px] overflow-y-auto">
         {reviewed.map(({ pr, decision }) => {
-          const info = decision ? DECISION_LABELS[decision] : null;
+          const info =
+            queueMode && decision === 'skipped'
+              ? { label: 'Still in your queue', tone: 'ghost' as const }
+              : decision
+                ? DECISION_LABELS[decision]
+                : null;
           return (
             <div key={prRowKey(pr.pullRequest)} className="bd-pr-mini-row">
               <Avatar initials={avatarInitials(pr.pullRequest.authorLogin)} size="sm" />
@@ -156,6 +175,22 @@ export function QuickReviewSummary({
         </section>
       )}
       <div className="qr-summary__actions">
+        {queueMode && queueMode.left > 0 && (
+          <Button
+            variant="primary"
+            size="md"
+            aria-keyshortcuts="Enter"
+            onClick={queueMode.onReviewLeft}
+            data-review-queue-left=""
+          >
+            Review the {queueMode.left} left
+          </Button>
+        )}
+        {queueMode && (
+          <Button variant="secondary" size="md" onClick={queueMode.onOpenQueue}>
+            Open the Queue tab
+          </Button>
+        )}
         {authorNext && (
           <Button
             variant={preferAuthor ? 'primary' : 'secondary'}
@@ -177,7 +212,9 @@ export function QuickReviewSummary({
           </Button>
         )}
         <Button
-          variant={nextPr || authorNext ? 'secondary' : 'primary'}
+          variant={
+            nextPr || authorNext || (queueMode && queueMode.left > 0) ? 'secondary' : 'primary'
+          }
           size="md"
           onClick={onClose}
         >

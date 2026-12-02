@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Empty review queue</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ffffff}
+button{font:inherit}
+a{color:#4f46e5}a:hover{color:#3730a3}
+.pane{font-family:Inter,system-ui,sans-serif;color:#17181c;font-size:13px;box-sizing:border-box;background:#ffffff;display:flex;flex-direction:column;overflow:hidden;border:1px solid #e5e6ea}
+.ic{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.views{display:flex;flex:none;align-items:flex-end;border-bottom:1px solid #e5e6ea}
+.tabs{display:flex;flex:1;min-width:0;align-items:flex-end;gap:2px;padding:0 12px;overflow:hidden}
+.tab{font-size:12.5px;border:0;background:transparent;color:#5d606a;padding:8px 9px 9px;border-bottom:2px solid transparent;white-space:nowrap;display:inline-flex;gap:6px;align-items:center;margin-bottom:-1px;flex:none;text-decoration:none}
+.tab i{font-style:normal;color:#6d707a;font-variant-numeric:tabular-nums;font-size:11.5px;font-weight:500}
+.tab.on{color:#17181c;border-bottom-color:#4f46e5;font-weight:600}
+.tdiv{width:1px;height:16px;background:#e5e6ea;align-self:center;margin:0 4px 2px;flex:none}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px 48px;text-align:center}
+.badge{width:44px;height:44px;border-radius:12px;background:rgba(79,70,229,.08);color:#4f46e5;display:grid;place-items:center}
+.badge .ic{width:22px;height:22px;stroke-width:1.8}
+.empty h2{margin:0;font-size:16px;font-weight:650}
+.empty p{margin:0;max-width:470px;font-size:13px;line-height:1.55;color:#5d606a}
+.ways{display:flex;flex-direction:column;gap:8px;align-items:stretch;width:400px;margin-top:4px}
+.way{display:flex;align-items:center;gap:10px;font-size:12.5px;color:#17181c;text-align:left;border:1px solid #e5e6ea;border-radius:8px;padding:8px 10px}
+.way .sp{flex:1}
+.qadd{width:20px;height:20px;border-radius:6px;border:1.5px dashed #a3a6b0;background:#ffffff;color:#5d606a;display:grid;place-items:center;box-sizing:border-box;flex:none}
+.qadd .ic{width:12px;height:12px}
+.kbd{font-family:"JetBrains Mono",monospace;font-size:10.5px;border:1px solid #e5e6ea;border-radius:4px;padding:1px 5px;color:#6d707a;white-space:nowrap;background:#ffffff}
+.fake{display:inline-flex;align-items:center;gap:5px;height:22px;border:1px solid #d4d6dc;border-radius:6px;padding:0 7px;font-size:11.5px;flex:none}
+.link{font-size:12.5px;text-decoration:none;font-weight:500}
+</style>
+</helmet>
+<div class="pane" style="width: 880px; height: 520px">
+  <div class="views">
+    <div class="tabs" aria-label="Pull request views">
+      <button type="button" class="tab on" aria-pressed="true">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h11"></path><path d="M10 12h11"></path><path d="M10 18h11"></path><path d="M4 6h1v4"></path><path d="M4 10h2"></path><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path></svg>
+        Queue
+      </button>
+      <span class="tdiv" aria-hidden="true"></span>
+      <a href="Main.dc.html" class="tab">All <i>66</i></a>
+      <a href="Main.dc.html" class="tab">Your turn <i>37</i></a>
+      <a href="Main.dc.html" class="tab">Mine <i>18</i></a>
+      <a href="Main.dc.html" class="tab">Failing <i>31</i></a>
+    </div>
+  </div>
+  <div class="empty">
+    <span class="badge" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M10 6h11"></path><path d="M10 12h11"></path><path d="M10 18h11"></path><path d="M4 6h1v4"></path><path d="M4 10h2"></path><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path></svg></span>
+    <h2>Nothing in your queue</h2>
+    <p>Pick the pull requests you want to review, in the order you want them. They stay here when you open one to read it, and after a restart.</p>
+    <div class="ways">
+      <div class="way"><span class="qadd" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></span><span>The circle at the start of any row</span><span class="sp"></span><span class="kbd">Q</span></div>
+      <div class="way"><span class="fake"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>Add to queue</span><span>On a pull request's page</span></div>
+      <div class="way"><span class="fake">Right-click</span><span>Add to review queue, on any PR</span></div>
+    </div>
+    <a href="Main.dc.html" class="link">Go to Your turn</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":880,"height":520}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
