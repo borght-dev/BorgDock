@@ -177,6 +177,8 @@ test('the row Review action opens Quick Review; Approve waits for the files', as
   // The row's action opened Quick Review, not the detail view.
   await expect(page.locator('.bd-viewstack')).toHaveAttribute('data-depth', '1');
   await expect(dialog.getByRole('article', { name: 'Pull request #3' })).toBeVisible();
+  // 5 is the card panel's Files tab; a click would leave focus on the tab for the Enter below.
+  await page.keyboard.press('5');
   await expect(dialog.getByText('3 of 3 to review, 2 generated')).toBeVisible();
   const approve = dialog.getByRole('button', { name: 'Approve', exact: true });
   await expect(approve).toBeDisabled();
