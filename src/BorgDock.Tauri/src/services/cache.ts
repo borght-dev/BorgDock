@@ -12,8 +12,7 @@ export type TabDataType =
   | 'comments'
   | 'reviewThreads'
   | 'summary'
-  | 'reviewGuide'
-  | 'riskAssessment';
+  | 'reviewGuide';
 
 export interface CachedTabData<T> {
   data: T;

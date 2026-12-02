@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { commands } from '@/generated/commands';
 import { loadTabData } from '@/services/cache';
@@ -10,7 +10,6 @@ import {
 } from '@/services/github/pulls';
 import { useQuickReviewStore } from '@/stores/quick-review-store';
 import { guideKey, useReviewGuideStore } from '@/stores/review-guide-store';
-import { resetRiskAssessments } from '@/stores/risk-assessment-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { QuickReviewOverlay } from '../QuickReviewOverlay';
 import { makePr, resetSeq } from './helpers';
@@ -93,7 +92,6 @@ const files = [
 
 const GUIDE = {
   summary: 'Shows which saved filters the layout hides.',
-  focus: ['The hook memoises on the layout object.'],
   chapters: [
     {
       title: 'Hook exposes hidden fields',
@@ -117,20 +115,28 @@ const ANSWER = {
     { ...GUIDE.chapters[0]!, files: [[1, 'returns hiddenFields']] },
     { ...GUIDE.chapters[1]!, files: [[4, 'new section']] },
   ],
+  breaks: [
+    {
+      title: 'The hook memoises on the layout object.',
+      because: 'A new array on every render re-renders the workspace.',
+      file: 1,
+      quote: 'export const hiddenFields = [];',
+    },
+  ],
 };
 
 function guideAnswer(text = JSON.stringify(ANSWER)) {
   return {
     status: 'ok' as const,
-    data: { text, provider: 'claude', model: 'sonnet', durationMs: 900, reads: null },
+    data: { text, provider: 'claude', model: 'sonnet', durationMs: 900 },
   };
 }
 
 const DEFAULTS = useSettingsStore.getState().settings;
-/** These tests count the guide's agent runs; the risk assessment has its own suite. */
+/** These tests count the guide's agent runs. */
 const SETTINGS = {
   ...DEFAULTS,
-  summaries: { ...DEFAULTS.summaries!, autoRiskAssessment: false },
+  summaries: { ...DEFAULTS.summaries! },
 };
 function writeGuidesAutomatically(on: boolean) {
   useSettingsStore.setState({
@@ -147,7 +153,6 @@ beforeEach(() => {
   useQuickReviewStore.getState().endSession();
   useQuickReviewStore.setState({ documents: {} });
   useReviewGuideStore.setState({ entries: {} });
-  resetRiskAssessments();
   useSettingsStore.setState({ settings: SETTINGS });
   pr = makePr({ changedFiles: files.length, body: 'Body' });
   vi.mocked(getPRReviewDetails).mockResolvedValue({ pr: pr.pullRequest, baseSha: 'base' });
@@ -187,6 +192,7 @@ describe('Review guide', () => {
     const button = await start();
     await screen.findByText('Shows which saved filters the layout hides.');
     expect(screen.getByText('The hook memoises on the layout object.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'useLayout.ts:6' })).toBeInTheDocument();
     expect(screen.getByText('Written by Claude · sonnet')).toBeInTheDocument();
 
     fireEvent.click(button);
@@ -236,18 +242,12 @@ describe('Review guide', () => {
       expect(prompts[1]).toContain(`# Round per shift (#${next.pullRequest.number})`);
     });
 
-    it('leaves the next guide alone in Folders order', async () => {
+    it('writes the next guide in Folders order too: the card shows what could break', async () => {
       localStorage.setItem('borgdock-quick-review-order', 'folders');
       startQueue('folders');
-      // Its files are loaded ahead (two reads of the PR around them), its guide is not.
-      await waitFor(() =>
-        expect(
-          vi.mocked(getPRReviewDetails).mock.calls.filter((c) => c[3] === next.pullRequest.number),
-        ).toHaveLength(2),
-      );
-      await act(async () => {});
-      expect(nextGuide()).toBeUndefined();
-      expect(commands.runHeadlessPrompt).not.toHaveBeenCalled();
+      await screen.findByText('Shows which saved filters the layout hides.');
+      await waitFor(() => expect(nextGuide()?.status).toBe('ready'));
+      expect(commands.runHeadlessPrompt).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -333,6 +333,8 @@ describe('Review guide', () => {
     vi.mocked(loadTabData).mockResolvedValueOnce({
       data: {
         ...GUIDE,
+        // Written before breaks: its focus lines show as breaks without a line.
+        focus: ['The hook memoises on the layout object.'],
         headSha: pr.pullRequest.headSha,
         provider: 'claude',
         model: 'sonnet',
@@ -343,14 +345,18 @@ describe('Review guide', () => {
     } as never);
     await start();
     await screen.findByText('Shows which saved filters the layout hides.');
+    expect(screen.getByText('The hook memoises on the layout object.')).toBeInTheDocument();
     expect(commands.runHeadlessPrompt).not.toHaveBeenCalled();
   });
 
-  it('does not ask the agent in Folders order', async () => {
+  it('writes the guide in Folders order, and the tree keeps its folders', async () => {
     localStorage.setItem('borgdock-quick-review-order', 'folders');
-    await start();
-    expect(commands.runHeadlessPrompt).not.toHaveBeenCalled();
-    expect(screen.queryByRole('region', { name: 'Review guide' })).toBeNull();
+    const button = await start();
+    await screen.findByText('The hook memoises on the layout object.');
+    expect(commands.runHeadlessPrompt).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(button);
+    expect(groupNames()).not.toContain('1. Hook exposes hidden fields');
   });
 });
 

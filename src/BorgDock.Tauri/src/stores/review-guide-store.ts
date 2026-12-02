@@ -5,6 +5,8 @@ import { getClientForRepo } from '@/services/github/singleton';
 import type { ReviewSnapshot } from '@/services/quick-review';
 import {
   buildGuidePrompt,
+  cachedGuide,
+  guidePatches,
   guideSkipReason,
   parseGuide,
   type ReviewGuide,
@@ -78,7 +80,7 @@ export async function recallReviewGuide(pr: PullRequest): Promise<boolean> {
   ).catch(() => null);
   checking.delete(key);
   if (cached?.prUpdatedAt !== headSha || !isGuide(cached.data, headSha)) return false;
-  setEntry(key, { status: 'ready', guide: cached.data });
+  setEntry(key, { status: 'ready', guide: cachedGuide(cached.data) });
   return true;
 }
 
@@ -147,7 +149,9 @@ export async function ensureReviewGuide(
         model: result.model,
         durationMs: result.durationMs,
         createdAt: new Date().toISOString(),
+        patches: guidePatches(snapshot.files, settings.summaries?.guideSkip),
       },
+      snapshot.files,
     );
     setEntry(key, { status: 'ready', guide });
     void saveTabData(pr.repoOwner, pr.repoName, pr.number, 'reviewGuide', guide, headSha);

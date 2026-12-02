@@ -3,13 +3,11 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { ToastViewport } from '@/components/shared/Toast';
 import type { HeldPr } from '@/services/author-run';
 import { useE2eStore } from '@/services/e2e/load';
-import { RISK_PROMPT_TITLE } from '@/services/risk-assessment';
 import { useCiFailuresStore } from '@/stores/ci-failures-store';
 import { useLinkStore } from '@/stores/link-store';
 import { usePrStore } from '@/stores/pr-store';
 import { useQuickReviewStore } from '@/stores/quick-review-store';
 import { useReviewGuideStore } from '@/stores/review-guide-store';
-import { resetRiskAssessments } from '@/stores/risk-assessment-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import type { CheckRun, PullRequestFileChange, RepoSettings, ReviewThread } from '@/types';
 import type { ClaudeReviewComment } from '@/types/claude-review';
@@ -25,20 +23,7 @@ import {
   PLANBOARD_GUIDE,
   planboardCommitFiles,
 } from './__fixtures__/quick-review-reading';
-import {
-  BUMP_ANSWER,
-  BUMP_BODY,
-  BUMP_FILES,
-  BUMP_HEAD,
-  BUMP_SOURCES,
-  REFUND_ANSWER,
-  REFUND_FILES,
-  REFUND_GUIDE,
-  REFUND_NEXT_HEAD,
-  REFUND_SOURCES,
-  refundAssessment,
-  refundPr,
-} from './__fixtures__/quick-review-risk';
+import { REFUND_FILES, REFUND_GUIDE, refundPr } from './__fixtures__/quick-review-refunds';
 import {
   PLANBOARD_BODY,
   PLANBOARD_FILES,
@@ -182,12 +167,11 @@ const meta: Meta<typeof QuickReviewOverlay> = {
     },
   ],
   beforeEach: () => {
-    // The design frames show no agent at work: risk waits for a click here.
-    // The Risk… stories turn it on themselves.
+    // The design frames show no agent at work: the guide waits for a click
+    // here. The guide stories turn it on themselves.
     const settings = useSettingsStore.getState().settings;
-    resetRiskAssessments();
     useSettingsStore.setState({
-      settings: { ...settings, summaries: { ...settings.summaries!, autoRiskAssessment: false } },
+      settings: { ...settings, summaries: { ...settings.summaries!, autoReviewGuide: false } },
     });
     useQuickReviewStore.setState({ activity: {} });
     resetReviewDisplayPreferences();
@@ -1417,7 +1401,7 @@ export const SeparateReviewsComplete: Story = {
   },
 };
 
-// ── Regression risk (design/risk-assessment/opus-mockup.html) ─────────────
+// ── What could break (design/risk-in-guide/mockups.html) ─────────────────
 
 const refunds = {
   ...makePr(refundPr({ updatedAt: ago(2 * HOUR) })),
@@ -1425,86 +1409,29 @@ const refunds = {
   totalCheckCount: 14,
 };
 
-const bump = {
-  ...makePr(
-    refundPr({
-      number: 4830,
-      title: 'Bump money-fmt from 2.4.1 to 3.0.0',
-      headSha: BUMP_HEAD,
-      headRef: 'dependabot/npm_and_yarn/money-fmt-3.0.0',
-      authorLogin: 'dependabot[bot]',
-      body: BUMP_BODY,
-      changedFiles: BUMP_FILES.length,
-      additions: 4,
-      deletions: 3,
-      commitCount: 1,
-      updatedAt: ago(5 * HOUR),
-      htmlUrl: 'https://github.com/acme/shop/pull/4830',
-    }),
-  ),
-  passedCount: 14,
-  totalCheckCount: 14,
+/** The refunds PR, with the summary agent answering REFUND_GUIDE. */
+const refundsDecorator: Decorator = (Story) => {
+  const control = getControl();
+  control.githubResponses.getPRReviewDetails = { pr: refunds.pullRequest, baseSha: 'main' };
+  control.githubResponses.getPRFiles = REFUND_FILES as PullRequestFileChange[];
+  control.githubResponses.getReviews = [];
+  control.githubResponses.getAllComments = [];
+  control.invokeResponses.run_headless_prompt = {
+    text: JSON.stringify(REFUND_GUIDE),
+    provider: 'claude',
+    model: 'sonnet',
+    durationMs: 31_000,
+  };
+  return (
+    <>
+      <Story />
+      <ToastViewport />
+    </>
+  );
 };
 
-function headlessResult(answer: unknown, durationMs = 48_000) {
-  return { text: JSON.stringify(answer), provider: 'claude', model: 'sonnet', durationMs };
-}
-
-/** GitHub's contents API for the files the answer cites outside the diff. */
-function contentsOf(sources: Record<string, string>) {
-  return (path: string) => {
-    const match = /\/contents\/(.+)\?ref=/.exec(path);
-    const file = match ? decodeURIComponent(match[1]!) : '';
-    const text = sources[file];
-    if (text === undefined) return Promise.reject(new Error(`No ${file} in this story`));
-    return { type: 'file', size: text.length, encoding: 'base64', content: btoa(text) };
-  };
-}
-
-/** The refunds PR: the agent answers a risk prompt with the assessment, any other with the guide. */
-function riskDecorator(
-  target: typeof refunds,
-  files: PullRequestFileChange[],
-  answers: { risk: unknown; guide?: unknown; sources: Record<string, string> },
-): Decorator {
-  return (Story) => {
-    const control = getControl();
-    control.githubResponses.getPRReviewDetails = { pr: target.pullRequest, baseSha: 'main' };
-    control.githubResponses.getPRFiles = files;
-    control.githubResponses.getReviews = [];
-    control.githubResponses.getAllComments = [];
-    control.githubResponses.getRepositoryObject = contentsOf(answers.sources);
-    control.invokeResponses.run_headless_prompt = (args: unknown) => {
-      const { prompt, sources } = (
-        args as {
-          request: {
-            prompt: string;
-            sources?: Array<{ id: string; text: string }>;
-          };
-        }
-      ).request;
-      return prompt.startsWith(RISK_PROMPT_TITLE)
-        ? {
-            ...headlessResult(answers.risk),
-            reads:
-              sources?.map((source) => ({
-                id: source.id,
-                lines: source.text.split('\n').map((_, index) => index + 1),
-              })) ?? [],
-          }
-        : headlessResult(answers.guide ?? {}, 31_000);
-    };
-    return (
-      <>
-        <Story />
-        <ToastViewport />
-      </>
-    );
-  };
-}
-
-/** Risk assessed automatically, with the repository checked out so it can cite outside the diff. */
-function startRisk(target: typeof refunds, { auto = true } = {}) {
+/** Guides written automatically, in Guide order, with the shop's repository configured. */
+function startRefunds() {
   resetReviewDisplayPreferences();
   localStorage.setItem('borgdock-quick-review-order', 'guide');
   localStorage.setItem('borgdock-quick-review-context-open', 'false');
@@ -1521,36 +1448,32 @@ function startRisk(target: typeof refunds, { auto = true } = {}) {
           worktreeSubfolder: '',
         } as RepoSettings,
       ],
-      summaries: { ...settings.summaries!, autoRiskAssessment: auto },
+      summaries: { ...settings.summaries!, autoReviewGuide: true },
     },
   });
   useQuickReviewStore.setState({ documents: {} });
   useReviewGuideStore.setState({ entries: {} });
-  resetRiskAssessments();
-  useQuickReviewStore.getState().startSinglePr(target);
+  useQuickReviewStore.getState().startSinglePr(refunds);
   return () => useSettingsStore.setState({ settings });
 }
 
-/** The card: regression risk first, the guide under it. High, set by R1, its evidence open. */
-export const RiskOnCard: Story = {
-  decorators: [
-    riskDecorator(refunds, REFUND_FILES, {
-      risk: REFUND_ANSWER,
-      guide: REFUND_GUIDE,
-      sources: REFUND_SOURCES,
-    }),
-  ],
-  beforeEach: () => startRisk(refunds),
+/** The card: chips from the paths, then the guide with what could break and the line each quotes. */
+export const BreaksOnCard: Story = {
+  decorators: [refundsDecorator],
+  beforeEach: startRefunds,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByText(/A refund that names a cancelled line pays it out in full/);
-    await canvas.findByText('High risk');
-    await canvas.findByText(/Refunds can now return part of the shipping/);
+    await canvas.findByText('Refunds that name a cancelled line');
+    await canvas.findByRole('button', { name: 'calculate.ts:141' });
+    await canvas.findByText('No matching line');
+    await canvas.findByText('Database change');
   },
 };
 
+export const BreaksOnCardLight: Story = { ...BreaksOnCard, globals: { theme: 'light' } };
+
 export const ReviewGuideTour: Story = {
-  ...RiskOnCard,
+  ...BreaksOnCard,
   play: async ({ canvasElement }) => {
     const guide = await within(canvasElement).findByRole('region', { name: 'Review guide' });
     await within(guide).findByRole('button', { name: /Refund total/ });
@@ -1558,82 +1481,20 @@ export const ReviewGuideTour: Story = {
   },
 };
 
-export const RiskOnCardLight: Story = { ...RiskOnCard, globals: { theme: 'light' } };
-
-/** "Open in walk": the cited file, R1 tagged in the tree, the reason above the diff and under its lines. */
-export const RiskWalk: Story = {
-  ...RiskOnCard,
+/** A break's cite opens the walk at the quoted line: marked in the tree, above the diff and under the line. */
+export const BreaksWalk: Story = {
+  ...BreaksOnCard,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const chip = await canvas.findByRole('button', { name: 'calculate.ts:139–141' });
-    await waitFor(() => expect(chip.closest('fieldset')).toBeEnabled());
-    await userEvent.click(chip);
+    const cite = await canvas.findByRole('button', { name: 'calculate.ts:141' });
+    await waitFor(() => expect(cite).toBeEnabled());
+    await userEvent.click(cite);
     await canvas.findByText('Chapter 2 of 4');
-    await waitFor(() => expect(canvasElement.querySelector('.qr-risk-linemark')).not.toBeNull());
+    await waitFor(() => expect(canvasElement.querySelector('.qr-break-mark')).not.toBeNull());
   },
 };
 
-export const RiskWalkLight: Story = { ...RiskWalk, globals: { theme: 'light' } };
-
-/** A dependency update gets no guide; its risk comes from the release notes and the code that uses it. */
-export const RiskDependencyUpdate: Story = {
-  decorators: [riskDecorator(bump, BUMP_FILES, { risk: BUMP_ANSWER, sources: BUMP_SOURCES })],
-  beforeEach: () => startRisk(bump),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByText(/No guide \(a dependency update\)\. Risk is assessed anyway\./);
-    await canvas.findByText('High risk');
-  },
-};
-
-/** The head moved since the cached assessment: shown, marked older, with Assess head. */
-export const RiskStale: Story = {
-  decorators: [
-    riskDecorator(
-      { ...refunds, pullRequest: { ...refunds.pullRequest, headSha: REFUND_NEXT_HEAD } },
-      REFUND_FILES,
-      {
-        risk: REFUND_ANSWER,
-        guide: REFUND_GUIDE,
-        sources: REFUND_SOURCES,
-      },
-    ),
-    (Story) => {
-      getControl().invokeResponses.cache_load_tab_data = (args: unknown) =>
-        (args as { dataType: string }).dataType === 'riskAssessment'
-          ? {
-              data: refundAssessment({ minutesAgo: 95 }),
-              prUpdatedAt: refundAssessment().headSha,
-              cachedAt: ago(HOUR),
-            }
-          : null;
-      return <Story />;
-    },
-  ],
-  beforeEach: () =>
-    startRisk(
-      { ...refunds, pullRequest: { ...refunds.pullRequest, headSha: REFUND_NEXT_HEAD } },
-      { auto: false },
-    ),
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByText('High risk · older commit');
-  },
-};
-
-/** The assessment is still being written. */
-export const RiskAssessing: Story = {
-  decorators: [
-    riskDecorator(refunds, REFUND_FILES, { risk: REFUND_ANSWER, sources: REFUND_SOURCES }),
-    (Story) => {
-      getControl().invokeResponses.run_headless_prompt = () => new Promise(() => {});
-      return <Story />;
-    },
-  ],
-  beforeEach: () => startRisk(refunds),
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByText('Assessing risk');
-  },
-};
+export const BreaksWalkLight: Story = { ...BreaksWalk, globals: { theme: 'light' } };
 
 /** The PR of the meta, in a made-up repository, red from two checks: a release hero. */
 const redChecks = (() => {

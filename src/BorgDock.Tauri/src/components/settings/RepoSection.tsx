@@ -15,6 +15,7 @@ import {
 import type { RemoteWorktreeRepoSettings, RepoSettings } from '@/types/settings';
 import { RemoteWorktreeReposCard } from './RemoteWorktreeReposCard';
 import { RepoDeploymentsCard } from './RepoDeploymentsCard';
+import { RepoReviewSignalsCard } from './RepoReviewSignalsCard';
 import { RepoScanDialog } from './RepoScanDialog';
 
 interface Props {
@@ -177,6 +178,8 @@ export function RepoSection({
       </Card>
 
       <RepoDeploymentsCard repos={repos} onChange={updateRepo} />
+
+      <RepoReviewSignalsCard repos={repos} onChange={updateRepo} />
 
       <RemoteWorktreeReposCard repos={remoteWorktreeRepos} onChange={onRemoteWorktreeReposChange} />
 

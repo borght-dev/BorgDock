@@ -1,4 +1,5 @@
 import { dependencyBotOf } from '@/services/dependency-updates';
+import { parsePatch } from '@/services/diff-parser';
 import { isGeneratedPath, type ReviewFileGroup, reviewFileCategory } from '@/services/quick-review';
 import { classifyNoise } from '@/services/review-noise';
 import type { DiffFile, PullRequest } from '@/types';
@@ -16,8 +17,10 @@ export interface ReviewGuide {
   /** What the PR does and why, in two or three sentences. */
   summary: string;
   chapters: ReviewChapter[];
-  /** At most three things worth checking hardest. */
-  focus: string[];
+  /** At most three ways something that works today could break, most serious first. */
+  breaks: GuideBreak[];
+  /** How many readable patches the prompt held in full; absent on guides written before 4.21. */
+  patches?: GuidePatches;
   provider: string;
   model: string;
   durationMs: number;
@@ -31,6 +34,34 @@ export interface ReviewChapter {
   /** What to verify while reading it; empty when there is nothing special. */
   check: string;
   files: Array<{ path: string; why: string }>;
+}
+
+/**
+ * Something in the existing product that could break if the PR merges. The
+ * agent names a file and quotes one of its diff lines; BorgDock finds that
+ * line, so the cite is checked, not trusted.
+ */
+export interface GuideBreak {
+  /** A few words naming what breaks. */
+  title: string;
+  /** What changed and how it breaks; empty on guides written before 4.21. */
+  because: string;
+  /** The quoted line in the PR's diff, or null when nothing was pinned. */
+  at: GuideBreakLine | null;
+  /** The agent cited a line that is not in the diff. */
+  unmatched: boolean;
+}
+
+export interface GuideBreakLine {
+  path: string;
+  side: 'new' | 'old';
+  line: number;
+}
+
+/** Of the files with a patch to read (not generated, not skipped), how many the prompt held whole. */
+export interface GuidePatches {
+  full: number;
+  readable: number;
 }
 
 /** Chapter of the files the agent left out. */
@@ -103,6 +134,23 @@ function patchShares(
   return shares;
 }
 
+/** How many readable patches a guide's prompt holds whole: the card says so beside its breaks. */
+export function guidePatches(
+  files: readonly DiffFile[],
+  skip: readonly string[] = [],
+): GuidePatches {
+  const skipped = new Set(
+    files.filter((file) => matchesAnyGlob(file.filename, skip)).map((f) => f.filename),
+  );
+  const shares = patchShares(files, skipped);
+  let full = 0;
+  for (const file of files) {
+    const share = shares.get(file.filename);
+    if (share !== undefined && share >= (file.patch?.length ?? 0)) full++;
+  }
+  return { full, readable: shares.size };
+}
+
 export interface GuideInput {
   pr: PullRequest;
   files: readonly DiffFile[];
@@ -159,7 +207,7 @@ export function buildGuidePrompt({
       : 'Do not modify any files. There is no checkout to read: the diff below is all there is.',
     '',
     'Answer with JSON only, no prose and no code fence, in exactly this shape:',
-    '{"summary": string, "chapters": [{"title": string, "intent": string, "check": string, "files": [[number, string]]}], "focus": [string]}',
+    '{"summary": string, "chapters": [{"title": string, "intent": string, "check": string, "files": [[number, string]]}], "breaks": [{"title": string, "because": string, "file": number, "quote": string}]}',
     '',
     'Rules:',
     '- summary: two or three plain sentences: what the PR changes for its users and why.',
@@ -169,7 +217,9 @@ export function buildGuidePrompt({
     '- check: one sentence on what a reviewer should verify in this chapter, or "" when nothing stands out.',
     '- files: every changed file below appears in exactly one chapter, as [number, why]. The number is the one in square brackets before its path; never write the path. Put tests in the chapter of the code they test, after that code. Generated files and lockfiles go in the chapter they belong to, last.',
     '- why: a short phrase, what changed in that file and why.',
-    '- focus: up to three risks a reviewer must not miss, most important first; [] when the PR is routine.',
+    '- breaks: up to three ways something that works today could break if this merges, most serious first; [] when nothing stands out. Name who or what it hits.',
+    '- A break\'s title: a few words naming what breaks ("Refunds on orders with a cancelled line"). because: one or two plain sentences, what changed and how it breaks. file: the number of the changed file that shows it. quote: one line of that file\'s patch above, copied exactly, without its leading +, - or space.',
+    '- No probabilities, likelihoods or confidence scores. You saw no test results or builds: never say that tests or a build pass or fail.',
     '- Write plainly, no marketing words, no emoji.',
     ...(skipped.size
       ? [
@@ -256,12 +306,14 @@ function fileEntry(item: unknown): { named: unknown; why: string } {
 export function parseGuide(
   answer: string,
   paths: readonly string[],
-  meta: Pick<ReviewGuide, 'headSha' | 'provider' | 'model' | 'durationMs' | 'createdAt'>,
+  meta: Pick<ReviewGuide, 'headSha' | 'provider' | 'model' | 'durationMs' | 'createdAt'> &
+    Pick<ReviewGuide, 'patches'>,
+  files: readonly DiffFile[] = [],
 ): ReviewGuide {
   const raw = jsonOf(answer) as {
     summary?: unknown;
     chapters?: unknown;
-    focus?: unknown;
+    breaks?: unknown;
   };
   const resolve = resolver(paths);
   const placed = new Set<string>();
@@ -289,8 +341,71 @@ export function parseGuide(
       check: '',
       files: left.map((path) => ({ path, why: '' })),
     });
-  const focus = (Array.isArray(raw.focus) ? raw.focus : []).map(text).filter(Boolean).slice(0, 3);
-  return { ...meta, summary: text(raw.summary), chapters, focus };
+  const byPath = new Map(files.map((file) => [file.filename, file]));
+  const breaks: GuideBreak[] = [];
+  for (const entry of Array.isArray(raw.breaks) ? raw.breaks : []) {
+    const item = (entry ?? {}) as Record<string, unknown>;
+    const title = text(item.title);
+    if (!title) continue;
+    const path = resolve(item.file);
+    const quote = text(item.quote);
+    const at = path && quote ? pinQuote(byPath.get(path), quote) : null;
+    breaks.push({ title, because: text(item.because), at, unmatched: !at });
+    if (breaks.length === MAX_BREAKS) break;
+  }
+  return { ...meta, summary: text(raw.summary), chapters, breaks };
+}
+
+const MAX_BREAKS = 3;
+/** A shorter quote matches too many lines to pin anything. */
+const MIN_QUOTE = 6;
+
+const squash = (value: string) => value.replace(/\s+/g, ' ').trim();
+
+/**
+ * The diff line of `file` that `quote` copies: an exact line first, then one
+ * that contains the quote; added lines before unchanged ones before removed
+ * ones. Agents sometimes keep the diff's `+`/`-` marker, so a quote is tried
+ * without it as well. Null when no line matches.
+ */
+export function pinQuote(file: DiffFile | undefined, quote: string): GuideBreakLine | null {
+  if (!file) return null;
+  const wanted = [...new Set([squash(quote), squash(quote.replace(/^[+-]/, ''))])].filter(
+    (q) => q.length >= MIN_QUOTE,
+  );
+  if (!wanted.length) return null;
+  const lines = (file.hunks?.length ? file.hunks : parsePatch(file.patch ?? '')).flatMap(
+    (hunk) => hunk.lines,
+  );
+  const rank = { add: 0, context: 1, delete: 2, 'hunk-header': 3 } as const;
+  const candidates = lines
+    .filter((line) => line.type !== 'hunk-header')
+    .map((line) => ({ line, text: squash(line.content) }));
+  for (const exact of [true, false]) {
+    const found = candidates
+      .filter(({ text }) => wanted.some((q) => (exact ? text === q : text.includes(q))))
+      .sort((a, b) => rank[a.line.type] - rank[b.line.type])[0];
+    if (!found) continue;
+    const { line } = found;
+    return line.type === 'delete'
+      ? { path: file.filename, side: 'old', line: line.oldLineNumber ?? 0 }
+      : { path: file.filename, side: 'new', line: line.newLineNumber ?? 0 };
+  }
+  return null;
+}
+
+/**
+ * A guide read from the PR cache. Guides written before 4.21 carry `focus`
+ * (uncited lines) instead of `breaks`: they show as breaks without a line.
+ */
+export function cachedGuide(guide: ReviewGuide & { focus?: unknown }): ReviewGuide {
+  if (Array.isArray(guide.breaks)) return guide;
+  const { focus, ...rest } = guide;
+  const titles = (Array.isArray(focus) ? focus : []).map(text).filter(Boolean);
+  return {
+    ...rest,
+    breaks: titles.map((title) => ({ title, because: '', at: null, unmatched: false })),
+  };
 }
 
 /** The guide as the walk's tree: one group per chapter, files in the guide's order. */

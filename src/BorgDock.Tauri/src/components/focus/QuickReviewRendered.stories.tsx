@@ -3,7 +3,6 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { ToastViewport } from '@/components/shared/Toast';
 import { utf8ToBase64 } from '@/services/file-preview';
 import { useQuickReviewStore } from '@/stores/quick-review-store';
-import { resetRiskAssessments } from '@/stores/risk-assessment-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { getControl } from '../../../.storybook/mocks/control';
 import {
@@ -81,9 +80,8 @@ const meta: Meta<typeof QuickReviewOverlay> = {
   ],
   beforeEach: () => {
     const settings = useSettingsStore.getState().settings;
-    resetRiskAssessments();
     useSettingsStore.setState({
-      settings: { ...settings, summaries: { ...settings.summaries!, autoRiskAssessment: false } },
+      settings: { ...settings, summaries: { ...settings.summaries! } },
     });
     for (const preference of ['fullscreen', 'wrap-lines', 'split-diff', 'rendered', 'html-fit']) {
       localStorage.removeItem(`borgdock-quick-review-${preference}`);

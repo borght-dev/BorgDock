@@ -72,9 +72,15 @@ import {
   unreviewedLabel,
 } from '@/services/quick-review';
 import { canRender } from '@/services/rendered-file';
-import { guideEntryFor, guideGroups } from '@/services/review-guide';
+import {
+  type GuideBreak,
+  type GuideBreakLine,
+  guideEntryFor,
+  guideGroups,
+} from '@/services/review-guide';
 import { classifyNoise } from '@/services/review-noise';
 import { firstProofMedia, type ProofImage } from '@/services/review-proof';
+import { reviewSignals } from '@/services/review-signals';
 import { reviewVerb } from '@/services/review-since';
 import {
   countsByFile,
@@ -85,12 +91,10 @@ import {
   shownAnchors,
   stepThread,
 } from '@/services/review-threads';
-import type { RiskCitation, RiskReason } from '@/services/risk-assessment';
 import { useCiFailuresStore } from '@/stores/ci-failures-store';
 import { usePrStore } from '@/stores/pr-store';
 import { type ReviewDecision, useQuickReviewStore } from '@/stores/quick-review-store';
 import { ensureReviewGuide, guideKey, useReviewGuideStore } from '@/stores/review-guide-store';
-import { ensureRiskAssessment, useRiskView } from '@/stores/risk-assessment-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { toastError } from '@/stores/toast-store';
 import type { DiffLine, PullRequest, PullRequestWithChecks, ReviewThread } from '@/types';
@@ -110,6 +114,8 @@ import { QuickReviewDiscussion } from './QuickReviewDiscussion';
 import { QuickReviewFinish } from './QuickReviewFinish';
 import {
   ChapterStrip,
+  GuideBreakMark,
+  GuideBreakStrip,
   QuickReviewGuideSection,
   type ReadingOrder,
   ReadingOrderSwitch,
@@ -119,13 +125,7 @@ import { noiseFolds } from './QuickReviewNoise';
 import { QuickReviewPrHeader } from './QuickReviewPrHeader';
 import { proofCount, proofsFor, QuickReviewProof } from './QuickReviewProof';
 import { RenderedHtmlStrip, RenderedMarkdownStrip } from './QuickReviewRendered';
-import {
-  QuickReviewRiskSection,
-  RiskFileStrip,
-  RiskLineMark,
-  RiskPill,
-  riskTagsByPath,
-} from './QuickReviewRisk';
+import { ReviewSignalChips } from './QuickReviewSignals';
 import { QuickReviewSummary } from './QuickReviewSummary';
 import {
   QuickReviewThread,
@@ -743,8 +743,7 @@ function QuickReviewWorkspace({
   const [scope, setScope] = useState<Scope>('since');
   const [order, setOrder] = useState<ReadingOrder>(readOrder);
   usePrefetchReviewSnapshot(snapshot && !loading ? peeks[0]?.pullRequest : undefined, {
-    guide: order === 'guide',
-    risk: true,
+    guide: true,
   });
   const [commitSha, setCommitSha] = useState<string | null>(null);
   const [openedFolds, setOpenedFolds] = useState<ReadonlySet<string>>(() => new Set());
@@ -819,26 +818,21 @@ function QuickReviewWorkspace({
   );
   const guide = guideEntry?.status === 'ready' ? guideEntry.guide : null;
   const guided = order === 'guide' && !!guide;
-  const riskHead = snapshot?.pr.headSha ?? null;
-  const riskView = useRiskView(detail, riskHead);
-  /** The assessment on screen: this head's, or an older head's shown stale. */
-  const riskShown =
-    riskView.kind === 'ready'
-      ? riskView.assessment
-      : riskView.kind === 'waiting'
-        ? null
-        : riskView.previous;
-  const riskStale = riskView.kind !== 'ready' && !!riskShown;
-  const riskTags = riskTagsByPath(riskShown);
-  /** The cited line "Open in walk" went to: highlighted and scrolled into view. `at` counts the opens. */
-  const [riskTarget, setRiskTarget] = useState<{
-    path: string;
-    side: 'new' | 'old';
-    from: number;
-    at: number;
-  } | null>(null);
-  /** A reason the walk's strip asked the card to show. */
-  const [riskFocus, setRiskFocus] = useState<{ id: string; at: number } | null>(null);
+  const breaks = guide?.breaks ?? [];
+  /** How many breaks quote a line of each file: the tree marks them. */
+  const breakCounts = new Map<string, number>();
+  for (const item of breaks)
+    if (item.at) breakCounts.set(item.at.path, (breakCounts.get(item.at.path) ?? 0) + 1);
+  const repo = useSettingsStore((s) =>
+    s.settings.repos.find(
+      (r) =>
+        r.owner.toLowerCase() === detail.repoOwner.toLowerCase() &&
+        r.name.toLowerCase() === detail.repoName.toLowerCase(),
+    ),
+  );
+  const signals = snapshot ? reviewSignals(paths, repo?.reviewSignals) : [];
+  /** The quoted line a break's cite went to: highlighted and scrolled into view. `at` counts the opens. */
+  const [breakTarget, setBreakTarget] = useState<(GuideBreakLine & { at: number }) | null>(null);
   const walkGroups = (guided ? guideGroups(guide, files) : (snapshot?.groups ?? []))
     .map((group) =>
       sinceScoped ? { ...group, files: group.files.filter((f) => changed.has(f.filename)) } : group,
@@ -880,37 +874,25 @@ function QuickReviewWorkspace({
   const richDiffVisible = rasterImage || renderedVisible;
   const htmlVisible = renderedVisible && renderKind === 'html';
   const proofMedia = firstProofMedia(proofs);
-  // Reasons whose cited lines end on a line of the shown diff; not on an
-  // interdiff or an older head's assessment, whose line numbers differ.
-  const riskMarks = new Map<string, RiskReason[]>();
-  if (riskShown && !riskStale && file && !sinceFile) {
-    for (const reason of riskShown.reasons) {
-      const cited = [...reason.citations, reason.test?.citation];
-      // Its removed lines sit beside the new ones: one mark under the new is enough.
-      const citesNew = cited.some(
-        (c) => c?.where === 'diff' && c.path === file.filename && c.side === 'new',
-      );
-      for (const citation of cited) {
-        if (citation?.where !== 'diff' || citation.path !== file.filename) continue;
-        if (citation.side === 'old' && citesNew) continue;
-        const key = `${citation.side}:${citation.to}`;
-        const list = riskMarks.get(key) ?? [];
-        if (!list.includes(reason)) list.push(reason);
-        riskMarks.set(key, list);
-      }
+  /** The breaks that cite the shown file. */
+  const fileBreaks = prFile ? breaks.filter((item) => item.at?.path === prFile.filename) : [];
+  // Breaks under the line they quote; not on an interdiff, whose line numbers differ.
+  const breakMarks = new Map<string, GuideBreak[]>();
+  if (!sinceFile)
+    for (const item of fileBreaks) {
+      if (!item.at) continue;
+      const key = `${item.at.side}:${item.at.line}`;
+      breakMarks.set(key, [...(breakMarks.get(key) ?? []), item]);
     }
-  }
-  function riskMarksFor(line: DiffLine): RiskReason[] | null {
-    if (!riskMarks.size) return null;
-    const found = new Set([
-      ...(line.type !== 'delete' && line.newLineNumber !== undefined
-        ? (riskMarks.get(`new:${line.newLineNumber}`) ?? [])
-        : []),
-      ...(line.type !== 'add' && line.oldLineNumber !== undefined
-        ? (riskMarks.get(`old:${line.oldLineNumber}`) ?? [])
-        : []),
-    ]);
-    return found.size ? [...found] : null;
+  function breakMarksFor(line: DiffLine): GuideBreak[] | null {
+    if (!breakMarks.size) return null;
+    const key =
+      line.type === 'delete'
+        ? `old:${line.oldLineNumber}`
+        : line.newLineNumber !== undefined
+          ? `new:${line.newLineNumber}`
+          : null;
+    return (key && breakMarks.get(key)) || null;
   }
   const commentsByLine = new Map<string, ReviewCommentDraft[]>();
   for (const comment of doc.comments) {
@@ -990,30 +972,25 @@ function QuickReviewWorkspace({
 
   useEffect(() => onWalkingChange(mode === 'walk'), [mode, onWalkingChange]);
 
-  // Guide order asks the summary agent for this head's guide; the card
-  // shows it as soon as it is written.
+  // Every order asks the summary agent for this head's guide: the card's
+  // "What could break" comes from it. Only Guide order reads files in its chapters.
   useEffect(() => {
-    if (snapshot && order === 'guide') void ensureReviewGuide(snapshot);
-  }, [snapshot, order]);
-
-  // Every order gets this head's regression risk, simple PRs included.
-  useEffect(() => {
-    if (snapshot) void ensureRiskAssessment(snapshot);
+    if (snapshot) void ensureReviewGuide(snapshot);
   }, [snapshot]);
 
-  // "Open in walk" puts the cited line in the middle of the diff.
-  const riskTargetFile = file?.filename;
+  // A break's cite puts the quoted line in the middle of the diff.
+  const breakTargetFile = file?.filename;
   useEffect(() => {
-    if (!riskTarget || mode !== 'walk' || riskTargetFile !== riskTarget.path) return;
+    if (!breakTarget || mode !== 'walk' || breakTargetFile !== breakTarget.path) return;
     const kind =
-      riskTarget.side === 'old' ? '[data-line-kind="del"]' : ':not([data-line-kind="del"])';
+      breakTarget.side === 'old' ? '[data-line-kind="del"]' : ':not([data-line-kind="del"])';
     const frame = requestAnimationFrame(() => {
       mainRef.current
-        ?.querySelector<HTMLElement>(`tr${kind}[data-line-no="${riskTarget.from}"]`)
+        ?.querySelector<HTMLElement>(`tr${kind}[data-line-no="${breakTarget.line}"]`)
         ?.scrollIntoView?.({ block: 'center' });
     });
     return () => cancelAnimationFrame(frame);
-  }, [riskTarget, mode, riskTargetFile]);
+  }, [breakTarget, mode, breakTargetFile]);
 
   // A thread jumped to (T, or its place on the Comments tab) comes into view:
   // under its line in the diff, or in the strip of threads above it.
@@ -1247,39 +1224,17 @@ function QuickReviewWorkspace({
   function writeGuide() {
     if (snapshot) void ensureReviewGuide(snapshot, { force: true });
   }
-  function assessRisk() {
-    if (snapshot) void ensureRiskAssessment(snapshot, { force: true });
-  }
-  /** Opens the walk at a changed file the risk cites, at the cited line when there is one. */
-  function openRisk(path: string, target: { side: 'new' | 'old'; from: number } | null) {
-    if (!ready || !paths.includes(path)) return;
-    // Cited lines are the whole PR's: an interdiff numbers them differently.
-    if (sinceScoped && (target || !changed?.has(path))) setScope('all');
+  /** Opens the walk at the line a break quotes. */
+  function openBreak(at: GuideBreakLine) {
+    if (!ready || !paths.includes(at.path)) return;
+    // The quoted line is the whole PR's: an interdiff numbers it differently.
+    if (sinceScoped) setScope('all');
     // Commits order shows commits, not the file.
     if (order === 'commits') setOrder('folders');
-    go(path);
+    go(at.path);
     setMode('walk');
     update((d) => ({ ...d, walked: true }));
-    setRiskTarget((before) => (target ? { path, ...target, at: (before?.at ?? 0) + 1 } : null));
-  }
-  function openRiskCitation(citation: RiskCitation) {
-    if (citation.where === 'description') return;
-    openRisk(
-      citation.path,
-      citation.where === 'diff' ? { side: citation.side, from: citation.from } : null,
-    );
-  }
-  function openRiskOnGitHub(citation: RiskCitation) {
-    if (citation.where !== 'file' || !riskShown) return;
-    const repository = detail.htmlUrl.replace(/\/pull\/\d+.*$/, '');
-    const path = citation.path.split('/').map(encodeURIComponent).join('/');
-    void openUrl(
-      `${repository}/blob/${riskShown.headSha}/${path}#L${citation.from}-L${citation.to}`,
-    ).catch(() => setNotice('Could not open GitHub.'));
-  }
-  function showRiskReason(id: string) {
-    setRiskFocus((before) => ({ id, at: (before?.at ?? 0) + 1 }));
-    toCard();
+    setBreakTarget((before) => ({ ...at, at: (before?.at ?? 0) + 1 }));
   }
   function toggleFold(key: string) {
     setOpenedFolds((before) => {
@@ -1771,16 +1726,7 @@ function QuickReviewWorkspace({
       />
     ),
   };
-  const guideReason =
-    guideEntry?.status === 'skipped'
-      ? `${guideEntry.reason.charAt(0).toLowerCase()}${guideEntry.reason.slice(1)}`
-      : null;
-  const guideNote = guideReason
-    ? `No guide (${guideReason}). ${riskView.kind === 'ready' ? 'Risk is assessed anyway.' : "Risk doesn't wait for one."}`
-    : guideEntry?.status === 'ready'
-      ? `Guide: ${guideEntry.guide.chapters.length} chapters`
-      : null;
-  const riskPill = <RiskPill view={riskView} />;
+  const signalChips = <ReviewSignalChips signals={signals} />;
   const orderSwitch = (
     <ReadingOrderSwitch
       order={order}
@@ -1829,40 +1775,23 @@ function QuickReviewWorkspace({
               onReloadFiles={reload}
               reviewed={doc.reviewed}
               alert={alert}
-              risk={{
-                pill: riskPill,
-                section: (
-                  <QuickReviewRiskSection
-                    key={riskShown ? `${riskShown.headSha}:${riskShown.createdAt}` : 'none'}
-                    view={riskView}
-                    head={riskHead}
-                    files={ready ? paths : null}
-                    guideNote={guideNote}
-                    onAssess={assessRisk}
-                    onOpenCitation={ready ? openRiskCitation : undefined}
-                    onOpenFile={ready ? (path) => openRisk(path, null) : undefined}
-                    onOpenOnGitHub={openRiskOnGitHub}
-                    focus={riskFocus}
-                  />
-                ),
-              }}
+              signals={signalChips}
               guide={
-                order === 'guide' ? (
-                  <QuickReviewGuideSection
-                    entry={guideEntry}
-                    onOpenFile={
-                      ready
-                        ? (path) => {
-                            if (sinceScoped && !changed?.has(path)) setScope('all');
-                            go(path);
-                            setMode('walk');
-                            update((d) => ({ ...d, walked: true }));
-                          }
-                        : undefined
-                    }
-                    onWrite={writeGuide}
-                  />
-                ) : undefined
+                <QuickReviewGuideSection
+                  entry={guideEntry}
+                  onOpenBreak={ready ? openBreak : undefined}
+                  onOpenFile={
+                    ready
+                      ? (path) => {
+                          if (sinceScoped && !changed?.has(path)) setScope('all');
+                          go(path);
+                          setMode('walk');
+                          update((d) => ({ ...d, walked: true }));
+                        }
+                      : undefined
+                  }
+                  onWrite={writeGuide}
+                />
               }
               body={
                 mode === 'compose' ? (
@@ -1917,7 +1846,7 @@ function QuickReviewWorkspace({
               workItems={workItems}
               commentCount={conversation.items.length}
               reReview={!!since}
-              risk={riskPill}
+              signals={signalChips}
               expanded={describing}
               onToggleDescription={() => setDescribing((v) => !v)}
               onOpenComments={() => openContext('comments')}
@@ -1984,7 +1913,7 @@ function QuickReviewWorkspace({
                 onToggleReviewed={toggleReviewed}
                 doneWord={own ? 'read' : 'reviewed'}
                 progress={walkProgress}
-                riskTags={riskTags}
+                breakCounts={breakCounts}
                 threads={countsByFile(reviewThreads.threads)}
                 changed={changed ?? undefined}
                 unchanged={
@@ -2145,14 +2074,7 @@ function QuickReviewWorkspace({
                   why={chapter.why}
                 />
               )}
-              {!commitsView && prFile && riskShown && (
-                <RiskFileStrip
-                  assessment={riskShown}
-                  path={prFile.filename}
-                  stale={riskStale}
-                  onShowReason={showRiskReason}
-                />
-              )}
+              {!commitsView && <GuideBreakStrip breaks={fileBreaks} />}
               {!commitsView && sinceFile && since && (
                 <div className="qr-interdiff">
                   <GitCommitHorizontal size={14} strokeWidth={2.25} aria-hidden="true" />
@@ -2299,11 +2221,11 @@ function QuickReviewWorkspace({
                             }),
                         )}
                         highlightLine={
-                          riskTarget &&
+                          breakTarget &&
                           !sinceFile &&
-                          riskTarget.side === 'new' &&
-                          riskTarget.path === file.filename
-                            ? riskTarget.from
+                          breakTarget.side === 'new' &&
+                          breakTarget.path === file.filename
+                            ? breakTarget.line
                             : null
                         }
                         renderLineAttachment={(line) => {
@@ -2311,13 +2233,13 @@ function QuickReviewWorkspace({
                           const drafts = anchor
                             ? commentsByLine.get(`${anchor.side}:${anchor.line}`)
                             : undefined;
-                          const marks = riskMarksFor(line);
+                          const marks = breakMarksFor(line);
                           const key = lineAnchor(line);
                           const threads = key ? fileThreads.byLine.get(key) : undefined;
                           if (!marks && !drafts?.length && !threads?.length) return null;
                           return (
                             <>
-                              {marks && <RiskLineMark reasons={marks} />}
+                              {marks && <GuideBreakMark breaks={marks} />}
                               {threads?.map((thread) => (
                                 <QuickReviewThread
                                   key={thread.id}

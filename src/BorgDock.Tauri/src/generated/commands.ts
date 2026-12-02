@@ -245,7 +245,7 @@ export const commands = {
 	 *  Run a short, non-interactive agent task. Prompts are sent over stdin so
 	 *  secrets and large PR bodies do not appear in the process list.
 	 */
-	runHeadlessPrompt: (request: HeadlessPromptRequest_Deserialize) => typedError<HeadlessPromptResult_Serialize, string>(__TAURI_INVOKE("run_headless_prompt", { request })),
+	runHeadlessPrompt: (request: HeadlessPromptRequest_Deserialize) => typedError<HeadlessPromptResult, string>(__TAURI_INVOKE("run_headless_prompt", { request })),
 	agentProviderAvailability: (claudePath: string | null, codexPath: string | null) => __TAURI_INVOKE<AgentAvailability>("agent_provider_availability", { claudePath, codexPath }),
 	/**  Whether T3 answers, and whether it still accepts BorgDock's token. */
 	t3Probe: (host: HostRef_Deserialize | null) => __TAURI_INVOKE<T3Probe_Serialize>("t3_probe", { host }),
@@ -2208,7 +2208,6 @@ export type HeadlessPromptRequest_Deserialize = {
 	effort?: string | null,
 	/**  Codex's fast service tier. Claude has none and ignores it. */
 	fast?: boolean | null,
-	sources?: PromptSource[] | null,
 };
 
 export type HeadlessPromptRequest_Serialize = {
@@ -2222,25 +2221,13 @@ export type HeadlessPromptRequest_Serialize = {
 	effort: string | null,
 	/**  Codex's fast service tier. Claude has none and ignores it. */
 	fast: boolean | null,
-	sources: PromptSource[] | null,
 };
 
-export type HeadlessPromptResult = HeadlessPromptResult_Serialize | HeadlessPromptResult_Deserialize;
-
-export type HeadlessPromptResult_Deserialize = {
+export type HeadlessPromptResult = {
 	text: string,
 	provider: string,
 	model: string,
 	durationMs: number,
-	reads?: SourceRead[] | null,
-};
-
-export type HeadlessPromptResult_Serialize = {
-	text: string,
-	provider: string,
-	model: string,
-	durationMs: number,
-	reads: SourceRead[] | null,
 };
 
 export type HostDisks = HostDisks_Serialize | HostDisks_Deserialize;
@@ -2740,11 +2727,6 @@ export type ProjectDto_Serialize = {
 	repository: RepositoryDto_Serialize | null,
 };
 
-export type PromptSource = {
-	id: string,
-	text: string,
-};
-
 export type ProviderDto = {
 	instanceId: string,
 	driver: string,
@@ -2937,6 +2919,30 @@ export type RepoDeployments_Serialize = {
 	environments: string[],
 };
 
+/**
+ *  `.gitignore`-style patterns per chip kind. `None` keeps the app's defaults,
+ *  an empty list turns the kind off.
+ */
+export type RepoReviewSignals = RepoReviewSignals_Serialize | RepoReviewSignals_Deserialize;
+
+/**
+ *  `.gitignore`-style patterns per chip kind. `None` keeps the app's defaults,
+ *  an empty list turns the kind off.
+ */
+export type RepoReviewSignals_Deserialize = {
+	database?: string[] | null,
+	contracts?: string[] | null,
+};
+
+/**
+ *  `.gitignore`-style patterns per chip kind. `None` keeps the app's defaults,
+ *  an empty list turns the kind off.
+ */
+export type RepoReviewSignals_Serialize = {
+	database?: string[],
+	contracts?: string[],
+};
+
 export type RepoSettings = RepoSettings_Serialize | RepoSettings_Deserialize;
 
 export type RepoSettings_Deserialize = {
@@ -2954,6 +2960,8 @@ export type RepoSettings_Deserialize = {
 	githubAccount?: string | null,
 	/**  Deployments the activity journal follows for this repository. */
 	deployments?: RepoDeployments_Deserialize | null,
+	/**  Path patterns for Quick Review's header chips; a missing kind uses the defaults. */
+	reviewSignals?: RepoReviewSignals_Deserialize | null,
 };
 
 export type RepoSettings_Serialize = {
@@ -2971,6 +2979,8 @@ export type RepoSettings_Serialize = {
 	githubAccount?: string,
 	/**  Deployments the activity journal follows for this repository. */
 	deployments?: RepoDeployments_Serialize,
+	/**  Path patterns for Quick Review's header chips; a missing kind uses the defaults. */
+	reviewSignals?: RepoReviewSignals_Serialize,
 };
 
 export type RepositoryDto = RepositoryDto_Serialize | RepositoryDto_Deserialize;
@@ -3191,12 +3201,6 @@ export type Snapshot_Serialize = {
 	threads: ThreadDto_Serialize[],
 };
 
-export type SourceRead = {
-	id: string,
-	/**  One-based snapshot line numbers returned by successful read tools. */
-	lines: number[],
-};
-
 export type SqlColumn = {
 	name: string,
 	dataType: string,
@@ -3276,8 +3280,6 @@ export type SummarySettings_Deserialize = {
 	autoReviewGuide?: boolean,
 	/**  Guides are written ahead, in the background, for every open pull request I can review. */
 	backgroundReviewGuides?: boolean,
-	/**  Quick Review assesses a PR's regression risk as soon as it opens; off, only on a click. */
-	autoRiskAssessment?: boolean,
 	/**  Reasoning effort the summary agent runs with. Absent: the CLI's default. */
 	effort?: string | null,
 	/**  Codex's fast service tier. */
@@ -3296,8 +3298,6 @@ export type SummarySettings_Serialize = {
 	autoReviewGuide: boolean,
 	/**  Guides are written ahead, in the background, for every open pull request I can review. */
 	backgroundReviewGuides: boolean,
-	/**  Quick Review assesses a PR's regression risk as soon as it opens; off, only on a click. */
-	autoRiskAssessment: boolean,
 	/**  Reasoning effort the summary agent runs with. Absent: the CLI's default. */
 	effort?: string,
 	/**  Codex's fast service tier. */
