@@ -21,7 +21,7 @@ import { useProgressAction } from '@/hooks/useProgressAction';
 import { agentName, fixLabel } from '@/services/agent-labels';
 import { type PrActionId, primaryFor, shapeFromPrWithChecks } from '@/services/pr-action-resolver';
 import { mergePrWithToast, rerunChecks, reviewPr } from '@/services/pr-actions';
-import { isMyPr, isWaitingOnMe } from '@/services/pr-grouping';
+import { isMyPr, isWaitingOnMe, isWalkThrough } from '@/services/pr-grouping';
 import { usePrStore } from '@/stores/pr-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import type { CheckRun, PullRequestWithChecks } from '@/types';
@@ -32,7 +32,10 @@ interface ActionBarProps {
   onReview: () => void;
   /** My own PR: Review becomes a walk-through. */
   own?: boolean;
-  /** PullRequest.state — 'open' | 'closed'. Closed PRs hide destructive + draft actions. */
+  /**
+   * PullRequest.state — 'open' | 'closed'. Closed PRs hide destructive + draft
+   * actions and offer Walk through instead of Review.
+   */
   prState: string;
   /** PullRequest.isDraft. */
   isDraft: boolean;
@@ -76,9 +79,18 @@ export function ActionBar({
           {actions.isReady ? 'Merge' : own ? 'Walk through' : 'Review'}
         </Button>
       )}
-      {isOpen && (
-        <span className="mx-1 inline-block h-[18px] w-px bg-[var(--color-subtle-border)]" />
+      {!isOpen && (
+        <Button
+          variant="primary"
+          size="sm"
+          leading={<Footprints size={13} strokeWidth={2.25} aria-hidden="true" />}
+          onClick={onReview}
+          data-action-bar-action="walk"
+        >
+          Walk through
+        </Button>
       )}
+      <span className="mx-1 inline-block h-[18px] w-px bg-[var(--color-subtle-border)]" />
       <Button
         variant="secondary"
         size="sm"
@@ -203,8 +215,8 @@ export function WorkbenchActionBar({ pr, actions, checks = [] }: WorkbenchAction
   const teams = usePrStore((s) => s.teams);
   const mine = isMyPr(pr, username);
   const canReview = isOpen && !mine;
-  /** My own open PR: Quick Review walks it through without a verdict. */
-  const canWalk = isOpen && mine;
+  /** My own PR, or a merged or closed one: Quick Review walks it through without a verdict. */
+  const canWalk = isWalkThrough(pr, username);
   const suggested: PrActionId | null = isOpen
     ? primaryFor(shapeFromPrWithChecks(pr, mine, isWaitingOnMe(pr, username, teams)))
     : null;

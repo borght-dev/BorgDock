@@ -18,7 +18,7 @@ import {
   rerunChecks,
   reviewPr,
 } from '@/services/pr-actions';
-import { isNeedsYou } from '@/services/pr-grouping';
+import { isClosedPr, isNeedsYou } from '@/services/pr-grouping';
 import { findRepoConfig } from '@/services/repo-lookup';
 import { requestT3Thread } from '@/services/t3-thread';
 import { openPrDetail } from '@/services/windows';
@@ -312,12 +312,8 @@ export function PrContextMenu({ pr, position, onClose, onConfirmAction }: PrCont
           <Separator />
         </>
       )}
-      {isMine ? (
-        <MenuItem
-          label="Walk through this PR"
-          onClick={handleWalkThrough}
-          disabled={pullRequest.state !== 'open'}
-        />
+      {isMine || isClosedPr(pr) ? (
+        <MenuItem label="Walk through this PR" onClick={handleWalkThrough} />
       ) : (
         <MenuItem
           label={`Review ${pullRequest.authorLogin}'s PRs, oldest first`}

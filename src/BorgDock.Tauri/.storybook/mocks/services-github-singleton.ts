@@ -14,7 +14,9 @@ const DUMMY_CLIENT = {
     if (response) return (await response(path)) as T;
     throw new Error('services-github-singleton mock: direct client.get() not supported');
   },
-  graphql: async <T>(): Promise<T> => {
+  graphql: async <T>(query: string, variables?: Record<string, unknown>): Promise<T> => {
+    const response = getControl().githubResponses.graphql;
+    if (response) return (await response(query, variables)) as T;
     throw new Error('services-github-singleton mock: direct client.graphql() not supported');
   },
   post: async (path: string, body: unknown) => {

@@ -103,6 +103,21 @@ describe('ActionBar', () => {
     expect(screen.getByRole('button', { name: /copy branch/i })).toBeInTheDocument();
   });
 
+  it('offers Walk through on a closed PR', () => {
+    const onReview = vi.fn();
+    render(
+      <ActionBar
+        onReview={onReview}
+        actions={fakeActions()}
+        prState="closed"
+        isDraft={false}
+        mergeable
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Walk through' }));
+    expect(onReview).toHaveBeenCalledOnce();
+  });
+
   it('opens Review instead of offering a disabled Merge', () => {
     const onReview = vi.fn();
     const actions = fakeActions({ isReady: false });

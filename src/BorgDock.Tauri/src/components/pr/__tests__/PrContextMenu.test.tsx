@@ -23,7 +23,9 @@ const mockMergePr = vi.fn().mockResolvedValue(true);
 const mockCheckoutPrBranch = vi.fn().mockResolvedValue(true);
 const mockRerunChecks = vi.fn().mockResolvedValue(true);
 const mockOpenPrInBrowser = vi.fn().mockResolvedValue(true);
+const mockReviewPr = vi.fn();
 vi.mock('@/services/pr-actions', () => ({
+  reviewPr: (...args: unknown[]) => mockReviewPr(...args),
   mergePr: (...args: unknown[]) => mockMergePr(...args),
   checkoutPrBranch: (...args: unknown[]) => mockCheckoutPrBranch(...args),
   rerunChecks: (...args: unknown[]) => mockRerunChecks(...args),
@@ -258,6 +260,27 @@ describe('PrContextMenu', () => {
     );
     expect(screen.getByText('Bypass merge (admin)')).toBeDisabled();
     expect(screen.getByText('Close PR')).toBeDisabled();
+  });
+
+  it('offers a walk-through of a merged PR, whoever wrote it', async () => {
+    const merged = makePr({
+      pullRequest: {
+        ...makePr().pullRequest,
+        state: 'closed',
+        mergedAt: '2026-11-30T10:00:00Z',
+      },
+    });
+    render(
+      <PrContextMenu
+        pr={merged}
+        position={defaultPosition}
+        onClose={onClose}
+        onConfirmAction={onConfirmAction}
+      />,
+    );
+    expect(screen.queryByText(/oldest first/)).toBeNull();
+    fireEvent.click(screen.getByText('Walk through this PR'));
+    await waitFor(() => expect(mockReviewPr).toHaveBeenCalledWith(merged));
   });
 
   it('calls onClose and onConfirmAction("close") when "Close PR" is clicked', () => {

@@ -5295,6 +5295,11 @@ body.sql-resizing-v .sql-resize-handle {
     color: var(--color-text-tertiary);
     font-size: 12.5px;
   }
+  .bd-wb-empty__detail {
+    max-width: 52ch;
+    text-align: center;
+    color: var(--color-status-red);
+  }
 
   /* First load: placeholder rows at the real row height. */
   .bd-wb-skeleton {

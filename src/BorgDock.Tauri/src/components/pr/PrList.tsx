@@ -2,6 +2,7 @@ import { EyeOff, GitPullRequest, X } from 'lucide-react';
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { CiFailureStrip } from '@/components/ci-failures/CiFailureStrip';
+import { useGitHubPrSearch } from '@/hooks/useGitHubPrSearch';
 import { readPrListModel, usePrListModel } from '@/hooks/usePrListModel';
 import { staleAfterDaysOf } from '@/services/focus-bucket';
 import {
@@ -102,6 +103,10 @@ function flipKeys(model: ReturnType<typeof readPrListModel>): Set<string> {
  * - The PRs as a table (sortable column headings), a list, or a board, in
  *   the display's groups (`services/pr-list/model.ts` builds them); Review
  *   load and Recently closed follow in list and table.
+ * - A search nothing here matches (no open PR, nothing recently closed) is
+ *   sent to GitHub (`useGitHubPrSearch`): merged, closed and open PRs of the
+ *   configured repositories show under "On GitHub". A number or a PR's URL
+ *   reads that PR.
  * - Filter, group and sort changes FLIP the rows (`flip()` from
  *   utils/motion): rows that leave fade out first, survivors glide to their
  *   new slot, new rows fade in. A long or virtualized list only crossfades.
@@ -109,6 +114,7 @@ function flipKeys(model: ReturnType<typeof readPrListModel>): Set<string> {
 export function PrList() {
   const hasData = usePrStore((s) => s.pullRequests.length > 0);
   const isPolling = usePrStore((s) => s.isPolling);
+  const allOpen = usePrStore((s) => s.pullRequests);
   const lastPollTime = usePrStore((s) => s.lastPollTime);
   const allClosed = usePrStore((s) => s.closedPullRequests);
   const filter = usePrStore((s) => s.filter);
@@ -150,6 +156,27 @@ export function PrList() {
         ciOf: () => null,
       }),
     [allClosed, parsed.text, username, teams, now, staleSetting],
+  );
+  // Nothing BorgDock holds matches the text: ask GitHub, which also knows merged PRs.
+  const askGitHub =
+    !relatedFailure &&
+    parsed.text.trim() !== '' &&
+    model.rows.length === 0 &&
+    closedFacts.length === 0 &&
+    !allOpen.some((pr) => matchesSearch(pr, parsed.text));
+  const github = useGitHubPrSearch(parsed.text, askGitHub);
+  const githubFound = github.status === 'done' ? github.prs : null;
+  const githubFacts = useMemo(
+    () =>
+      buildFacts({
+        prs: githubFound ?? [],
+        username,
+        teams,
+        now,
+        staleAfterDays: staleAfterDaysOf(staleSetting),
+        ciOf: () => null,
+      }),
+    [githubFound, username, teams, now, staleSetting],
   );
   const oldestRequest = needsMyReview.find((pr) => model.rows.some((f) => f.pr === pr));
 
@@ -408,15 +435,37 @@ export function PrList() {
         data-layout={layout}
         style={listStyle}
       >
-        {empty && (
-          <div className="bd-wb-empty">
+        {empty && githubFacts.length === 0 && (
+          <div className="bd-wb-empty" data-github-search={github.status}>
             <GitPullRequest size={28} strokeWidth={1.5} aria-hidden="true" />
             <p>
               {filter === 'all' && !searchQuery
                 ? 'No open pull requests'
-                : 'No pull requests match this view'}
+                : github.status === 'searching'
+                  ? `Nothing here matches “${parsed.text.trim()}”. Searching GitHub…`
+                  : github.status === 'done'
+                    ? 'No pull requests match, here or on GitHub'
+                    : 'No pull requests match this view'}
             </p>
+            {github.status === 'error' && (
+              <p className="bd-wb-empty__detail">GitHub search failed: {github.error}</p>
+            )}
           </div>
+        )}
+
+        {githubFacts.length > 0 && (
+          <WorkbenchGroup groupKey="github-search" label="On GitHub" count={githubFacts.length}>
+            <div className="bd-wb-closed" data-github-results="">
+              <PrRows
+                facts={githubFacts}
+                setup={{
+                  ...setup,
+                  columns: layout === 'table' ? setup.columns : ['checks', 'next'],
+                  groupBy: 'none',
+                }}
+              />
+            </div>
+          </WorkbenchGroup>
         )}
 
         {layout === 'board' ? (

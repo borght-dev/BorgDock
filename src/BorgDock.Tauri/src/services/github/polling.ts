@@ -68,7 +68,7 @@ export const POLL_CHECK_CONTEXTS_QUERY = /* GraphQL */ `
  * `rateLimit` sits at the query root (it is a Query field, not a Repository
  * field) so `GitHubClient.graphql` can read the GraphQL pool from the body.
  */
-const PR_FIELDS = /* GraphQL */ `
+export const PR_FIELDS = /* GraphQL */ `
           number
           title
           body
@@ -279,7 +279,7 @@ interface GqlStatusCheckRollup {
   };
 }
 
-interface GqlPrNode {
+export interface GqlPrNode {
   number: number;
   title: string;
   body: string | null;
@@ -496,7 +496,7 @@ function reviewsOf(nodes: readonly GqlReview[]): PrReview[] {
   return reviews;
 }
 
-function mapNode(node: GqlPrNode, owner: string, repo: string): PullRequestWithChecks {
+export function mapNode(node: GqlPrNode, owner: string, repo: string): PullRequestWithChecks {
   const rollup = node.commits.nodes[0]?.commit.statusCheckRollup ?? null;
   const latest = latestCheckContexts(rollup?.contexts.nodes ?? []);
   const checkRuns = latest.map(contextToCheckRunLite);
