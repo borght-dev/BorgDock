@@ -4,6 +4,35 @@ import type { Release } from '@/types/whats-new';
 
 export const RELEASES: Release[] = [
   {
+    "version": "4.22.0",
+    "date": "2026-12-02",
+    "summary": "Line up your reviews in your own order and Your queue waits for you.",
+    "highlights": [
+      {
+        "kind": "new",
+        "title": "Line up your reviews in your own order",
+        "description": "Pick the pull requests you want to review and the order you want to take them in. Hover a row and click the circle at its start, press `Q` on the selected row, or use the right-click menu, a board card or Add to queue on a PR's page. Shift-click a circle to add every row in between. A queued PR stays where it is in your lists, faded and marked with a grey check, so the rest stands out.",
+        "hero": {
+          "src": "/whats-new/4.22.0/queue-in-the-list.png",
+          "alt": "Pull requests with two queued PRs faded and marked with a grey check"
+        },
+        "keyboard": null
+      },
+      {
+        "kind": "new",
+        "title": "Your queue waits for you",
+        "description": "The new Queue tab keeps your picks in your order, even after you leave Pull requests or restart BorgDock. Drag a row or press `Alt+↑` and `Alt+↓` to reorder, and see when an author pushed new commits after you queued their PR. Review in this order takes you through the queue in Quick Review. PRs you review move to Reviewed, and merged or closed ones leave on their own. On a queued PR's page, \"2 of 4 in your queue\" and `Shift+J` / `Shift+K` take you to the next one.",
+        "hero": {
+          "src": "/whats-new/4.22.0/queue-tab.png",
+          "alt": "The Queue tab with four PRs in order, one merged PR that left and two reviewed"
+        },
+        "keyboard": "Shift+J"
+      }
+    ],
+    "alsoFixed": [],
+    "autoOpenEligible": true
+  },
+  {
     "version": "4.21.0",
     "date": "2026-12-02",
     "summary": "Know what to look at before you approve, See what could break, on the line that could break it, Walk through merged and closed pull requests, and more.",

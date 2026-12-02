@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.22.0 — 2026-12-02
+
+### New Features
+
+- **Line up your reviews in your own order** — Pick the pull requests you want to review and the order you want to take them in. Hover a row and click the circle at its start, press `Q` on the selected row, or use the right-click menu, a board card or Add to queue on a PR's page. Shift-click a circle to add every row in between. A queued PR stays where it is in your lists, faded and marked with a grey check, so the rest stands out. ![Pull requests with two queued PRs faded and marked with a grey check](whats-new/4.22.0/queue-in-the-list.png)
+- **Your queue waits for you** — The new Queue tab keeps your picks in your order, even after you leave Pull requests or restart BorgDock. Drag a row or press `Alt+↑` and `Alt+↓` to reorder, and see when an author pushed new commits after you queued their PR. Review in this order takes you through the queue in Quick Review. PRs you review move to Reviewed, and merged or closed ones leave on their own. On a queued PR's page, "2 of 4 in your queue" and `Shift+J` / `Shift+K` take you to the next one. ![The Queue tab with four PRs in order, one merged PR that left and two reviewed](whats-new/4.22.0/queue-tab.png)
+
 ## 4.21.0 — 2026-12-02
 
 ### New Features
