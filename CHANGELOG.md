@@ -1,5 +1,18 @@
 # Changelog
 
+## 4.21.0 — 2026-12-02
+
+### New Features
+
+- **Know what to look at before you approve** — The Quick Review card now opens with a short list of what needs a look first, worst on top: a required check that never ran on the latest commit, failing or running checks, conflicts or the PR it is stacked on, open threads, proof and the linked work items. Each row has a button that takes you straight to the answer, and the panel below it is the same one you get in the walk, with a Files tab for the folders and your review progress. Press `1` to `5` to switch tabs. ![The Before you approve list above the Checks tab on a Quick Review card](whats-new/4.21.0/before-you-approve.png)
+- **See what could break, on the line that could break it** — The review guide now names up to three things the change could break, each pinned to the line it is about, so you see them on the card and again in the file as you walk it. Chips in the header tell you at a glance when a PR touches the database, an API contract, CI or deploy config, or changes no tests. Set which paths count as database or API changes per repository in Settings → Repositories → Review signals. ![A Quick Review card listing what could break, with the review signal chips in the header](whats-new/4.21.0/what-could-break.png)
+- **Walk through merged and closed pull requests** — Want to catch up on a PR that already landed? Merged and closed PRs now offer Walk through in the detail view, the pop-out and the row's right-click menu. You read and comment in Quick Review the same way as on your own PRs, and nothing is approved or posted when you finish. ![Walking through a merged pull request in Quick Review](whats-new/4.21.0/merged-walk-through.png)
+- **Find any pull request from the search box** — When your search matches nothing in the list, BorgDock asks GitHub. Type words, a PR number or paste a PR link, and the results show up under On GitHub, ready to open like any other row. A link works even for a repository you haven't added. ![The PR list showing search results found on GitHub](whats-new/4.21.0/github-search.png)
+
+### Improvements
+
+- The separate risk check is gone. It took about two minutes per pull request and rarely had an answer; what could break now comes from the review guide's single run.
+
 ## 4.20.0 — 2026-12-01
 
 ### New Features

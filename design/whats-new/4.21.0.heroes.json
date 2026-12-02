@@ -1,0 +1,29 @@
+[
+  {
+    "slug": "before-you-approve",
+    "storyId": "focus-quick-review--before-you-approve",
+    "viewport": { "width": 1440, "height": 900 },
+    "selector": ".qr-dialog",
+    "delay": 9000
+  },
+  {
+    "slug": "what-could-break",
+    "storyId": "focus-quick-review--breaks-on-card",
+    "viewport": { "width": 1440, "height": 900 },
+    "selector": ".qr-dialog",
+    "delay": 9000
+  },
+  {
+    "slug": "merged-walk-through",
+    "storyId": "focus-quick-review--merged-pr-walk-through",
+    "viewport": { "width": 1440, "height": 900 },
+    "selector": ".qr-dialog",
+    "delay": 9000
+  },
+  {
+    "slug": "github-search",
+    "storyId": "pr-prlist--git-hub-search",
+    "viewport": { "width": 1280, "height": 460 },
+    "delay": 4000
+  }
+]
