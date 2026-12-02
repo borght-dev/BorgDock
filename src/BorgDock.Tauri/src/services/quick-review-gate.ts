@@ -151,9 +151,7 @@ function checkRows(facts: GateFacts, requiredNames: ReadonlySet<string>): GateRo
             tone: passed > 0 ? 'ok' : 'open',
             title: passed > 0 ? 'Checks passed' : 'No check passed',
             detail: [
-              passed === total
-                ? `${passed} of ${total}`
-                : `${passed} of ${total}, the rest skipped`,
+              passed === total ? `${passed} of ${total}` : `${passed} of ${total} passed`,
               (facts.required === null ||
                 facts.required.some((check) => check.state === 'unverified')) &&
                 'required checks unverified',

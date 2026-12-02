@@ -102,11 +102,11 @@ describe('gateRows', () => {
     expect(rows[0]).toMatchObject({
       tone: 'open',
       title: 'No check passed',
-      detail: '0 of 2, the rest skipped',
+      detail: '0 of 2 passed',
     });
     expect(
       gateRows(facts({ checks: { failed: [], pending: [], passed: 3, total: 4 } }))[0]?.detail,
-    ).toBe('3 of 4, the rest skipped');
+    ).toBe('3 of 4 passed');
   });
 
   it('ignores unverified required checks', () => {
