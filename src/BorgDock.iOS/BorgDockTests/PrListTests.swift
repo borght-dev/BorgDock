@@ -18,6 +18,9 @@ final class PrListTests: XCTestCase {
         XCTAssertEqual(try listFacts(extra: ["mergeable": "conflicting"]).bucket, .yourTurn, "conflicts on yours")
         XCTAssertEqual(try listFacts(author: "mira", checks: listRed).bucket, .failing)
         XCTAssertEqual(try listFacts(author: "mira", reviews: [("jules", "approved")]).bucket, .ready)
+        let readyWithRequest = try listFacts(author: "mira", requested: [listMe], reviews: [("jules", "approved")])
+        XCTAssertEqual(readyWithRequest.bucket, .ready)
+        XCTAssertEqual(readyWithRequest.next.label, "Merge · mira")
         XCTAssertEqual(try listFacts(author: "mira").bucket, .waiting)
         XCTAssertEqual(try listFacts(author: "mira", draft: true, requested: [listMe]).bucket, .draft, "a draft is never your turn")
     }

@@ -15,6 +15,7 @@ function dispatchRefresh() {
 }
 
 function TitleBarActions({ hasFailing }: { hasFailing: boolean }) {
+  const isPolling = usePrStore((s) => s.isPolling);
   return (
     <span className="bd-mainwindow__right" data-tauri-drag-region="false">
       <UpdateChip />
@@ -23,10 +24,13 @@ function TitleBarActions({ hasFailing }: { hasFailing: boolean }) {
         type="button"
         className="bd-icon-btn"
         aria-label="Refresh"
+        aria-busy={isPolling}
+        title={isPolling ? 'Refreshing…' : 'Refresh'}
+        disabled={isPolling}
         onClick={dispatchRefresh}
         data-tauri-drag-region="false"
       >
-        <RefreshIcon />
+        <RefreshIcon spinning={isPolling} />
       </button>
       <WindowControls />
     </span>

@@ -195,13 +195,13 @@ describe('PrRow action slot', () => {
     expect(screen.getByRole('button', { name: 'Merge' })).toBeInTheDocument();
   });
 
-  it('offers Review again when new commits arrived after my approval', () => {
+  it('offers Review again when new commits invalidate my approval', () => {
     const updated: PullRequestWithChecks = {
       ...REVIEW,
       pullRequest: {
         ...REVIEW.pullRequest,
         headSha: 'new-head',
-        reviewStatus: 'approved',
+        reviewStatus: 'pending',
         latestReviews: [{ authorLogin: FIXTURE_ME, state: 'approved', commitSha: 'reviewed-head' }],
       },
     };
@@ -212,7 +212,7 @@ describe('PrRow action slot', () => {
     ['a review requested from me', REVIEW, 'review'],
     ['an approved, green PR', MERGE, 'merge'],
     [
-      'an approved, green PR still waiting on my review (review first)',
+      'an approved, green PR with a remaining review request',
       listPr({
         number: 5,
         title: 'x',
@@ -221,7 +221,7 @@ describe('PrRow action slot', () => {
         reviewStatus: 'approved',
         requestedReviewers: [FIXTURE_ME],
       }),
-      'review',
+      'merge',
     ],
     [
       'a failing PR (rerun)',

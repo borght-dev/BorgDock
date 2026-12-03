@@ -180,7 +180,7 @@ struct PrFacts: Identifiable, Equatable {
         draft = pr.isDraft
         // A draft is never your turn, not even when it asks for your review: it is not ready for one.
         let status = pr.reviewStatus
-        yourTurn = !pr.isDraft
+        yourTurn = !pr.isDraft && !ready
             && (waitingOnMe || (mine && ((failing && ci?.outside != true) || conflicts || status == .changesRequested || status == .commented)))
         bucket = pr.isDraft ? .draft : yourTurn ? .yourTurn : ready ? .ready : failing ? .failing : .waiting
         lines = pr.additions + pr.deletions
@@ -204,9 +204,9 @@ struct PrFacts: Identifiable, Equatable {
         }
     }
 
-    /// The one thing that has to happen next, and who does it. First match wins: a draft, your own conflicts, your
+    /// The one thing that has to happen next, and who does it. First match wins: a draft, merge, your own conflicts, your
     /// review, someone else's conflicts, red checks that are the pull request's own, requested changes, comments on
-    /// yours, red checks that are not its doing, checks still running, merge, and finally who still has to review.
+    /// yours, red checks that are not its doing, checks still running, and finally who still has to review.
     static func nextStep(
         _ pr: PrSummary, logins: Set<String>, mine: Bool, failing: Bool, running: Bool, ready: Bool, conflicts: Bool,
         waitingOnMe: Bool, ci: PrCiFacts?
@@ -215,6 +215,9 @@ struct PrFacts: Identifiable, Equatable {
         let status = pr.reviewStatus
         if pr.isDraft {
             return mine ? NextStep(label: "Finish the draft", waitingOn: .you, tone: .you) : NextStep(label: "Draft · \(author)", waitingOn: .author, tone: .them)
+        }
+        if ready {
+            return mine ? NextStep(label: "Merge", waitingOn: .you, tone: .go) : NextStep(label: "Merge · \(author)", waitingOn: .author, tone: .go)
         }
         if conflicts, mine { return NextStep(label: "Resolve conflicts", waitingOn: .you, tone: .you) }
         if waitingOnMe { return NextStep(label: "Your review", waitingOn: .you, tone: .you) }
@@ -228,9 +231,6 @@ struct PrFacts: Identifiable, Equatable {
         if mine, status == .commented { return NextStep(label: "Reply to comments", waitingOn: .you, tone: .you) }
         if failing { return NextStep(label: "Blocked by shared CI", waitingOn: .ci, tone: .block) }
         if running { return NextStep(label: "Checks running", waitingOn: .ci, tone: .wait) }
-        if ready {
-            return mine ? NextStep(label: "Merge", waitingOn: .you, tone: .go) : NextStep(label: "Merge · \(author)", waitingOn: .author, tone: .go)
-        }
         let others = pr.pendingReviewers.filter { !logins.contains($0.lowercased()) }
         if !others.isEmpty { return NextStep(label: "Review · \(others.joined(separator: ", "))", waitingOn: .reviewers, tone: .them) }
         if status == .approved { return NextStep(label: "Checks unknown", waitingOn: .ci, tone: .wait) }

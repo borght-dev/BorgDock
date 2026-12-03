@@ -233,10 +233,10 @@ interface NextInputs {
 
 /**
  * The one thing that has to happen next, and who does it. First match wins:
- * a draft, my own conflicts, my review, someone else's conflicts, red checks that
+ * a draft, merge, my own conflicts, my review, someone else's conflicts, red checks that
  * are the PR's own, my re-review of pushed changes, requested changes,
  * comments on my PR, red checks that
- * are not the PR's doing, checks still running, merge, and finally who
+ * are not the PR's doing, checks still running, and finally who
  * still has to review.
  */
 export function nextStepOf(f: NextInputs): NextStep {
@@ -247,6 +247,10 @@ export function nextStepOf(f: NextInputs): NextStep {
     return f.mine
       ? { label: 'Finish the draft', waitingOn: 'you', tone: 'you' }
       : { label: `Draft · ${author}`, waitingOn: 'author', tone: 'them' };
+  if (f.ready)
+    return f.mine
+      ? { label: 'Merge', waitingOn: 'you', tone: 'go' }
+      : { label: `Merge · ${author}`, waitingOn: 'author', tone: 'go' };
   if (f.conflicts && f.mine) return { label: 'Resolve conflicts', waitingOn: 'you', tone: 'you' };
   if (f.waitingOnMe) return { label: 'Your review', waitingOn: 'you', tone: 'you' };
   if (f.conflicts) return { label: `Conflicts · ${author}`, waitingOn: 'author', tone: 'block' };
@@ -264,10 +268,6 @@ export function nextStepOf(f: NextInputs): NextStep {
     return { label: 'Reply to comments', waitingOn: 'you', tone: 'you' };
   if (f.failing) return { label: 'Blocked by shared CI', waitingOn: 'ci', tone: 'block' };
   if (f.running) return { label: 'Checks running', waitingOn: 'ci', tone: 'wait' };
-  if (f.ready)
-    return f.mine
-      ? { label: 'Merge', waitingOn: 'you', tone: 'go' }
-      : { label: `Merge · ${author}`, waitingOn: 'author', tone: 'go' };
   const others = pendingReviewers(f.pr).filter((r) => r.toLowerCase() !== me);
   if (others.length > 0)
     return { label: `Review · ${others.join(', ')}`, waitingOn: 'reviewers', tone: 'them' };
@@ -298,6 +298,7 @@ export function factsOf(pr: PullRequestWithChecks, ctx: PrFactsContext): PrFacts
   // not ready for one.
   const yourTurn =
     !p.isDraft &&
+    !ready &&
     (waitingOnMe ||
       reReview ||
       (mine &&

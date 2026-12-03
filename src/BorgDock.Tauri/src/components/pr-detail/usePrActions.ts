@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useClaudeActions } from '@/hooks/useClaudeActions';
 import { createLogger } from '@/services/logger';
 import { bypassMergePr, closePr, mergePr, toggleDraftPr } from '@/services/pr-actions';
+import { isReady } from '@/services/pr-grouping';
 import { findRepoConfig } from '@/services/repo-lookup';
 import { requestT3Thread } from '@/services/t3-thread';
 import { useSettingsStore } from '@/stores/settings-store';
@@ -156,12 +157,6 @@ export function usePrActions(pr: PullRequestWithChecks): PrActions {
     }
   }, [p]);
 
-  const isReady =
-    pr.overallStatus === 'green' &&
-    !p.isDraft &&
-    p.mergeable !== false &&
-    p.reviewStatus === 'approved';
-
   return {
     onMerge,
     onBypassConfirm,
@@ -175,7 +170,7 @@ export function usePrActions(pr: PullRequestWithChecks): PrActions {
     onCheckoutToggle,
     onOpenInT3,
     actionStatus,
-    isReady,
+    isReady: isReady(pr),
     checkoutOpen,
     setCheckoutOpen,
     confirmClose,
