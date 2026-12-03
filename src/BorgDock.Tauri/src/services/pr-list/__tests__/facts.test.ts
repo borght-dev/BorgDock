@@ -57,11 +57,6 @@ describe('factsOf', () => {
         { isDraft: true, checks: RED, reviewStatus: 'changesRequested' },
         'draft',
       ],
-      [
-        'an approved, green PR still waiting on my review',
-        { author: 'mira', reviewStatus: 'approved', requestedReviewers: [ME] },
-        'yourTurn',
-      ],
       ['my PR with requested changes', { reviewStatus: 'changesRequested' }, 'yourTurn'],
       ['an approved, green PR', { author: 'mira', reviewStatus: 'approved' }, 'ready'],
       ["someone else's red PR", { author: 'mira', checks: RED }, 'failing'],
@@ -75,9 +70,10 @@ describe('factsOf', () => {
       expect(factsFrom(spec).bucket).toBe(bucket);
     });
 
-    it('ranks your turn above ready: a ready PR that waits on my review is mine to act on', () => {
+    it('puts a merge-ready PR with a remaining review request in Ready to merge', () => {
       const f = factsFrom({ author: 'mira', reviewStatus: 'approved', requestedReviewers: [ME] });
-      expect(f).toMatchObject({ ready: true, waitingOnMe: true, bucket: 'yourTurn' });
+      expect(f).toMatchObject({ ready: true, waitingOnMe: true, yourTurn: false, bucket: 'ready' });
+      expect(f.next.label).toBe('Merge · mira');
     });
   });
 

@@ -331,8 +331,11 @@ export function createGitHubSync(getSettings: () => AppSettings) {
     },
     stop() {
       stopped = true;
-      manager?.stop();
-      manager = null;
+      if (manager) {
+        manager.stop();
+        manager = null;
+        usePrStore.getState().setPollingState(false);
+      }
       untrack?.();
     },
     async refresh() {

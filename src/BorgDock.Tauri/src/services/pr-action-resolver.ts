@@ -1,4 +1,4 @@
-import { isMyPr, isReReviewDue, isWaitingOnMe } from '@/services/pr-grouping';
+import { isMyPr, isReady, isReReviewDue, isWaitingOnMe } from '@/services/pr-grouping';
 import type { PullRequestWithChecks } from '@/types';
 
 export type PrActionId = 'rerun' | 'merge' | 'review' | 'checkout' | 'open';
@@ -54,29 +54,20 @@ export function shapeFromPrWithChecks(
   isMine: boolean,
   reviewing: boolean,
 ): PrActionShape {
-  const approved = prw.pullRequest.reviewStatus === 'approved';
-  const ready =
-    prw.overallStatus === 'green' &&
-    approved &&
-    prw.pullRequest.mergeable !== false &&
-    !prw.pullRequest.isDraft;
   return {
     failing: prw.overallStatus === 'red',
-    approved,
+    approved: prw.pullRequest.reviewStatus === 'approved',
     reviewing,
     own: isMine,
-    ready,
+    ready: isReady(prw),
   };
 }
 
 /**
  * The one action a Workbench row (and a Focus card's primary button) offers
- * without opening the PR: Review or Merge, else nothing. `primaryFor`, with
- * one change: a review still requested from me wins over Merge, so a ready
- * PR that waits on my review asks for the review first, on the row and on
- * the card alike. Changes pushed after my request for changes ask for my
- * review the same way (`isReReviewDue`). With `failureNotCaused` (every failed check is a shared
- * failure that is not the PR's doing) the red checks don't hide the review.
+ * without opening the PR: Review or Merge, else nothing. Merge takes priority
+ * once the PR is ready, even if a review request remains. A PR can ask for
+ * review again after changes are pushed. Shared CI failures can still allow review.
  */
 export function workbenchPrimaryAction(
   prWithChecks: PullRequestWithChecks,
@@ -91,6 +82,5 @@ export function workbenchPrimaryAction(
   const shape = shapeFromPrWithChecks(prWithChecks, isMyPr(prWithChecks, username), reviewing);
   if (options.failureNotCaused) shape.failing = false;
   const primary = primaryFor(shape);
-  if (primary === 'merge' && reviewing) return 'review';
   return primary === 'review' || primary === 'merge' ? primary : null;
 }

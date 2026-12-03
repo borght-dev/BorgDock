@@ -265,6 +265,82 @@ test('PR list renders seeded PRs', async ({ page }) => {
   await expect(page.getByText('Fix bug')).toBeVisible();
 });
 
+test('a merge-ready PR offers Merge both in the detail and back in the list', async ({ page }) => {
+  await bootPrList(page, [
+    makePr({ number: 3, author: 'mira', requestedReviewers: [ME], reviewStatus: 'approved' }),
+  ]);
+  const row = page.locator('.bd-wb-rowwrap').filter({ hasText: 'Workbench change 3' });
+  await row.locator('.bd-wb-row__title').click();
+  await expect(page.getByRole('button', { name: 'Merge', exact: true })).toBeEnabled({
+    timeout: 20_000,
+  });
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(row.getByRole('button', { name: 'Merge', exact: true })).toBeVisible();
+  await expect(row.locator('.bd-prl-next')).toHaveText('Merge · mira');
+  const screenshot = test.info().outputPath('merge-ready-overview.png');
+  await page.screenshot({ path: screenshot });
+  await test.info().attach('Merge-ready overview', { path: screenshot, contentType: 'image/png' });
+});
+
+test('Refresh shows progress while fetching an updated PR', async ({ page }) => {
+  await bootPrList(page, [makePr({ number: 3, author: 'mira', requestedReviewers: [ME] })]);
+  const row = page.locator('.bd-wb-rowwrap').filter({ hasText: 'Workbench change 3' });
+  await expect(row.getByRole('button', { name: 'Review #3' })).toBeVisible();
+  const { promise: answer, resolve: finishRefresh } = Promise.withResolvers<void>();
+  await page.route('https://api.github.com/graphql', async (route) => {
+    const query = route.request().postDataJSON().query as string;
+    if (query.includes('query PollOpenPrs')) {
+      await answer;
+      const pullRequests = { pageInfo: { hasNextPage: false }, nodes: [{ id: 'pr3' }] };
+      return route.fulfill({ json: { data: { repository: { pullRequests } } } });
+    }
+    if (query.includes('query PollPrSummaries')) {
+      const approval = { state: 'APPROVED', author: { login: 'sasha' }, commit: { oid: 'sha3' } };
+      const status = { __typename: 'StatusContext', state: 'SUCCESS', context: 'CI' };
+      const commit = { statusCheckRollup: { state: 'SUCCESS', contexts: { nodes: [status] } } };
+      const pr = {
+        number: 3,
+        title: 'Workbench change 3',
+        state: 'OPEN',
+        isDraft: false,
+        author: { login: 'mira' },
+        mergeable: 'MERGEABLE',
+        headRefOid: 'sha3',
+        headRefName: 'feature/3',
+        baseRefName: 'master',
+        url: 'https://github.com/test-org/borgdock/pull/3',
+        updatedAt: new Date(NOW).toISOString(),
+        createdAt: new Date(NOW - HOUR).toISOString(),
+        comments: { totalCount: 0 },
+        reviewThreads: { totalCount: 0 },
+        latestReviews: { nodes: [approval] },
+        latestOpinionatedReviews: { nodes: [approval] },
+        reviewRequests: { nodes: [{ requestedReviewer: { __typename: 'User', login: ME } }] },
+        commits: { totalCount: 1, nodes: [{ commit }] },
+      };
+      return route.fulfill({ json: { data: { nodes: [pr] } } });
+    }
+    return route.fallback();
+  });
+  const refresh = page.getByRole('button', { name: 'Refresh', exact: true });
+  const request = page.waitForRequest(
+    (req) => req.postData()?.includes('query PollOpenPrs') ?? false,
+  );
+  await refresh.click();
+  await request;
+  const screenshot = test.info().outputPath('refresh-in-progress.png');
+  try {
+    await expect(refresh).toHaveAttribute('aria-busy', 'true');
+    await expect(refresh).toBeDisabled();
+    await page.screenshot({ path: screenshot });
+  } finally {
+    finishRefresh();
+  }
+  await test.info().attach('Refresh in progress', { path: screenshot, contentType: 'image/png' });
+  await expect(row.getByRole('button', { name: 'Merge', exact: true })).toBeVisible();
+  await expect(refresh).toBeEnabled();
+});
+
 test('failing-checks scenario shows the failing PR', async ({ page }) => {
   await bootApp(page, '', 'failing-checks');
   await seedMainWindow(page, { prs: [FAILING_PR, ...SAMPLE_PRS] });
