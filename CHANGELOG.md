@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.22.1 — 2026-12-03
+
+### Bug Fixes
+
+- The Pull requests overview shows Merge as soon as a pull request is ready, even if a review request is still open.
+- The Refresh button spins while BorgDock fetches the latest pull request status from GitHub.
+
 ## 4.22.0 — 2026-12-02
 
 ### New Features
