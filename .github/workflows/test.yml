@@ -51,7 +51,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        # macOS minutes are expensive: run it only on release PRs (release/<version>).
+        os: ${{ fromJSON(startsWith(github.head_ref, 'release/') && '["macos-latest", "windows-latest"]' || '["windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -109,7 +110,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        # macOS minutes are expensive: run it only on release PRs (release/<version>).
+        os: ${{ fromJSON(startsWith(github.head_ref, 'release/') && '["macos-latest", "windows-latest"]' || '["windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     env:
       CARGO_BUILD_JOBS: 2
