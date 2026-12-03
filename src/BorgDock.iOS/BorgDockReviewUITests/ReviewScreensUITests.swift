@@ -77,8 +77,8 @@ final class ReviewScreensUITests: XCTestCase {
     }
 
     @MainActor
-    func testMergingYourPullRequestFromConversationRefreshesItsState() {
-        let app = launch(route: "i1/pr/comments/acme/shop/398")
+    func testMergingYourPullRequestFromConversationReturnsToTheOverviewBeforeGitHubAnswers() {
+        let app = launch(route: "i1/pr/comments/acme/shop/398", mode: "slowMerge")
         let send = app.buttons["Send"]
         XCTAssertTrue(send.waitForExistence(timeout: 30), "the conversation replaces the bottom action bar")
         app.buttons["Pull request actions"].tap()
@@ -92,8 +92,32 @@ final class ReviewScreensUITests: XCTestCase {
         capture("merge-own")
         submit.tap()
 
-        XCTAssertTrue(submit.waitForNonExistence(timeout: 10))
-        XCTAssertTrue(text(app, containing: "#398 · Merged").waitForExistence(timeout: 10))
+        XCTAssertTrue(submit.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["prs-filter-sheet"].isHittable)
+        capture("merge-overview")
+        XCTAssertTrue(text(app, containing: "Pull Request successfully merged").waitForExistence(timeout: 15))
+    }
+
+    @MainActor
+    func testRefusedMergeRestoresYourPullRequestInTheOverview() {
+        let app = launch(route: "prs/query/delivery%20window", mode: "refusedMerge")
+        let row = app.buttons["pr-row-acme/shop#398"]
+        XCTAssertTrue(row.waitForExistence(timeout: 30))
+        row.press(forDuration: 1.2)
+        let merge = app.buttons["Merge…"]
+        XCTAssertTrue(merge.waitForExistence(timeout: 5))
+        merge.tap()
+
+        let submit = app.buttons["merge-submit"]
+        XCTAssertTrue(submit.waitForExistence(timeout: 10))
+        XCTAssertTrue(submit.isEnabled)
+        submit.tap()
+
+        XCTAssertTrue(submit.waitForNonExistence(timeout: 3))
+        XCTAssertFalse(row.exists)
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
+        XCTAssertTrue(text(app, containing: "Required review is missing").exists)
+        capture("merge-restored")
     }
 
     @MainActor

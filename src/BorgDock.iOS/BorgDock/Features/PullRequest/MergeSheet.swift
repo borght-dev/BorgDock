@@ -148,7 +148,7 @@ struct MergeSheet: View {
         return VStack(spacing: 12) {
             Button {
                 let request = mergeRequest(detail)
-                Task { await merge(request) }
+                Task { await merge(request, whenReady: whenReady) }
             } label: {
                 Label(busy ? "Merging…" : whenReady ? "Merge when ready" : "\((method ?? .squash).verb) and merge", systemImage: "arrow.triangle.merge")
             }
@@ -199,11 +199,12 @@ struct MergeSheet: View {
         )
     }
 
-    private func merge(_ request: MergeRequest, bypass: Bool = false) async {
+    private func merge(_ request: MergeRequest, bypass: Bool = false, whenReady: Bool = false) async {
         editing = false
-        if await app.focus.merge(key, request, bypass: bypass) != nil {
+        let returnToOverview: (() -> Void)? = app.isReview && !whenReady ? { self.app.router.open([], in: .pullRequests) } : nil
+        if await app.focus.merge(key, request, bypass: bypass, onOptimisticMerge: returnToOverview) != nil {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
-            dismiss()
+            if returnToOverview == nil { dismiss() }
         }
     }
 

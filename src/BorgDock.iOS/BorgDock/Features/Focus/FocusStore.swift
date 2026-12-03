@@ -9,7 +9,23 @@ import UIKit
 final class FocusStore {
     @ObservationIgnored weak var app: AppModel?
 
-    private(set) var focus: Focus?
+    private var latestFocus: Focus?
+    /// Keep confirmed merges hidden for this session, even if a cached search still reports them open.
+    private var hiddenMergeKeys: Set<String> = []
+
+    var focus: Focus? {
+        guard let latestFocus, !hiddenMergeKeys.isEmpty else { return latestFocus }
+        var counts = latestFocus.counts
+        let visible = latestFocus.pullRequests.filter { pr in
+            guard hiddenMergeKeys.contains(pr.key) else { return true }
+            let bucket = pr.bucket.rawValue
+            if let count = counts[bucket], count > 0 { counts[bucket] = count - 1 }
+            return false
+        }
+        guard visible.count < latestFocus.pullRequests.count else { return latestFocus }
+        return Focus(generatedAt: latestFocus.generatedAt, counts: counts, pullRequests: visible,
+                     agentsWaiting: latestFocus.agentsWaiting, teams: latestFocus.teams, staleAfterDays: latestFocus.staleAfterDays)
+    }
     private(set) var error: String?
     private(set) var isLoading = false
     private(set) var syncedAt: Date?
@@ -75,7 +91,7 @@ final class FocusStore {
     var backend: (any PullRequestBackend)? { app?.pullRequests }
 
     /// Your GitHub logins, from the accounts the server read the pull requests with.
-    var myLogins: Set<String> { Set(focus?.pullRequests.map(\.account) ?? []) }
+    var myLogins: Set<String> { Set(latestFocus?.pullRequests.map(\.account) ?? []) }
 
     func pullRequests(in bucket: FocusBucket) -> [PrSummary] {
         focus?.pullRequests.filter { $0.bucket == bucket } ?? []
@@ -99,7 +115,7 @@ final class FocusStore {
             let fresh = try await backend.focus(fresh: fresh)
             let freshGroups = await groups
             guard generation == loadGeneration else { return }
-            focus = fresh
+            latestFocus = fresh
             if let freshGroups { ciGroups = freshGroups }
             syncedAt = .now
             error = nil
@@ -141,13 +157,14 @@ final class FocusStore {
 
     /// The list as the last launch left it, shown while the first read runs.
     func restore(_ focus: Focus?) {
-        if self.focus == nil { self.focus = focus }
+        if latestFocus == nil { latestFocus = focus }
     }
 
     /// Forgets what was read, when the last account it was read with is removed.
     func forget() {
         loadGeneration += 1
-        focus = nil
+        latestFocus = nil
+        hiddenMergeKeys.removeAll()
         error = nil
         trouble = nil
         details = [:]
@@ -244,9 +261,9 @@ final class FocusStore {
             .flatMap { PrKey(key: $0.key)?.number }
     }
 
-    private func refreshPullRequestAndFocus(_ key: PrKey) async {
+    private func refreshPullRequestAndFocus(_ key: PrKey, fresh: Bool = false) async {
         _ = try? await fetchDetail(key)
-        await load()
+        await load(fresh: fresh)
     }
 
     @discardableResult
@@ -309,13 +326,24 @@ final class FocusStore {
         await loadDetail(key)
     }
 
-    func merge(_ key: PrKey, _ request: MergeRequest, bypass: Bool = false) async -> MergeResponse? {
+    func merge(_ key: PrKey, _ request: MergeRequest, bypass: Bool = false, onOptimisticMerge: (() -> Void)? = nil) async -> MergeResponse? {
         guard await confirmWithFaceID(bypass ? "Bypass merge for #\(key.number)" : "Merge #\(key.number)") else { return nil }
         var response: MergeResponse?
-        let done = await run("merge-\(key.key)") { response = try await $0.merge(key, request, bypass: bypass) }
+        let done = await run("merge-\(key.key)") { backend in
+            let hidRow = onOptimisticMerge != nil && self.hiddenMergeKeys.insert(key.key).inserted
+            onOptimisticMerge?()
+            defer {
+                if hidRow, response?.merged != true { self.hiddenMergeKeys.remove(key.key) }
+            }
+            let result = try await backend.merge(key, request, bypass: bypass)
+            guard result.merged || result.autoMerge else {
+                throw APIError.server(status: 409, message: result.message.isEmpty ? "GitHub did not merge #\(key.number)." : result.message)
+            }
+            response = result
+        }
         guard done, let response else { return nil }
         app?.toasts.show(response.message.isEmpty ? (response.autoMerge ? "Merges when checks pass" : "Merged #\(key.number)") : response.message)
-        if app?.isReview == true { await refreshPullRequestAndFocus(key) } else { await load() }
+        if app?.isReview == true { await refreshPullRequestAndFocus(key, fresh: onOptimisticMerge != nil) } else { await load() }
         return response
     }
 

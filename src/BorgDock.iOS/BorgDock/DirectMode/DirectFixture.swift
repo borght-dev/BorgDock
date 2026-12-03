@@ -21,6 +21,10 @@ enum DirectFixture {
         case fresh
         /// The second account's token has expired: the overview says which account isn't read.
         case expired
+        /// GitHub takes several seconds to answer a merge.
+        case slowMerge
+        /// GitHub refuses a merge after a delay.
+        case refusedMerge
     }
 
     static let mode: Mode? = {
@@ -118,6 +122,13 @@ final class DirectFixtureProtocol: URLProtocol {
         }
         if url.host() == "api.github.com", request.value(forHTTPHeaderField: "Authorization") == "Bearer expired" {
             return answer(401, Data(#"{"message":"Bad credentials"}"#.utf8), type: "application/json")
+        }
+        if url.host() == "api.github.com", request.httpMethod == "PUT", url.path().hasSuffix("/merge"),
+           DirectFixture.mode == .slowMerge || DirectFixture.mode == .refusedMerge {
+            Thread.sleep(forTimeInterval: 6)
+            if DirectFixture.mode == .refusedMerge {
+                return answer(405, Data(#"{"message":"Required review is missing."}"#.utf8), type: "application/json")
+            }
         }
         if url.host() == "api.github.com", url.path().hasSuffix("/logs") {
             return answer(200, Data(GitHubFixture.failedJobLog.utf8), type: "text/plain")
@@ -338,7 +349,7 @@ private enum GitHubFixture {
         switch DirectFixture.mode {
         case .quiet: return pullRequests.filter { !asksKoen($0) }
         case .clear: return pullRequests.filter { !asksKoen($0) && $0.author.login != "koen" && !$0.reviews.contains { $0.login == "koen" } }
-        case .offline, .slow, .fresh, .expired, nil: return pullRequests
+        default: return pullRequests
         }
     }
 
