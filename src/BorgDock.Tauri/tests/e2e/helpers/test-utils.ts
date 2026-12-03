@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import type { PullRequestWithChecks } from '../../../src/types';
 import { installMockTauri, getInvokeLog, type MockHandlers } from './mock-tauri';
 import { renderSmoke } from './render-smoke';
 import { seedScenario, type Scenario } from './seed';
@@ -128,10 +129,21 @@ export async function bootApp(
           }),
         });
       }
-      // The detail endpoint returns one object, or 404 for a missing PR.
-      // A successful empty list here would overwrite a seeded cached PR.
-      if (/\/repos\/[^/]+\/[^/]+\/pulls\/\d+$/.test(url)) {
-        return route.fulfill({ status: 404, json: { message: 'Not Found' } });
+      const pull = new URL(url).pathname.match(/^\/repos\/([^/]+)\/([^/]+)\/pulls\/(\d+)$/);
+      if (pull) {
+        const cached = handlers.cache_load_prs;
+        const pr = Array.isArray(cached) && (cached as PullRequestWithChecks[])
+          .map((row) => row.pullRequest)
+          .find((p) => p.repoOwner === pull[1] && p.repoName === pull[2] && p.number === Number(pull[3]));
+        if (!pr) return route.fulfill({ status: 404, json: { message: 'Not Found' } });
+        return route.fulfill({ json: {
+          number: pr.number, title: pr.title, body: pr.body, state: pr.state, draft: pr.isDraft,
+          head: { ref: pr.headRef, sha: pr.headSha }, base: { ref: pr.baseRef },
+          user: { login: pr.authorLogin, avatar_url: pr.authorAvatarUrl }, html_url: pr.htmlUrl,
+          created_at: pr.createdAt, updated_at: pr.updatedAt, merged_at: pr.mergedAt,
+          closed_at: pr.closedAt, mergeable: pr.mergeable, changed_files: pr.changedFiles,
+          additions: pr.additions, deletions: pr.deletions, commits: pr.commitCount,
+        } });
       }
       // Default: empty list (most GitHub REST endpoints expect arrays).
       return route.fulfill({

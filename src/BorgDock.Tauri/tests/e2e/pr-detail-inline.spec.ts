@@ -202,7 +202,9 @@ const depth = (page: Page) => page.locator('.bd-viewstack');
 const detail = (page: Page) => page.locator('.bd-detail');
 
 test('a desktop PR link opens on startup and a later click replaces it', async ({ page }) => {
+  test.slow(); // The first external link also loads the lazy PR detail view.
   await bootApp(page, '', 'happy-path', {
+    cache_load_prs: PRS,
     take_desktop_pr_link: () => ({
       owner: 'test-org',
       repo: 'borgdock',
@@ -215,7 +217,6 @@ test('a desktop PR link opens on startup and a later click replaces it', async (
       return 1;
     },
   });
-  await seedMainWindow(page, { prs: PRS });
   await expect(detail(page).getByRole('heading', { name: 'Detail change 14' })).toBeVisible({ timeout: 20_000 });
   await page.evaluate(() => {
     sessionStorage.setItem('linked-pr', '21');
