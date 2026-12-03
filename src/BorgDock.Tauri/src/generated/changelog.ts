@@ -4,6 +4,17 @@ import type { Release } from '@/types/whats-new';
 
 export const RELEASES: Release[] = [
   {
+    "version": "4.22.1",
+    "date": "2026-12-03",
+    "summary": "",
+    "highlights": [],
+    "alsoFixed": [
+      "The Pull requests overview shows Merge as soon as a pull request is ready, even if a review request is still open.",
+      "The Refresh button spins while BorgDock fetches the latest pull request status from GitHub."
+    ],
+    "autoOpenEligible": false
+  },
+  {
     "version": "4.22.0",
     "date": "2026-12-02",
     "summary": "Line up your reviews in your own order and Your queue waits for you.",
