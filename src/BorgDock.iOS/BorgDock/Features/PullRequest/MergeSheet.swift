@@ -143,7 +143,7 @@ struct MergeSheet: View {
     private func footer(_ detail: PrDetail) -> some View {
         let busy = app.busy.contains("merge-\(key.key)")
         let whenReady = detail.checks.pending > 0
-        let canMerge = detail.viewerCanMerge && detail.mergeable != .conflicting
+        let canMerge = detail.viewerCanMerge && detail.state == .open && !detail.isDraft && detail.mergeable != .conflicting
         let mergeDisabled = busy || !canMerge || detail.checks.failed > 0
         return VStack(spacing: 12) {
             Button {
@@ -156,7 +156,7 @@ struct MergeSheet: View {
             .disabled(mergeDisabled)
             .opacity(app.isReview && mergeDisabled ? 0.45 : 1)
             .accessibilityIdentifier("merge-submit")
-            if app.isReview, canMerge, detail.state == .open, !detail.isDraft {
+            if app.isReview, canMerge {
                 Button {
                     editing = false
                     bypassRequest = mergeRequest(detail)

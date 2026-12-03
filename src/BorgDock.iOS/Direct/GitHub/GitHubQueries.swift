@@ -337,6 +337,8 @@ struct RawDetail: Decodable, Sendable {
         let viewerPermission: String?
         let viewerDefaultMergeMethod: String
         let pullRequest: PullRequest?
+
+        var viewerCanMerge: Bool { ["ADMIN", "MAINTAIN", "WRITE"].contains(viewerPermission ?? "") }
     }
 
     let repository: Repository?
