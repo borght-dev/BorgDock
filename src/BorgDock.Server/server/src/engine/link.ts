@@ -76,7 +76,7 @@ export function linkThreads(
   return { threadsByItem, unlinked, itemOfThread };
 }
 
-const STOP_WORDS = new Set(['the', 'and', 'for', 'with', 'from', 'into', 'that', 'this', 'horizon', 'fix', 'add', 'make', 'update']);
+const STOP_WORDS = new Set(['the', 'and', 'for', 'with', 'from', 'into', 'that', 'this', 'fix', 'add', 'make', 'update']);
 const words = (text: string) => new Set(text.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !STOP_WORDS.has(w)));
 
 /** Best guess for an unlinked thread, by words shared between titles. */

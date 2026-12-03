@@ -11,7 +11,7 @@ import { makeItem, makeKnownPr, makeThread, makeThreadPr } from './fixtures';
 
 vi.mock('@/services/github/singleton', () => ({ getClientForRepo: () => null }));
 
-const HORIZON_ID = '5198258a-0e41-4ead-bfba-fe91fe35ceeb';
+const ATLAS_ID = '5198258a-0e41-4ead-bfba-fe91fe35ceeb';
 const NOW = Date.parse('2026-10-15T10:00:00Z');
 
 function fetched(
@@ -45,16 +45,16 @@ const items = [
   makeItem({
     id: 60107,
     state: 'Code Review',
-    linkedPullRequests: [{ repositoryId: HORIZON_ID, number: 4908 }],
+    linkedPullRequests: [{ repositoryId: ATLAS_ID, number: 4908 }],
   }),
   makeItem({
     id: 58138,
     state: 'Development In Progress',
-    linkedPullRequests: [{ repositoryId: HORIZON_ID, number: 5002 }],
+    linkedPullRequests: [{ repositoryId: ATLAS_ID, number: 5002 }],
   }),
 ];
 
-const horizon = [
+const atlas = [
   fetched({
     number: 4908,
     state: 'MERGED',
@@ -75,7 +75,7 @@ describe('lookUpLinkedPullRequests', () => {
   });
 
   it('learns the repository whose pull requests name the items that link them', async () => {
-    const { fetch } = gitHub({ 'acme/shop': shop, 'initech/atlas-api': horizon });
+    const { fetch } = gitHub({ 'acme/shop': shop, 'initech/atlas-api': atlas });
     const found = await lookUpLinkedPullRequests(
       items,
       ['acme/shop', 'initech/atlas-api'],
@@ -83,7 +83,7 @@ describe('lookUpLinkedPullRequests', () => {
       fetch,
       NOW,
     );
-    expect(found.repositories).toEqual({ [HORIZON_ID]: 'initech/atlas-api' });
+    expect(found.repositories).toEqual({ [ATLAS_ID]: 'initech/atlas-api' });
     expect(found.pullRequests.map((pr) => [pr.number, pr.state, pr.workItemIds])).toEqual([
       [4908, 'merged', [60107]],
       [5002, 'open', [58138]],
@@ -92,8 +92,8 @@ describe('lookUpLinkedPullRequests', () => {
   });
 
   it('reads a merged pull request once and an open one again after a few minutes', async () => {
-    const { fetch, asked } = gitHub({ 'initech/atlas-api': horizon });
-    const known = { [HORIZON_ID]: 'initech/atlas-api' };
+    const { fetch, asked } = gitHub({ 'initech/atlas-api': atlas });
+    const known = { [ATLAS_ID]: 'initech/atlas-api' };
     await lookUpLinkedPullRequests(items, [], known, fetch, NOW);
     await lookUpLinkedPullRequests(items, [], known, fetch, NOW + 60_000);
     await lookUpLinkedPullRequests(items, [], known, fetch, NOW + 6 * 60_000);
