@@ -63,7 +63,7 @@ Invoking `/release <version>` authorizes the generated release notes, release co
    ```
    The hero PNGs under `docs/whats-new/<VERSION>/` are the committed **source** and **must** be in this commit — the CI build's changelog plugin (`syncImages`) errors out (`references missing image`) and the whole build fails if `CHANGELOG.md` references an image that isn't committed. The plugin regenerates `src/generated/changelog.ts` and copies the heroes into `public/whats-new/` (which is **gitignored**), so don't stage `public/whats-new/`; committing `changelog.ts` just keeps local diffs clean.
 
-7. **Merge, then tag**. `main` is protected (ruleset "Protect default branch": pull request, squash only, eight required checks, no bypass), and a `v*` tag can never be moved or deleted (ruleset "Protect release tags"). So the release commit goes through a pull request, and the tag goes on the commit that landed:
+7. **Merge, then tag**. `main` is protected (ruleset "Protect default branch": pull request, squash only, six required checks; the repository admin may bypass it through a pull request), and a `v*` tag can never be moved or deleted (ruleset "Protect release tags"). So the release commit goes through a pull request, and the tag goes on the commit that landed:
    ```
    git push -u origin release/<VERSION>
    gh pr create --base main --title "chore: release <VERSION>" --body "Release <VERSION>."
