@@ -315,7 +315,7 @@ final class FocusStore {
         let done = await run("merge-\(key.key)") { response = try await $0.merge(key, request, bypass: bypass) }
         guard done, let response else { return nil }
         app?.toasts.show(response.message.isEmpty ? (response.autoMerge ? "Merges when checks pass" : "Merged #\(key.number)") : response.message)
-        if bypass { await refreshPullRequestAndFocus(key) } else { await load() }
+        if app?.isReview == true { await refreshPullRequestAndFocus(key) } else { await load() }
         return response
     }
 

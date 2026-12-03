@@ -3,7 +3,7 @@ import os
 import UIKit
 
 /// `-BorgDockFixture`: made-up GitHub and Azure DevOps answers (the `acme` shop), so screenshots and UI tests never
-/// show real work and never touch the network. Writes answer "done" and change nothing. Debug builds only.
+/// show real work and never touch the network. Merges update the sample data for this launch. Debug builds only.
 enum DirectFixture {
     static var isOn: Bool { ProcessInfo.processInfo.arguments.contains("-BorgDockFixture") }
 
@@ -201,6 +201,8 @@ private enum GitHubFixture {
         var reviewedHoursAgo: Double?
         var mergedHoursAgo: Double?
 
+        var key: PrKey { PrKey(owner: owner, repo: repo, number: number) }
+        var nodeID: String { "PR_\(owner)_\(repo)_\(number)" }
         var headSha: String { "head\(number)" }
         var branch: String { "feat/" + title.lowercased().split(separator: " ").prefix(3).joined(separator: "-").filter { $0.isLetter || $0 == "-" } }
     }
@@ -352,9 +354,18 @@ private enum GitHubFixture {
         ),
     ]
 
+    private static let mergedThisLaunch = OSAllocatedUnfairLock(initialState: Set<PrKey>())
+
+    private static func withMergeState(_ pr: PullRequest, mergedKeys: Set<PrKey>) -> PullRequest {
+        guard mergedKeys.contains(pr.key) else { return pr }
+        var pr = pr
+        pr.mergedHoursAgo = 0
+        return pr
+    }
+
     static func node(_ pr: PullRequest) -> [String: Any] {
         [
-            "id": "PR_\(pr.repo)_\(pr.number)", "number": pr.number, "title": pr.title, "body": pr.body,
+            "id": pr.nodeID, "number": pr.number, "title": pr.title, "body": pr.body,
             "url": "https://github.com/\(pr.owner)/\(pr.repo)/pull/\(pr.number)", "isDraft": pr.draft, "state": pr.mergedHoursAgo == nil ? "OPEN" : "MERGED",
             "createdAt": DirectFixture.ago(hours: pr.createdHoursAgo), "updatedAt": DirectFixture.ago(hours: pr.updatedHoursAgo),
             "mergedAt": pr.mergedHoursAgo.map { DirectFixture.ago(hours: $0) as Any } ?? NSNull(),
@@ -391,7 +402,10 @@ private enum GitHubFixture {
 
     static func graphql(query: String, variables: [String: Any]) -> Any? {
         let operation = query.firstMatch(of: #/(?:query|mutation)\s+(\w+)/#).map { String($0.1) } ?? ""
-        let pr = (pullRequests + merged).first { $0.number == variables["number"] as? Int && $0.repo == variables["repo"] as? String }
+        let mergedKeys = mergedThisLaunch.withLock { $0 }
+        let pr = (pullRequests + merged).first {
+            $0.number == variables["number"] as? Int && $0.repo == variables["repo"] as? String && $0.owner == variables["owner"] as? String
+        }.map { withMergeState($0, mergedKeys: mergedKeys) }
         switch operation {
         case "Viewer":
             return data(["viewer": actor("koen", "Koen Example")])
@@ -400,8 +414,16 @@ private enum GitHubFixture {
         case "FocusSearch":
             // Everything involves koen here; the other searches add nothing new.
             let search = variables["query"] as? String ?? ""
-            let found = !search.contains("involves:@me") ? [] : search.contains("is:merged") ? merged.map(node) : shown.map(node)
-            return data(["viewer": ["login": "koen"], "found": ["pageInfo": ["hasNextPage": false, "endCursor": NSNull()], "nodes": found]])
+            let found: [PullRequest]
+            let visible = shown.map { withMergeState($0, mergedKeys: mergedKeys) }
+            if !search.contains("involves:@me") {
+                found = []
+            } else if search.contains("is:merged") {
+                found = merged + visible.filter { $0.mergedHoursAgo != nil }
+            } else {
+                found = visible.filter { $0.mergedHoursAgo == nil }
+            }
+            return data(["viewer": ["login": "koen"], "found": ["pageInfo": ["hasNextPage": false, "endCursor": NSNull()], "nodes": found.map(node)]])
         case "PrDetail":
             guard let pr else { return data(["repository": ["pullRequest": NSNull()]]) }
             var detail = node(pr)
@@ -419,7 +441,8 @@ private enum GitHubFixture {
         case "PrHead":
             guard let pr else { return data(["repository": ["pullRequest": NSNull()]]) }
             return data(["repository": ["pullRequest": [
-                "id": "PR_\(pr.repo)_\(pr.number)", "headRefOid": pr.headSha, "state": "OPEN", "headRefName": pr.branch, "isCrossRepository": false, "head": node(pr)["head"]!,
+                "id": pr.nodeID, "headRefOid": pr.headSha, "state": pr.mergedHoursAgo == nil ? "OPEN" : "MERGED",
+                "headRefName": pr.branch, "isCrossRepository": false, "head": node(pr)["head"]!,
             ]]])
         case "PrConversation":
             let none: [String: Any] = ["reviewThreads": ["nodes": [Any]()], "comments": ["nodes": [Any]()]]
@@ -427,13 +450,18 @@ private enum GitHubFixture {
         case "Reply", "Resolve", "AutoMerge":
             return data(["ok": true])
         case "BypassMerge":
-            return data(["mergePullRequest": ["pullRequest": ["merged": true]]])
+            guard let pr = pullRequests.first(where: { $0.nodeID == variables["id"] as? String }) else { return nil }
+            return data(["mergePullRequest": ["pullRequest": ["merged": recordMerge(pr)]]])
         default:
             return nil
         }
     }
 
     private static func data(_ value: Any) -> [String: Any] { ["data": value] }
+
+    private static func recordMerge(_ pr: PullRequest) -> Bool {
+        mergedThisLaunch.withLock { $0.insert(pr.key).inserted }
+    }
 
     /// The people of the acme shop by login.
     private static let names = [
@@ -593,7 +621,10 @@ private enum GitHubFixture {
             return ["files": [["filename": "src/pricing/round.ts", "status": "modified", "additions": 1, "deletions": 1, "patch": roundSincePatch]]]
         }
         if method == "POST", path.hasSuffix("/reviews") { return ["id": 9001] }
-        if method == "PUT", path.hasSuffix("/merge") { return ["merged": true, "message": "Pull Request successfully merged"] }
+        if method == "PUT", path.hasSuffix("/merge"),
+           let pr = pullRequests.first(where: { path == "/repos/\($0.owner)/\($0.repo)/pulls/\($0.number)/merge" }) {
+            return ["merged": recordMerge(pr), "message": "Pull Request successfully merged"]
+        }
         if method == "POST" || method == "DELETE" { return ["ok": true] }
         return nil
     }

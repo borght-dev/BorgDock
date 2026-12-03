@@ -77,10 +77,33 @@ final class ReviewScreensUITests: XCTestCase {
     }
 
     @MainActor
-    func testBypassMergeRequiresConfirmationWhenChecksFail() {
-        let app = launch(route: "i1/pr/checks/acme/shop/412")
-        let merge = app.buttons["pr-merge"]
-        XCTAssertTrue(merge.waitForExistence(timeout: 30))
+    func testMergingYourPullRequestFromConversationRefreshesItsState() {
+        let app = launch(route: "i1/pr/comments/acme/shop/398")
+        let send = app.buttons["Send"]
+        XCTAssertTrue(send.waitForExistence(timeout: 30), "the conversation replaces the bottom action bar")
+        app.buttons["Pull request actions"].tap()
+        let merge = app.buttons["pr-menu-merge"]
+        XCTAssertTrue(merge.waitForExistence(timeout: 5))
+        merge.tap()
+
+        let submit = app.buttons["merge-submit"]
+        XCTAssertTrue(submit.waitForExistence(timeout: 10))
+        XCTAssertTrue(submit.isEnabled)
+        capture("merge-own")
+        submit.tap()
+
+        XCTAssertTrue(submit.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(text(app, containing: "#398 · Merged").waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testBypassMergeFromYourPullRequestRowRequiresConfirmationWhenChecksFail() {
+        let app = launch(route: "prs/query/price%20lists")
+        let row = app.buttons["pr-row-acme/shop#419"]
+        XCTAssertTrue(row.waitForExistence(timeout: 30))
+        row.press(forDuration: 1.2)
+        let merge = app.buttons["Merge…"]
+        XCTAssertTrue(merge.waitForExistence(timeout: 5))
         merge.tap()
 
         let bypass = app.buttons["merge-bypass"]
@@ -103,7 +126,7 @@ final class ReviewScreensUITests: XCTestCase {
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         confirm.buttons["Bypass merge"].tap()
         XCTAssertTrue(bypass.waitForNonExistence(timeout: 10))
-        XCTAssertTrue(merge.isHittable)
+        XCTAssertTrue(row.waitForNonExistence(timeout: 10))
     }
 
     // MARK: - Quick Review

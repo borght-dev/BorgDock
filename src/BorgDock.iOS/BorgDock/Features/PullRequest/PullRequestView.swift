@@ -241,6 +241,11 @@ struct PullRequestView: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
+                    if app.isReview, !peek, selection == PrPageSection.comments.rawValue,
+                       detail.isMine, detail.state == .open, !detail.isDraft, detail.viewerCanMerge {
+                        Button { app.router.present(.merge(key)) } label: { Label("Merge…", systemImage: "arrow.triangle.merge") }
+                            .accessibilityIdentifier("pr-menu-merge")
+                    }
                     if compactTitle, let url = URL(string: detail.url) {
                         ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
                     }
@@ -255,6 +260,7 @@ struct PullRequestView: View {
                 } label: {
                     Image(systemName: "ellipsis")
                 }
+                .accessibilityLabel("Pull request actions")
             }
         }
     }
