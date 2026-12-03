@@ -349,7 +349,7 @@ export const Loading: Story = {
   decorators: [
     inList(readyPr),
     withPrDetail(null, {
-      githubResponses: { getOpenPRs: () => new Promise(() => {}) },
+      githubResponses: { getPRWithChecks: () => new Promise(() => {}) },
     }),
   ],
   args: { owner: 'borght-dev', repo: 'BorgDock', number: 999 },

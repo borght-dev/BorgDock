@@ -201,6 +201,30 @@ async function settled(page: Page) {
 const depth = (page: Page) => page.locator('.bd-viewstack');
 const detail = (page: Page) => page.locator('.bd-detail');
 
+test('a desktop PR link opens on startup and a later click replaces it', async ({ page }) => {
+  await bootApp(page, '', 'happy-path', {
+    take_desktop_pr_link: () => ({
+      owner: 'test-org',
+      repo: 'borgdock',
+      number: Number(sessionStorage.getItem('linked-pr') ?? 14),
+    }),
+    'plugin:event|listen': ({ event, handler }: Record<string, unknown>) => {
+      if (event === 'desktop-pr-link') {
+        window.addEventListener('desktop-pr-link', handler as EventListener);
+      }
+      return 1;
+    },
+  });
+  await seedMainWindow(page, { prs: PRS });
+  await expect(detail(page).getByRole('heading', { name: 'Detail change 14' })).toBeVisible({ timeout: 20_000 });
+  await page.evaluate(() => {
+    sessionStorage.setItem('linked-pr', '21');
+    window.dispatchEvent(new Event('desktop-pr-link'));
+  });
+  await expect(detail(page).getByRole('heading', { name: 'Detail change 21' })).toBeVisible();
+  await expect(depth(page)).toHaveAttribute('data-depth', '2');
+});
+
 test('a row click opens the full-screen detail with the PR in its header', async ({ page }) => {
   await bootPrList(page);
   await page.locator('.bd-wb-row[data-pr-key="test-org/borgdock#14"]').click();

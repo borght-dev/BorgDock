@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { CiSheetHost } from '@/components/ci-failures/CiSheetHost';
 import { LaunchGuardDialog } from '@/components/ci-failures/LaunchGuardDialog';
@@ -10,8 +11,9 @@ import { T3PrThreadDialog } from '@/components/pr/T3PrThreadDialog';
 import { SplashScreen } from '@/components/SplashScreen';
 import { ToastViewport } from '@/components/shared/Toast';
 import { SetupWizard } from '@/components/wizard/SetupWizard';
+import { commands } from '@/generated/commands';
 import { useDiskSpace } from '@/hooks/useDiskSpace';
-import { useFlyoutSync } from '@/hooks/useFlyoutSync';
+import { openPrFromEvent, useFlyoutSync } from '@/hooks/useFlyoutSync';
 import { useKeyboardNav } from '@/hooks/useKeyboardNav';
 import { useReviewNudges } from '@/hooks/useReviewNudges';
 import { useRunAtStartup } from '@/hooks/useRunAtStartup';
@@ -135,6 +137,31 @@ export default function App() {
   // Flyout + tray sync (updates tray icon, tooltip, flyout window)
   useFlyoutSync();
 
+  useEffect(() => {
+    if (!isInitComplete || needsSetup) return;
+    let active = true;
+    let pending = Promise.resolve();
+    const openPendingLink = () => {
+      pending = pending
+        .then(async () => {
+          if (!active) return;
+          const link = await commands.takeDesktopPrLink();
+          if (link) await openPrFromEvent(link);
+        })
+        .catch((error) => log.warn('Could not open desktop PR link', error));
+    };
+    // Subscribe before checking the launch arguments. A second click while
+    // the webview is starting is then either pending or sends us an event.
+    const listener = listen('desktop-pr-link', openPendingLink);
+    void listener
+      .then(openPendingLink)
+      .catch((error) => log.warn('Desktop PR links unavailable', error));
+    return () => {
+      active = false;
+      void listener.then((unlisten) => unlisten()).catch(() => {});
+    };
+  }, [isInitComplete, needsSetup]);
+
   // Keyboard navigation
   useKeyboardNav();
 
@@ -197,7 +224,6 @@ export default function App() {
     let cancelled = false;
     (async () => {
       try {
-        const { listen } = await import('@tauri-apps/api/event');
         const fn = await listen('open-settings', () => {
           void invoke('open_settings_window', {}).catch((err) =>
             console.error('open_settings_window failed', err),
@@ -224,7 +250,6 @@ export default function App() {
     let cancelled = false;
     (async () => {
       try {
-        const { listen } = await import('@tauri-apps/api/event');
         const fn = await listen('open-focus', () => {
           useUiStore.getState().setActiveSection('focus');
         });

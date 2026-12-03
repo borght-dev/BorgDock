@@ -135,6 +135,18 @@ export function RepoSection({
                 <div className="mt-0.5 truncate font-mono text-[10.5px] text-[var(--color-text-muted)]">
                   {r.worktreeBasePath || '—'} · {r.worktreeSubfolder}
                 </div>
+                <label className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] text-[var(--color-text-secondary)]">
+                  <input
+                    type="checkbox"
+                    className="accent-[var(--color-accent)]"
+                    checked={r.openPrLinksInBorgDock ?? false}
+                    disabled={!r.owner || !r.name}
+                    onChange={(event) =>
+                      updateRepo(i, { openPrLinksInBorgDock: event.target.checked })
+                    }
+                  />
+                  Open PR links in BorgDock
+                </label>
                 {!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(r.owner) && r.owner && (
                   <div className="mt-1 text-[10.5px] text-[var(--color-status-amber)]">
                     Owner must be a GitHub login or organization, not an SSH remote.
@@ -174,6 +186,11 @@ export function RepoSection({
               />
             </div>
           ))}
+          {repos.some((repo) => repo.openPrLinksInBorgDock) && (
+            <p className="text-[11px] text-[var(--color-text-muted)]">
+              On Windows, choose Browser Tamer as the default app for HTTPS to route these links.
+            </p>
+          )}
         </div>
       </Card>
 

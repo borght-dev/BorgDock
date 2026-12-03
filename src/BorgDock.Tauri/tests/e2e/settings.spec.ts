@@ -37,6 +37,20 @@ test('theme toggle calls save_settings', async ({ page }) => {
   await expectInvoked(page, 'save_settings');
 });
 
+test('a repository opts into opening desktop PR links', async ({ page }) => {
+  await bootApp(page, 'settings.html', 'happy-path');
+  await page.getByRole('button', { name: 'Repositories', exact: true }).click();
+  const toggle = page.getByRole('checkbox', { name: 'Open PR links in BorgDock', exact: true });
+  await expect(toggle).not.toBeChecked();
+  await toggle.check();
+  await expect.poll(async () => (await getInvokeLog(page)).some(
+    ({ cmd, args }) => cmd === 'save_settings' && JSON.stringify(args).includes('"openPrLinksInBorgDock":true'),
+  )).toBe(true);
+  await page.locator('#field-tracked-repositories').screenshot({
+    path: test.info().outputPath('repository-pr-links.png'),
+  });
+});
+
 test('Quick Review file requirement defaults off and saves when enabled', async ({ page }) => {
   await bootApp(page, 'settings.html', 'happy-path');
   await page.getByRole('button', { name: 'Appearance', exact: true }).click();

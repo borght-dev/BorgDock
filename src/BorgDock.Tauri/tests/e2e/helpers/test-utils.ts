@@ -128,6 +128,11 @@ export async function bootApp(
           }),
         });
       }
+      // The detail endpoint returns one object, or 404 for a missing PR.
+      // A successful empty list here would overwrite a seeded cached PR.
+      if (/\/repos\/[^/]+\/[^/]+\/pulls\/\d+$/.test(url)) {
+        return route.fulfill({ status: 404, json: { message: 'Not Found' } });
+      }
       // Default: empty list (most GitHub REST endpoints expect arrays).
       return route.fulfill({
         status: 200,

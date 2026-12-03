@@ -106,6 +106,8 @@ pub struct RepoSettings {
     #[serde(default = "default_true")]
     pub enabled: bool,
     #[serde(default)]
+    pub open_pr_links_in_borg_dock: bool,
+    #[serde(default)]
     pub worktree_base_path: String,
     #[serde(default = "default_worktree_subfolder")]
     pub worktree_subfolder: String,

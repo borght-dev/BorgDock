@@ -226,6 +226,7 @@ export const commands = {
 	estimateWorktreePruneSize: (paths: string[]) => typedError<PruneEstimate, string>(__TAURI_INVOKE("estimate_worktree_prune_size", { paths })),
 	runSelfTest: () => typedError<SelfTestResult[], string>(__TAURI_INVOKE("run_self_test")),
 	runtimeVisibility: () => __TAURI_INVOKE<boolean>("runtime_visibility"),
+	takeDesktopPrLink: () => __TAURI_INVOKE<DesktopPrLink | null>("take_desktop_pr_link"),
 	executeSqlQuery: (connectionName: string, query: string, queryId: string | null) => typedError<QueryResult_Serialize, string>(__TAURI_INVOKE("execute_sql_query", { connectionName, query, queryId })),
 	cancelSqlQuery: (queryId: string) => typedError<null, string>(__TAURI_INVOKE("cancel_sql_query", { queryId })),
 	testSqlConnection: (server: string, port: number, database: string, authentication: string, username: string | null, password: string | null, trustServerCertificate: boolean) => typedError<string, string>(__TAURI_INVOKE("test_sql_connection", { server, port, database, authentication, username, password, trustServerCertificate })),
@@ -2106,6 +2107,12 @@ export type ConversationReferences = {
 	mentionedIds: number[],
 };
 
+export type DesktopPrLink = {
+	owner: string,
+	repo: string,
+	number: number,
+};
+
 export type DiscoveredRepo = {
 	owner: string,
 	name: string,
@@ -2949,6 +2956,7 @@ export type RepoSettings_Deserialize = {
 	owner?: string,
 	name?: string,
 	enabled?: boolean,
+	openPrLinksInBorgDock?: boolean,
 	worktreeBasePath?: string,
 	worktreeSubfolder?: string,
 	fixPromptTemplate?: string | null,
@@ -2968,6 +2976,7 @@ export type RepoSettings_Serialize = {
 	owner: string,
 	name: string,
 	enabled: boolean,
+	openPrLinksInBorgDock: boolean,
 	worktreeBasePath: string,
 	worktreeSubfolder: string,
 	fixPromptTemplate: string | null,

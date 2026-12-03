@@ -17,6 +17,7 @@ export interface RepoSettings {
   owner: string;
   name: string;
   enabled: boolean;
+  openPrLinksInBorgDock?: boolean;
   worktreeBasePath: string;
   worktreeSubfolder: string;
   fixPromptTemplate?: string;

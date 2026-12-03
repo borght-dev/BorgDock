@@ -162,6 +162,7 @@ export const DEFAULT_HANDLERS: MockHandlers = {
   reveal_in_file_manager: null,
   show_setup_wizard: null,
   window_ready: null,
+  take_desktop_pr_link: null,
   renderer_heartbeat: null,
   // Additional commands surfaced during smoke (cache, agent, window mgmt,
   // worktree mutations, gh/git plumbing). Defaults are conservative no-ops

@@ -38,6 +38,41 @@ The installer is not code-signed yet, so Windows SmartScreen shows "Windows prot
 
 macOS and Linux have no packaged build yet; they run from source (see below).
 
+### Open GitHub PR links from Windows apps
+
+BorgDock accepts `borgdock.exe --open-pr "https://github.com/owner/repo/pull/42"` on startup or while running. To route ordinary links from apps that use the Windows default browser, configure [Browser Tamer 6](https://codeberg.org/aloneguid/bt) once:
+
+1. In Browser Tamer, choose your usual browser as the default. Under **Transforms**, turn off URL rewriting so links to comments, files and sign-in pages reach the browser intact.
+2. Choose **File → Add custom browser**, select the generic engine and point it at `%LOCALAPPDATA%\BorgDock\borgdock.exe`. Set its arguments to `--open-pr "%url%"`.
+3. Paste the rule below into Browser Tamer's Lua editor. On the BorgDock profile, add a **Lua script** rule and select `rule_borgdock_pr`.
+4. In BorgDock **Settings → Repositories**, check **Open PR links in BorgDock** for each repository you want. New and existing repositories start unchecked.
+5. In Windows **Settings → Apps → Default apps → Browser Tamer**, select **Browser Tamer** for HTTPS. If Teams or Outlook uses its own browser preference, choose **Default browser** there.
+
+```lua
+function rule_borgdock_pr()
+  local source = p.pn:lower()
+  if source == "borgdock.exe" or source == "chrome.exe" then return false end
+  local host, path = p.url:match("^([%a]+://[^/]+)(/.*)$")
+  if not host or host:lower() ~= "https://github.com" then return false end
+  local owner, repo, number = path:match("^/([%w_%-]+)/([%w_.%-]+)/pull/([1-9]%d*)/?$")
+  if not owner or repo == "." or repo == ".." or tonumber(number) > 4294967295 then return false end
+  local repository = (owner .. "/" .. repo):lower()
+  local dir = os.getenv("BORGDOCK_DATA_DIR") or (os.getenv("APPDATA") .. "/BorgDock")
+  local list = io.open(dir .. "/pr-link-repositories.txt", "r")
+  if not list then return false end
+  for entry in list:lines() do
+    if entry == repository then
+      list:close()
+      return true
+    end
+  end
+  list:close()
+  return false
+end
+```
+
+Only PR overview links for checked repositories open in BorgDock. Comment permalinks, changed-file links and BorgDock's **Open on GitHub** action open in your usual browser. Windows sends external HTTPS links through Browser Tamer before it makes this choice.
+
 ### What you need
 
 - A GitHub account. BorgDock uses the [GitHub CLI](https://cli.github.com/) (`gh auth login`) when it's installed, or a personal access token. Several accounts work: pick one per repository.

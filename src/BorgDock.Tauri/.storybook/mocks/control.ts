@@ -109,6 +109,7 @@ export type GithubResponses = {
     | ((args: {
         prNumber: number;
       }) => { pr: PullRequest; baseSha: string } | Promise<{ pr: PullRequest; baseSha: string }>);
+  getPRWithChecks?: { pr: PullRequestWithChecks; checks: CheckRun[] } | (() => Promise<never>);
   getOpenPRs?:
     | PullRequest[]
     | ((args: {

@@ -35,8 +35,7 @@ export const Default: Story = {
     withPrDetail(openPr, {
       invokeResponses: baseInvokes,
       githubResponses: {
-        getOpenPRs: [openPr.pullRequest],
-        getCheckRunsForRef: openPrChecks,
+        getPRWithChecks: { pr: openPr, checks: openPrChecks },
       },
     }),
   ],
@@ -47,7 +46,7 @@ export const LoadingNetwork: Story = {
     withPrDetail(openPr, {
       invokeResponses: baseInvokes,
       githubResponses: {
-        getOpenPRs: () => new Promise(() => {}),
+        getPRWithChecks: () => new Promise(() => {}),
       },
     }),
   ],
@@ -59,8 +58,7 @@ export const MissingParams: Story = {
       invokeResponses: baseInvokes,
       injectedPrParams: null,
       githubResponses: {
-        getOpenPRs: [openPr.pullRequest],
-        getCheckRunsForRef: openPrChecks,
+        getPRWithChecks: { pr: openPr, checks: openPrChecks },
       },
     }),
   ],
@@ -70,9 +68,6 @@ export const PrNotFound: Story = {
   decorators: [
     withPrDetail(openPr, {
       invokeResponses: baseInvokes,
-      githubResponses: {
-        getOpenPRs: [],
-      },
     }),
   ],
 };
@@ -85,8 +80,7 @@ export const LoadSettingsRejects: Story = {
         load_settings: '__throw__',
       },
       githubResponses: {
-        getOpenPRs: [openPr.pullRequest],
-        getCheckRunsForRef: openPrChecks,
+        getPRWithChecks: { pr: openPr, checks: openPrChecks },
       },
     }),
   ],

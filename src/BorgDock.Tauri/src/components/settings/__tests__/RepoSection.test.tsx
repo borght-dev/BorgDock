@@ -41,6 +41,25 @@ describe('RepoSection', () => {
     expect(onChange).toHaveBeenCalledWith([]);
   });
 
+  it('changes link handling only for the selected repository', () => {
+    const repos = [mkRepo(), mkRepo({ name: 'gizmo', openPrLinksInBorgDock: true })];
+    const onChange = vi.fn();
+    render(<RepoSection repos={repos} onChange={onChange} />);
+    const [widget, gizmo] = screen.getAllByRole('checkbox', { name: 'Open PR links in BorgDock' });
+    expect(widget).not.toBeChecked();
+    expect(gizmo).toBeChecked();
+    fireEvent.click(gizmo!);
+    expect(onChange).toHaveBeenLastCalledWith([
+      repos[0],
+      { ...repos[1], openPrLinksInBorgDock: false },
+    ]);
+    fireEvent.click(widget!);
+    expect(onChange).toHaveBeenLastCalledWith([
+      { ...repos[0], openPrLinksInBorgDock: true },
+      repos[1],
+    ]);
+  });
+
   it('scan button disabled when no parent path entered', () => {
     render(<RepoSection repos={[]} onChange={() => {}} />);
     const scanBtn = screen.getByRole('button', { name: /Scan folder/ });

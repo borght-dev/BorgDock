@@ -30,6 +30,7 @@ const manyRepos: RepoSettings[] = Array.from({ length: 6 }, (_, i) => ({
   owner: 'borght-dev',
   name: `repo-${i + 1}`,
   enabled: i % 2 === 0,
+  openPrLinksInBorgDock: i === 0,
   worktreeBasePath: '/Users/dev/projects',
   worktreeSubfolder: `repo-${i + 1}`,
   githubAccount: i % 2 === 0 ? 'borght-dev' : 'dev-work',

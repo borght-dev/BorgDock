@@ -4,7 +4,11 @@ pub mod window;
 use models::AppSettings;
 use serde_json::Value;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+static SETTINGS_IO: Mutex<()> = Mutex::new(());
+const PR_LINK_REPOS_FILE: &str = "pr-link-repositories.txt";
 
 /// Migrate plaintext credentials from settings.json into the OS keychain.
 /// If any credential field is Some, store it in the keychain, clear the field,
@@ -42,7 +46,8 @@ fn migrate_credentials_to_keychain(settings: &mut AppSettings) {
     if migrated {
         log::info!("Migrated plaintext credentials to OS keychain");
         let path = settings_path();
-        let _ = atomic_write(&path, settings);
+        let _guard = SETTINGS_IO.lock().unwrap();
+        let _ = update_settings_files(&path, settings, true);
 
         #[cfg(unix)]
         {
@@ -81,11 +86,58 @@ fn backup_path() -> PathBuf {
 }
 
 /// Atomically writes JSON to a file (write to .tmp, then rename).
-fn atomic_write(path: &PathBuf, settings: &AppSettings) -> Result<(), String> {
+fn atomic_write(path: &Path, settings: &AppSettings) -> Result<(), String> {
     let json = serde_json::to_string_pretty(settings).map_err(|e| e.to_string())?;
-    let tmp = path.with_extension("json.tmp");
-    fs::write(&tmp, &json).map_err(|e| format!("Failed to write temp file: {e}"))?;
+    write_text(path, &json)
+}
+
+fn write_text(path: &Path, contents: &str) -> Result<(), String> {
+    let tmp = path.with_added_extension("tmp");
+    fs::write(&tmp, contents).map_err(|e| format!("Failed to write temp file: {e}"))?;
     fs::rename(&tmp, path).map_err(|e| format!("Failed to rename temp file: {e}"))?;
+    Ok(())
+}
+
+/// Browser Tamer reads one exact owner/repo per line, even with BorgDock closed.
+fn pr_link_repositories(settings: &AppSettings) -> String {
+    let mut names = std::collections::BTreeSet::new();
+    for repo in settings
+        .repos
+        .iter()
+        .filter(|repo| repo.open_pr_links_in_borg_dock)
+    {
+        let name = format!("{}/{}", repo.owner, repo.name);
+        if crate::pr_link::is_repository(&name) {
+            names.insert(name.to_ascii_lowercase());
+        }
+    }
+    names.into_iter().collect::<Vec<_>>().join("\n")
+}
+
+/// Drop the old routing list before committing a change to the selection.
+/// A stopped or failed save then leaves the router sending links to the browser.
+fn update_settings_files(
+    path: &Path,
+    settings: &AppSettings,
+    write_json: bool,
+) -> Result<(), String> {
+    let list_path = path.with_file_name(PR_LINK_REPOS_FILE);
+    let selected = pr_link_repositories(settings);
+    let old = match fs::read(&list_path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+        Err(e) => return Err(format!("Read PR link repositories: {e}")),
+    };
+    let changed = old != selected.as_bytes();
+    if changed && !old.is_empty() {
+        fs::remove_file(&list_path).map_err(|e| format!("Clear PR link repositories: {e}"))?;
+    }
+    if write_json {
+        atomic_write(path, settings)?;
+    }
+    if changed && !selected.is_empty() {
+        write_text(&list_path, &selected)?;
+    }
     Ok(())
 }
 
@@ -241,6 +293,7 @@ pub fn migrate(settings: &mut AppSettings) -> bool {
 
 /// Load settings without the `#[tauri::command]` wrapper — callable from other Rust modules.
 pub fn load_settings_internal() -> Result<AppSettings, String> {
+    let _guard = SETTINGS_IO.lock().unwrap();
     let dir = settings_dir();
     fs::create_dir_all(&dir).map_err(|e| format!("Failed to create settings dir: {e}"))?;
 
@@ -259,9 +312,11 @@ pub fn load_settings_internal() -> Result<AppSettings, String> {
     };
 
     if migrate(&mut settings) {
-        if let Err(e) = save_settings_internal(&settings) {
+        if let Err(e) = write_settings(&settings) {
             log::warn!("settings: failed to persist migrated settings: {e}");
         }
+    } else if let Err(error) = update_settings_files(&main_path, &settings, false) {
+        log::warn!("Could not refresh desktop PR link repositories: {error}");
     }
 
     #[cfg(debug_assertions)]
@@ -292,6 +347,30 @@ pub async fn load_settings() -> Result<AppSettings, String> {
 mod tests {
     use super::merge_json;
     use serde_json::json;
+
+    #[test]
+    fn only_checked_repositories_are_exported_and_removed_on_uncheck() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        let list = dir.path().join(super::PR_LINK_REPOS_FILE);
+        let mut settings: super::AppSettings = serde_json::from_value(json!({"repos": [
+            {"owner": "Example", "name": "First", "openPrLinksInBorgDock": true},
+            {"owner": "Example", "name": "Other"},
+            {"owner": "bad\nother", "name": "repo", "openPrLinksInBorgDock": true}
+        ]}))
+        .unwrap();
+        super::update_settings_files(&path, &settings, true).unwrap();
+        assert_eq!(std::fs::read_to_string(&list).unwrap(), "example/first");
+        settings = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        assert!(settings.repos[0].open_pr_links_in_borg_dock);
+        assert!(!settings.repos[1].open_pr_links_in_borg_dock);
+        std::fs::remove_file(&list).unwrap();
+        super::update_settings_files(&path, &settings, false).unwrap();
+        assert_eq!(std::fs::read_to_string(&list).unwrap(), "example/first");
+        settings.repos[0].open_pr_links_in_borg_dock = false;
+        super::update_settings_files(&path, &settings, true).unwrap();
+        assert!(!list.exists());
+    }
 
     #[test]
     fn v3_seeds_activity_popups_from_the_old_toggles_and_drops_them() {
@@ -440,25 +519,46 @@ fn load_from_backup(main_path: &PathBuf) -> Result<AppSettings, String> {
     if bak_path.exists() {
         if let Ok(json) = fs::read_to_string(&bak_path) {
             if let Ok(settings) = serde_json::from_str::<AppSettings>(&json) {
-                let _ = atomic_write(main_path, &settings);
+                update_settings_files(main_path, &settings, true)?;
                 return Ok(settings);
             }
         }
     }
     let defaults = AppSettings::default();
-    atomic_write(main_path, &defaults)?;
+    update_settings_files(main_path, &defaults, true)?;
     Ok(defaults)
 }
 
 /// Save settings to disk without the `#[tauri::command]` wrapper — callable
 /// from other Rust modules (e.g. window close handlers).
 pub fn save_settings_internal(settings: &AppSettings) -> Result<(), String> {
+    let _guard = SETTINGS_IO.lock().unwrap();
+    write_settings(settings)
+}
+
+pub(crate) fn remove_settings_files() -> Result<(), String> {
+    let _guard = SETTINGS_IO.lock().unwrap();
+    for path in [
+        settings_dir().join(PR_LINK_REPOS_FILE),
+        backup_path(),
+        settings_path(),
+    ] {
+        match fs::remove_file(&path) {
+            Ok(()) => (),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
+            Err(e) => return Err(format!("Remove {}: {e}", path.display())),
+        }
+    }
+    Ok(())
+}
+
+fn write_settings(settings: &AppSettings) -> Result<(), String> {
     let dir = settings_dir();
     fs::create_dir_all(&dir).map_err(|e| format!("Failed to create settings dir: {e}"))?;
 
     atomic_write(&backup_path(), settings)?;
     let path = settings_path();
-    atomic_write(&path, settings)?;
+    update_settings_files(&path, settings, true)?;
 
     #[cfg(unix)]
     {

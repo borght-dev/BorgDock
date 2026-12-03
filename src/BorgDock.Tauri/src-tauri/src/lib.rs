@@ -16,6 +16,7 @@ pub mod keychain;
 pub mod maintenance;
 pub mod notes;
 pub mod phone_link;
+mod pr_link;
 mod runtime;
 mod sqlite_store;
 use tauri::{generate_handler, Emitter, Listener, Manager};
@@ -171,6 +172,7 @@ macro_rules! app_commands {
             maintenance::run_self_test,
             // SQL
             runtime::runtime_visibility,
+            pr_link::take_desktop_pr_link,
             sql::execute_sql_query,
             sql::cancel_sql_query,
             sql::test_sql_connection,
@@ -323,6 +325,13 @@ pub fn run() {
         .build();
 
     let builder = tauri::Builder::default()
+        .manage(pr_link::PendingPrLink(Mutex::new(
+            pr_link::DesktopPrLink::from_args(
+                std::env::args_os()
+                    .skip(1)
+                    .map(|arg| arg.to_string_lossy().into_owned()),
+            ),
+        )))
         .on_page_load(|webview, _| platform::browser_shortcuts::disable(webview))
         .on_window_event(|window, event| {
             match event {
@@ -369,7 +378,14 @@ pub fn run() {
         // process is still alive): the plugin exits the new instance and
         // calls this in the surviving one. Bring the main window forward so
         // the user sees *something* happen instead of a silent no-op.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            if let Some(link) = pr_link::DesktopPrLink::from_args(args.into_iter().skip(1)) {
+                *app.state::<pr_link::PendingPrLink>().0.lock().unwrap() = Some(link);
+                if let Err(error) = app.emit_to("main", "desktop-pr-link", ()) {
+                    log::warn!("Could not notify the main window of a PR link: {error}");
+                }
+                return;
+            }
             log::info!("single-instance: second launch detected, focusing main window");
             let app_handle = app.clone();
             let _ = app.run_on_main_thread(move || {

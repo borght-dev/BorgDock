@@ -1,5 +1,6 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GitHubApiError } from '@/services/github/client';
 
 const mockInvoke = vi.fn().mockResolvedValue(undefined);
 const mockSetTitle = vi.fn().mockResolvedValue(undefined);
@@ -36,19 +37,6 @@ vi.mock('@/components/shared/WindowTitleBar', () => ({
   ),
 }));
 
-vi.mock('@/services/github/aggregate', () => ({
-  aggregatePrWithChecks: (pr: unknown, _checks: unknown) => ({
-    pullRequest: pr,
-    overallStatus: 'green',
-    failedCheckNames: [],
-    failedCheckSuiteIds: [],
-    pendingCheckNames: [],
-    passedCount: 0,
-    skippedCount: 0,
-    totalCheckCount: 0,
-  }),
-}));
-
 vi.mock('@/services/github/auth', () => ({
   getGitHubToken: vi.fn().mockResolvedValue('mock-token'),
 }));
@@ -64,7 +52,7 @@ vi.mock('@/services/github/singleton', () => ({
 }));
 
 vi.mock('@/services/github/pulls', () => ({
-  getOpenPRs: vi.fn().mockResolvedValue([]),
+  getPRWithChecks: vi.fn(),
 }));
 
 import { PrDetailApp } from '../PRDetailApp';
@@ -157,8 +145,10 @@ describe('PrDetailApp', () => {
       ui: { theme: 'light' },
     });
 
-    const { getOpenPRs } = await import('@/services/github/pulls');
-    (getOpenPRs as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    const { getPRWithChecks } = await import('@/services/github/pulls');
+    (getPRWithChecks as ReturnType<typeof vi.fn>).mockRejectedValue(
+      new GitHubApiError('Not found', 404),
+    );
 
     render(<PrDetailApp />);
     await waitFor(() => {
@@ -177,8 +167,11 @@ describe('PrDetailApp', () => {
       ui: { theme: 'light' },
     });
 
-    const { getOpenPRs } = await import('@/services/github/pulls');
-    (getOpenPRs as ReturnType<typeof vi.fn>).mockResolvedValue([mockPr]);
+    const { getPRWithChecks } = await import('@/services/github/pulls');
+    (getPRWithChecks as ReturnType<typeof vi.fn>).mockResolvedValue({
+      pr: { pullRequest: mockPr },
+      checks: [],
+    });
 
     render(<PrDetailApp />);
     await waitFor(() => {

@@ -1,16 +1,17 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GitHubApiError } from '@/services/github/client';
 import type { CheckRun, PullRequest, PullRequestWithChecks } from '@/types';
 
-const { getCheckRunsForRef, getOpenPRs, loadCachedPRs, client } = vi.hoisted(() => ({
+const { getCheckRunsForRef, getPRWithChecks, loadCachedPRs, client } = vi.hoisted(() => ({
   getCheckRunsForRef: vi.fn(),
-  getOpenPRs: vi.fn(),
+  getPRWithChecks: vi.fn(),
   loadCachedPRs: vi.fn(),
   client: { id: 'client' },
 }));
 
 vi.mock('@/services/github/checks', () => ({ getCheckRunsForRef }));
-vi.mock('@/services/github/pulls', () => ({ getOpenPRs }));
+vi.mock('@/services/github/pulls', () => ({ getPRWithChecks }));
 vi.mock('@/services/cache', () => ({ loadCachedPRs }));
 vi.mock('@/services/github/singleton', () => ({
   getClient: () => client,
@@ -83,7 +84,7 @@ function run(id: number, name = `check ${id}`): CheckRun {
 describe('usePrDetailData', () => {
   beforeEach(() => {
     getCheckRunsForRef.mockReset().mockResolvedValue([run(1)]);
-    getOpenPRs.mockReset().mockResolvedValue([]);
+    getPRWithChecks.mockReset().mockRejectedValue(new GitHubApiError('Not found', 404));
     loadCachedPRs.mockReset().mockResolvedValue([]);
     usePrStore.setState({ pullRequests: [], closedPullRequests: [] });
   });
@@ -103,7 +104,7 @@ describe('usePrDetailData', () => {
     await waitFor(() => expect(result.current.checks).toEqual([run(1)]));
     // By head commit, not branch: a fork PR's branch is not in this repo.
     expect(getCheckRunsForRef).toHaveBeenCalledWith(client, 'acme', 'app', 'sha1');
-    expect(getOpenPRs).not.toHaveBeenCalled();
+    expect(getPRWithChecks).not.toHaveBeenCalled();
     expect(loadCachedPRs).not.toHaveBeenCalled();
   });
 
@@ -180,23 +181,24 @@ describe('usePrDetailData', () => {
     expect(result.current.checks).toEqual([run(3)]);
   });
 
-  it('loads a PR that is not in the list from GitHub, with a spinner first', async () => {
-    getOpenPRs.mockResolvedValue([pull({ number: 6 }), pull()]);
+  it('opens an uncached merged PR by number, with a spinner first', async () => {
+    const merged = withChecks(pull({ state: 'closed', mergedAt: '2026-09-24T11:00:00Z' }));
+    getPRWithChecks.mockResolvedValue({ pr: merged, checks: [run(1)] });
     const { result } = renderHook(() => usePrDetailData(TARGET));
     expect(result.current.pr).toBeNull();
     expect(result.current.isLoading).toBe(true);
 
-    await waitFor(() => expect(result.current.pr?.pullRequest.number).toBe(7));
+    await waitFor(() => expect(result.current.pr).toBe(merged));
     expect(result.current.isLoading).toBe(false);
     expect(result.current.checks).toEqual([run(1)]);
-    expect(getOpenPRs).toHaveBeenCalledWith(client, 'acme', 'app');
+    expect(getPRWithChecks).toHaveBeenCalledWith(client, 'acme', 'app', 7);
     expect(loadCachedPRs).toHaveBeenCalledWith('acme', 'app');
   });
 
   it('shows the cached PR before GitHub answers', async () => {
     const cached = withChecks(pull({ title: 'From cache' }));
     loadCachedPRs.mockResolvedValue([cached]);
-    getOpenPRs.mockReturnValue(new Promise(() => {}));
+    getPRWithChecks.mockReturnValue(new Promise(() => {}));
     const { result } = renderHook(() => usePrDetailData(TARGET));
     await waitFor(() => expect(result.current.pr).toBe(cached));
     expect(result.current.isLoading).toBe(false);
@@ -211,11 +213,11 @@ describe('usePrDetailData', () => {
   it('runs `prepare` first and uses the client it returns (the pop-out)', async () => {
     const own = { id: 'pop-out client' };
     const prepare = vi.fn().mockResolvedValue(own);
-    getOpenPRs.mockResolvedValue([pull()]);
+    getPRWithChecks.mockResolvedValue({ pr: withChecks(pull()), checks: [] });
     const { result } = renderHook(() => usePrDetailData(TARGET, { prepare: prepare as never }));
     await waitFor(() => expect(result.current.pr).not.toBeNull());
     expect(prepare).toHaveBeenCalledTimes(1);
-    expect(getOpenPRs).toHaveBeenCalledWith(own, 'acme', 'app');
+    expect(getPRWithChecks).toHaveBeenCalledWith(own, 'acme', 'app', 7);
   });
 
   it('reports missing parameters', () => {

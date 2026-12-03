@@ -19,11 +19,6 @@ fn cache_db_path() -> Result<PathBuf, String> {
     Ok(crate::app_data::directory().join("prcache.db"))
 }
 
-/// Returns the settings.json path.
-fn settings_file_path() -> Result<PathBuf, String> {
-    Ok(crate::app_data::directory().join("settings.json"))
-}
-
 fn dir_size(p: &Path) -> u64 {
     let Ok(rd) = std::fs::read_dir(p) else {
         return 0;
@@ -141,13 +136,7 @@ pub async fn reset_all_settings(
         activity.close();
         crate::sqlite_store::remove_files(&activity.path());
 
-        // Drop settings file
-        let settings_path = settings_file_path()?;
-        if settings_path.exists() {
-            std::fs::remove_file(&settings_path)
-                .map_err(|e| format!("Failed to remove settings: {e}"))?;
-        }
-        Ok::<(), String>(())
+        crate::settings::remove_settings_files()
     })
     .await
     .map_err(|e| format!("Task join error: {e}"))??;
