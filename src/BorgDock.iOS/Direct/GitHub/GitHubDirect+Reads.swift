@@ -19,8 +19,12 @@ extension GitHubDirect {
     /// A page waits this long for Azure DevOps before it shows without its work items' titles.
     private static let workItemsWithin: Duration = .seconds(4)
 
-    /// The account that reads a pull request: the one the list read it with, else one that knows its owner.
+    /// Keep a merge-capable author account selected even if the list refreshes through another account.
     func account(for key: PrKey) throws -> String {
+        if let cached = detailCache[key.key], let repository = cached.raw.repository, repository.viewerCanMerge,
+           repository.pullRequest?.shared.author?.login.caseInsensitiveCompare(cached.account) == .orderedSame {
+            return cached.account
+        }
         if let known = records[key.key]?.account ?? detailCache[key.key]?.account { return known }
         let owner = key.owner.lowercased()
         if let sameOwner = records.values.first(where: { $0.owner.lowercased() == owner })?.account { return sameOwner }
@@ -39,15 +43,22 @@ extension GitHubDirect {
         return entry
     }
 
-    /// A repository no poll has shown may belong to another account: the first one that can see it reads it from now on.
+    /// Use the first account that can read the PR, with preference for its connected author if that account can merge.
     private func readDetail(_ key: PrKey) async throws -> (raw: RawDetail, account: String) {
         let first = try account(for: key)
         let readers = [first] + logins.filter { $0 != first }
         let variables: [String: GraphQLValue] = ["owner": .string(key.owner), "repo": .string(key.repo), "number": .int(key.number)]
-        for account in readers {
+        for (index, account) in readers.enumerated() {
             do {
                 let raw = try await client(account).graphql(GitHubQueries.detail, variables, as: RawDetail.self)
-                if raw.repository?.pullRequest != nil { return (raw, account) }
+                guard let pr = raw.repository?.pullRequest else { continue }
+                if let author = pr.shared.author?.login,
+                   let authorAccount = readers.dropFirst(index + 1).first(where: { $0.caseInsensitiveCompare(author) == .orderedSame }),
+                   let own = try? await client(authorAccount).graphql(GitHubQueries.detail, variables, as: RawDetail.self),
+                   let repository = own.repository, repository.viewerCanMerge, repository.pullRequest != nil {
+                    return (own, authorAccount)
+                }
+                return (raw, account)
             } catch let error as GitHubError where [401, 403, 404].contains(error.status) {
                 continue
             }
@@ -87,7 +98,7 @@ extension GitHubDirect {
             allowedMergeMethods: methods,
             defaultMergeMethod: preferred.flatMap { methods.contains($0) ? $0 : nil } ?? methods.first ?? .merge,
             deleteBranchOnMerge: repository.deleteBranchOnMerge,
-            viewerCanMerge: ["ADMIN", "MAINTAIN", "WRITE"].contains(repository.viewerPermission ?? ""),
+            viewerCanMerge: repository.viewerCanMerge,
             workItems: await workItems(named: summary.workItemIds),
             threads: []
         )

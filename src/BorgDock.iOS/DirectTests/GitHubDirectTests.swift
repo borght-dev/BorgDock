@@ -286,6 +286,36 @@ final class GitHubDirectTests: XCTestCase {
 
     // MARK: Writes
 
+    func testAnAuthoredPullRequestMergesWithItsWritableAccountAfterTheListRefreshes() async throws {
+        world.mine = Fake.pullRequest(number: 2, author: "koen", headSha: "h2", requested: ["work"])
+        world.install()
+        var authored = world.mine
+        authored["commits"] = ["totalCount": 1]
+        authored["reviews"] = ["nodes": [Any]()]
+        authored["reviewRequestsFull"] = ["nodes": [Any]()]
+        GitHubFake.onGraphql("PrDetail") { [authored] seen in
+            .data(["repository": [
+                "squashMergeAllowed": true, "mergeCommitAllowed": false, "rebaseMergeAllowed": false, "deleteBranchOnMerge": false,
+                "viewerPermission": seen.reader == "koen" ? "WRITE" : "READ", "viewerDefaultMergeMethod": "SQUASH", "pullRequest": authored,
+            ]])
+        }
+        GitHubFake.onGraphql("BypassMerge", data: ["mergePullRequest": ["pullRequest": ["merged": true]]])
+
+        let service = world.service(accounts: ["work", "koen"])
+        let key = GitHubWorld.two
+        let detail = try await service.pullRequest(key)
+        XCTAssertEqual(GitHubFake.operations("PrDetail").map(\.reader), ["work", "koen"])
+        XCTAssertTrue(detail.isMine)
+        XCTAssertTrue(detail.viewerCanMerge)
+
+        let focus = try await service.refresh()
+        XCTAssertEqual(focus.pullRequests.first(where: { $0.prKey == key })?.account, "work")
+        let request = MergeRequest(method: .squash, commitTitle: "Round totals", commitMessage: "", deleteBranch: false, headSha: detail.headSha)
+        let result = try await service.merge(key, request, bypass: true)
+        XCTAssertTrue(result.merged)
+        XCTAssertEqual(GitHubFake.operations("BypassMerge").map(\.reader), ["koen"])
+    }
+
     func testMergeAMovedHeadIsAConflictAndNothingMerges() async throws {
         let service = world.service()
         let request = MergeRequest(method: .squash, commitTitle: "Round totals", commitMessage: "", deleteBranch: true, headSha: "old")

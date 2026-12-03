@@ -139,6 +139,10 @@ final class AppModel {
         (direct?.credentials.gitHub ?? []).map { Person(login: $0.login, name: $0.name, avatarUrl: $0.avatarUrl) }
     }
 
+    func authoredByMe(_ pr: PrSummary) -> Bool {
+        pr.isMine || reviewAccounts.contains { $0.login.caseInsensitiveCompare(pr.author.login) == .orderedSame }
+    }
+
     /// Rerun needs a token that may write Actions. The server reruns with its own.
     func canRerunChecks(of pr: PrSummary) -> Bool { direct?.mayRerunChecks(pr.account) ?? true }
 

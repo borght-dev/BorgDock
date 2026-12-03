@@ -242,7 +242,7 @@ struct PullRequestView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     if app.isReview, !peek, selection == PrPageSection.comments.rawValue,
-                       detail.isMine, detail.state == .open, !detail.isDraft, detail.viewerCanMerge {
+                       app.authoredByMe(detail.summary), detail.state == .open, !detail.isDraft, detail.viewerCanMerge {
                         Button { app.router.present(.merge(key)) } label: { Label("Merge…", systemImage: "arrow.triangle.merge") }
                             .accessibilityIdentifier("pr-menu-merge")
                     }

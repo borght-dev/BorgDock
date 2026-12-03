@@ -35,7 +35,7 @@ struct PrContextMenu: View {
                 }
                 .disabled(pr.isDraft)
             }
-            if pr.canOpenMergeSheet(inReview: app.isReview) {
+            if pr.canOpenMergeSheet(in: app) {
                 Button { app.router.present(.merge(pr.prKey)) } label: { Label("Merge…", systemImage: "arrow.triangle.merge") }
             }
             if pr.checks.failed > 0 {
@@ -62,6 +62,7 @@ enum PrSwipeHint {
 extension View {
     /// Swipe right to review; swipe left to snooze, or merge when it can be merged. A full swipe left opens the merge
     /// sheet, never a blind merge.
+    @MainActor
     func prSwipeActions(_ pr: PrSummary, app: AppModel, enabled: Bool = true) -> some View {
         self
             .swipeActions(edge: .leading, allowsFullSwipe: true) {
@@ -75,7 +76,7 @@ extension View {
             }
             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                 if enabled {
-                    if pr.canOpenMergeSheet(inReview: app.isReview) {
+                    if pr.canOpenMergeSheet(in: app) {
                         Button {
                             UserDefaults.standard.set(true, forKey: PrSwipeHint.key)
                             app.router.present(.merge(pr.prKey))
@@ -93,8 +94,9 @@ extension View {
 }
 
 private extension PrSummary {
-    func canOpenMergeSheet(inReview: Bool) -> Bool {
+    @MainActor
+    func canOpenMergeSheet(in app: AppModel) -> Bool {
         // The sheet can offer a bypass for your PR even when regular merge is blocked by checks.
-        canMerge || (inReview && isMine && state == .open && !isDraft && mergeable != .conflicting)
+        canMerge || (app.isReview && app.authoredByMe(self) && state == .open && !isDraft && mergeable != .conflicting)
     }
 }
