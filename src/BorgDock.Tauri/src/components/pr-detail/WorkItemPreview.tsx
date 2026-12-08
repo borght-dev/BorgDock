@@ -111,7 +111,7 @@ export function WorkItemPreview({
   item?: WorkItem;
   onClose: () => void;
 }) {
-  const data = useWorkItemDetailData(id, { initialItem: item, resolveImages: true });
+  const data = useWorkItemDetailData(id, { initialItem: item });
   const [tab, setTab] = useState('details');
   const bodyRef = useRef<HTMLDivElement>(null);
   // A big peek (a large screen) shows every field open and every rail group.

@@ -1,73 +1,101 @@
 import { invoke } from '@tauri-apps/api/core';
-import { type RefObject, useEffect, useRef } from 'react';
+import { type RefObject, useEffect } from 'react';
+import { createLogger } from '@/services/logger';
 import { useSettingsStore } from '@/stores/settings-store';
 
-/**
- * Post-render hook that finds <img> elements pointing to dev.azure.com
- * inside the given container, fetches them with the ADO PAT auth header,
- * and replaces the src with a blob URL so the images actually render.
- */
-export function useAdoImageAuth(containerRef: RefObject<HTMLElement | null>, htmlContent?: string) {
-  const blobUrls = useRef<string[]>([]);
+const log = createLogger('ado-images');
+const ATTACHMENT_PATH = /\/_apis\/wit\/attachments\/[^/]+\/?$/i;
 
+function attachmentUrl(src: string, org: string): URL | null {
+  let url: URL;
+  try {
+    url = new URL(src);
+  } catch {
+    return null;
+  }
+  if (
+    url.protocol !== 'https:' ||
+    url.username ||
+    url.password ||
+    url.port ||
+    !ATTACHMENT_PATH.test(url.pathname)
+  ) {
+    return null;
+  }
+
+  const sameOrg =
+    url.hostname === 'dev.azure.com'
+      ? url.pathname.split('/')[1]?.toLowerCase() === org
+      : url.hostname === `${org}.visualstudio.com`;
+  return sameOrg ? url : null;
+}
+
+async function loadImage(url: URL, authHeader: string, signal: AbortSignal): Promise<string> {
+  const response = await fetch(url.href, {
+    headers: { Authorization: authHeader },
+    redirect: 'error',
+    signal,
+  });
+  if (!response.ok) throw new Error(`ADO attachment returned HTTP ${response.status}`);
+
+  const blob = await response.blob();
+  const mimeType = blob.type.split(';', 1)[0]?.trim();
+  if (!mimeType?.startsWith('image/')) throw new Error('ADO attachment response was not an image');
+
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob.slice(0, blob.size, mimeType));
+  });
+}
+
+/** Inline protected ADO attachments as image data URLs that the packaged webview can display. */
+export function useAdoImageAuth(containerRef: RefObject<HTMLElement | null>, htmlContent?: string) {
   useEffect(() => {
     const el = containerRef.current;
     if (!el || !htmlContent) return;
 
     const ado = useSettingsStore.getState().settings.azureDevOps;
-    if (!ado.organization) return;
+    const org = (ado.organization ?? '').trim().toLowerCase();
+    if (!org) return;
+    const attachments = Array.from(el.querySelectorAll('img')).flatMap((img) => {
+      const url = attachmentUrl(img.getAttribute('src') ?? '', org);
+      return url ? [{ img, url }] : [];
+    });
+    if (attachments.length === 0) return;
 
-    let cancelled = false;
+    const controller = new AbortController();
+    const { signal } = controller;
 
-    (async () => {
-      let authHeader: string;
-      try {
-        authHeader = await invoke<string>('ado_resolve_auth_header', {
-          authMethod: ado.authMethod,
-          pat: ado.authMethod === 'pat' ? (ado.personalAccessToken ?? '') : null,
-        });
-      } catch {
-        return;
-      }
+    void invoke<string>('ado_resolve_auth_header', {
+      authMethod: ado.authMethod,
+      pat: ado.authMethod === 'pat' ? (ado.personalAccessToken ?? '') : null,
+    })
+      .then((authHeader) => {
+        if (signal.aborted) return;
 
-      if (cancelled) return;
+        for (const { img, url } of attachments) {
+          img.style.opacity = '0';
+          img.style.transition = 'opacity 0.2s';
+          void loadImage(url, authHeader, signal)
+            .then((src) => {
+              if (!signal.aborted) img.src = src;
+            })
+            .catch((error) => {
+              if (!signal.aborted)
+                log.debug('Could not load work item image', { error: String(error) });
+            })
+            .finally(() => {
+              if (!signal.aborted) img.style.opacity = '1';
+            });
+        }
+      })
+      .catch((error) => {
+        if (!signal.aborted)
+          log.debug('Could not authenticate work item images', { error: String(error) });
+      });
 
-      const imgs = el.querySelectorAll<HTMLImageElement>('img');
-
-      for (const img of imgs) {
-        const src = img.getAttribute('src') ?? '';
-        // All images in ADO HTML content require auth — skip only data: URIs and blob: URIs
-        if (!src.startsWith('http')) continue;
-
-        // Hide broken image while loading
-        img.style.opacity = '0';
-        img.style.transition = 'opacity 0.2s';
-
-        fetch(src, { headers: { Authorization: authHeader } })
-          .then((r) => {
-            if (!r.ok) throw new Error(`${r.status}`);
-            return r.blob();
-          })
-          .then((blob) => {
-            if (cancelled) return;
-            const url = URL.createObjectURL(blob);
-            blobUrls.current.push(url);
-            img.src = url;
-            img.style.opacity = '1';
-          })
-          .catch(() => {
-            if (cancelled) return;
-            img.style.opacity = '1'; // show broken state
-          });
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-      for (const url of blobUrls.current) {
-        URL.revokeObjectURL(url);
-      }
-      blobUrls.current = [];
-    };
+    return () => controller.abort();
   }, [containerRef, htmlContent]);
 }
