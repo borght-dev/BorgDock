@@ -1,5 +1,6 @@
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { useRef, useState } from 'react';
+import { useAutomaticImageDownload } from '@/hooks/useAutomaticImageDownload';
 import type { ProofImage } from '@/services/review-proof';
 import { DetailDialog } from './DetailDialog';
 import { Button } from './primitives';
@@ -149,9 +150,10 @@ export function ImagePreview({
   disabled?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
+  const automatic = useAutomaticImageDownload(image.src);
   return (
     <HoverPopover
-      disabled={disabled || failed}
+      disabled={disabled || failed || !automatic}
       maxWidth={600}
       maxHeight={360}
       content={
@@ -173,8 +175,10 @@ export function ImagePreview({
       >
         {failed ? (
           <span>Image unavailable · Click for browser fallback</span>
-        ) : (
+        ) : automatic ? (
           <img src={image.src} alt={image.alt} loading="lazy" onError={() => setFailed(true)} />
+        ) : (
+          <span>{automatic === false ? `Load image · ${image.alt}` : image.alt}</span>
         )}
       </button>
     </HoverPopover>

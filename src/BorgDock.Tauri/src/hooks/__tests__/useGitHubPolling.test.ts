@@ -270,7 +270,7 @@ describe('useGitHubPolling', () => {
     });
   });
 
-  it('leaves viewer detection to initialization', () => {
+  it('does not make a GitHub request before the first poll', () => {
     renderHook(() => useGitHubPolling(makeSettings()));
     expect(mockFetchFn).not.toHaveBeenCalled();
   });

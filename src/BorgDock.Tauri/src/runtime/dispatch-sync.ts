@@ -1,4 +1,5 @@
 import { bringMainWindowForward } from '@/hooks/useFlyoutSync';
+import { backgroundDownloadsAllowed } from '@/services/background-downloads';
 import { runItemAction, showDispatchItem } from '@/services/dispatch/actions';
 import { recallHosts } from '@/services/dispatch/host-memory';
 import { configuredHosts, isRemote, LOCAL_HOST } from '@/services/dispatch/hosts';
@@ -66,13 +67,22 @@ function remoteHosts() {
 export function startDispatchSync(): () => void {
   void useDispatchStore.getState().restorePersisted().then(recomputeOverview);
   void recallHosts(remoteHosts().map((host) => host.id)).then(recomputeOverview);
-  syncAll(false);
+  let unmounted = false;
+  void backgroundDownloadsAllowed().then((allowed) => {
+    if (unmounted) return;
+    if (allowed) syncAll(false);
+    else void syncHost(LOCAL_HOST);
+  });
 
   const localPoll = new PollingManager(() => syncHost(LOCAL_HOST), T3_POLL_MS);
-  const remotePoll = new PollingManager(async () => {
-    await Promise.all(remoteHosts().map((host) => syncHost(host)));
-  }, REMOTE_T3_POLL_MS);
-  const adoPoll = new PollingManager(() => syncItems(), ADO_POLL_MS);
+  const remotePoll = new PollingManager(
+    async () => {
+      await Promise.all(remoteHosts().map((host) => syncHost(host)));
+    },
+    REMOTE_T3_POLL_MS,
+    backgroundDownloadsAllowed,
+  );
+  const adoPoll = new PollingManager(() => syncItems(), ADO_POLL_MS, backgroundDownloadsAllowed);
   const polls = [localPoll, remotePoll, adoPoll];
   const untracks = polls.map((poll) => trackPolling(poll));
   for (const poll of polls) poll.startDeferred();
@@ -81,7 +91,6 @@ export function startDispatchSync(): () => void {
   document.addEventListener('borgdock-refresh', onRefresh);
 
   let stopListening: (() => void) | undefined;
-  let unmounted = false;
   listenToOtherWindows()
     .then((stop) => {
       if (unmounted) stop();

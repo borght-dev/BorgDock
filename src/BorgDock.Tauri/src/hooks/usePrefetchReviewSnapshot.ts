@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { backgroundDownloadsAllowed } from '@/services/background-downloads';
 import { getClientForRepo } from '@/services/github/singleton';
 import { loadCachedReviewSnapshot } from '@/services/quick-review';
 import { ensureReviewGuide } from '@/stores/review-guide-store';
@@ -18,10 +19,12 @@ export function usePrefetchReviewSnapshot(
     if (!client || !pr || pr.state.toLowerCase() !== 'open') return;
     let current = true;
     // Opening the review retries a failed preload and displays any error.
-    void loadCachedReviewSnapshot(client, pr)
-      .then((snapshot) => {
-        if (!current) return;
-        if (guide) void ensureReviewGuide(snapshot);
+    void backgroundDownloadsAllowed()
+      .then((allowed) => (allowed && current ? loadCachedReviewSnapshot(client, pr) : null))
+      .then(async (snapshot) => {
+        if (!snapshot || !guide || !current) return;
+        const allowed = await backgroundDownloadsAllowed();
+        if (allowed && current) await ensureReviewGuide(snapshot);
       })
       .catch(() => {});
     return () => {

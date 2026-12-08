@@ -225,6 +225,11 @@ export const commands = {
 	resetAllSettings: () => typedError<null, string>(__TAURI_INVOKE("reset_all_settings")),
 	estimateWorktreePruneSize: (paths: string[]) => typedError<PruneEstimate, string>(__TAURI_INVOKE("estimate_worktree_prune_size", { paths })),
 	runSelfTest: () => typedError<SelfTestResult[], string>(__TAURI_INVOKE("run_self_test")),
+	/**
+	 *  Windows may recognize a hotspot itself, or the user can mark that Wi-Fi
+	 *  profile as metered. Read the current profile so reconnects need no restart.
+	 */
+	backgroundDownloadsAllowed: () => __TAURI_INVOKE<boolean>("background_downloads_allowed"),
 	runtimeVisibility: () => __TAURI_INVOKE<boolean>("runtime_visibility"),
 	executeSqlQuery: (connectionName: string, query: string, queryId: string | null) => typedError<QueryResult_Serialize, string>(__TAURI_INVOKE("execute_sql_query", { connectionName, query, queryId })),
 	cancelSqlQuery: (queryId: string) => typedError<null, string>(__TAURI_INVOKE("cancel_sql_query", { queryId })),

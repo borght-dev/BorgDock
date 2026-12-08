@@ -169,8 +169,10 @@ macro_rules! app_commands {
             maintenance::reset_all_settings,
             maintenance::estimate_worktree_prune_size,
             maintenance::run_self_test,
-            // SQL
+            // Runtime
+            runtime::background_downloads_allowed,
             runtime::runtime_visibility,
+            // SQL
             sql::execute_sql_query,
             sql::cancel_sql_query,
             sql::test_sql_connection,

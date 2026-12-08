@@ -1,6 +1,7 @@
 import { listen } from '@tauri-apps/api/event';
 import { bringMainWindowForward } from '@/hooks/useFlyoutSync';
 import { ingestCiGroups } from '@/services/activity/adapters/ci';
+import { backgroundDownloadsAllowed } from '@/services/background-downloads';
 import {
   OPEN_CI_SHEET_EVENT,
   SHOW_CI_GROUP_EVENT,
@@ -72,28 +73,31 @@ async function listenAll(
  * sync restarts this too.
  */
 export function startCiFailuresSync(): () => void {
+  let stopped = false;
   const sync = new CiFailureSync(
     () => repoContextsOf(settings().repos, getClientForRepo),
     () => ciFailureSettings(settings()),
     () => settings().gitHub.username,
   );
   // Collection is advisory: a failed pass is logged and the next poll tries again.
-  const attempt = (step: string, work: Promise<unknown>) =>
-    void work.catch((error) => log.warn(`${step} failed`, { error: String(error) }));
-  attempt('resume', sync.resume());
+  const attempt = (step: string, work: () => Promise<unknown>) =>
+    void backgroundDownloadsAllowed()
+      .then((allowed) => (allowed && !stopped ? work() : undefined))
+      .catch((error) => log.warn(`${step} failed`, { error: String(error) }));
+  attempt('resume', () => sync.resume());
   if (usePrStore.getState().lastPollTime)
-    attempt('observe', sync.observe(usePrStore.getState().pullRequests));
+    attempt('observe', () => sync.observe(usePrStore.getState().pullRequests));
   const unsubscribePolls = usePrStore.subscribe((state, previous) => {
     if (state.lastPollTime && state.lastPollTime !== previous.lastPollTime) {
-      attempt('observe', sync.observe(state.pullRequests));
+      attempt('observe', () => sync.observe(state.pullRequests));
     }
   });
   const unsubscribeSettings = useSettingsStore.subscribe((state, previous) => {
     const now = ciFailureSettings(state.settings);
     const before = ciFailureSettings(previous.settings);
-    if (now.enabled && !before.enabled) attempt('resume', sync.resume());
+    if (now.enabled && !before.enabled) attempt('resume', () => sync.resume());
     if (now.includeDefaultBranch && !before.includeDefaultBranch)
-      attempt('default branch watch', sync.observeDefaultBranches());
+      attempt('default branch watch', () => sync.observeDefaultBranches());
   });
 
   const tracker = new CiEventTracker();
@@ -137,23 +141,23 @@ export function startCiFailuresSync(): () => void {
     }
   };
 
-  const branches = () => void sync.observeDefaultBranches();
+  const branches = () => attempt('default branch watch', () => sync.observeDefaultBranches());
+  const followUpInBackground = () => attempt('follow-up', followUp);
   const prune = () => void sync.retention(enabledScopes());
   const first = setTimeout(() => {
     branches();
     prune();
-    void followUp();
+    followUpInBackground();
   }, FIRST_RUN_DELAY_MS);
   const timers = [
     setInterval(branches, DEFAULT_BRANCH_MS),
     setInterval(prune, RETENTION_MS),
-    setInterval(() => void followUp(), FOLLOW_UP_MS),
+    setInterval(followUpInBackground, FOLLOW_UP_MS),
     setInterval(checkEvents, OWNER_CHECK_MS),
   ];
   const stopFollowing = followCiFailures(enabledScopes);
 
   let stopListening: (() => void) | undefined;
-  let stopped = false;
   void listenAll([
     [CI_FAILURES_CHANGED_EVENT, (payload) => sync.forget((payload as CiFailuresChange).scopes)],
     [

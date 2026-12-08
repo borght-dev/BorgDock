@@ -2,6 +2,7 @@ import type { AdoQueryTreeNode } from '@/components/work-items/QueryBrowser';
 import { executeQuery, getQueryTree } from '@/services/ado/queries';
 import { adoClient } from '@/services/ado/singleton';
 import { getCurrentUserDisplayName } from '@/services/ado/workitems';
+import { backgroundDownloadsAllowed } from '@/services/background-downloads';
 import { PollingManager } from '@/services/polling';
 import { useWorkItemsStore } from '@/stores/work-items-store';
 import type { AdoQuery, AppSettings } from '@/types';
@@ -70,6 +71,7 @@ export function startAdoSync(getSettings: () => AppSettings) {
       return queryId ? executeQuery(client, queryId) : [];
     },
     (ado.pollIntervalSeconds || 120) * 1000,
+    backgroundDownloadsAllowed,
   );
   manager.onResult = (items) => {
     if (stopped || requestedQuery !== useWorkItemsStore.getState().selectedQueryId) return;

@@ -167,6 +167,7 @@ export const DEFAULT_HANDLERS: MockHandlers = {
   // worktree mutations, gh/git plumbing). Defaults are conservative no-ops
   // or empty arrays — specs override when they need real values.
   cache_init: null,
+  background_downloads_allowed: true,
   cache_save_tab_data: null,
   cache_load_tab_data: null,
   cache_save_etags: null,
