@@ -1,0 +1,9 @@
+[
+  {
+    "slug": "copy-borgdock-link",
+    "storyId": "pr-detail-prdetailpanel--merged",
+    "theme": "light",
+    "viewport": { "width": 840, "height": 550 },
+    "readySelector": "[data-action-bar] button:has-text('Copy BorgDock link')"
+  }
+]
