@@ -192,38 +192,6 @@ function ensureTypes(client: AdoClient): Promise<void> {
   return typesRequest;
 }
 
-// ---- Image auth (pop-out) ----
-
-async function replaceAdoImageUrls(html: string, pat: string): Promise<string> {
-  const authHeader = `Basic ${btoa(`:${pat}`)}`;
-  const imgRegex = /(<img[^>]+src=["'])([^"']*(?:dev\.azure\.com|visualstudio\.com)[^"']*)(["'])/gi;
-  const matches = [...html.matchAll(imgRegex)];
-  if (matches.length === 0) return html;
-  let result = html;
-  for (const match of matches) {
-    const url = match[2]!;
-    try {
-      const response = await fetch(url, { headers: { Authorization: authHeader } });
-      if (!response.ok) continue;
-      const blobUrl = URL.createObjectURL(await response.blob());
-      result = result.replace(url, blobUrl);
-    } catch {
-      // Leave the original URL.
-    }
-  }
-  return result;
-}
-
-/** The item's long-text fields with their ADO images inlined, by field. */
-async function processFieldImages(item: WorkItem, pat: string): Promise<Record<string, string>> {
-  const processed: Record<string, string> = {};
-  for (const [key, value] of Object.entries(item.fields)) {
-    if (typeof value !== 'string' || key === 'System.History' || !/<img/i.test(value)) continue;
-    processed[key] = await replaceAdoImageUrls(value, pat);
-  }
-  return processed;
-}
-
 // ---- The hook ----
 
 export interface UseWorkItemDetailDataOptions {
@@ -237,8 +205,6 @@ export interface UseWorkItemDetailDataOptions {
   prepare?: () => Promise<AzureDevOpsSettings>;
   /** Called with each freshly loaded item (the pop-out titles its window). */
   onLoaded?: (item: WorkItem) => void;
-  /** Inline the ADO images of rich-text fields with the PAT (the pop-out). */
-  resolveImages?: boolean;
 }
 
 export interface WorkItemDetailDataResult {
@@ -298,7 +264,6 @@ export function useWorkItemDetailData(
     options.prepare ? null : useSettingsStore.getState().settings.azureDevOps,
   );
   const [availableStates, setAvailableStates] = useState<string[]>([]);
-  const [processedHtml, setProcessedHtml] = useState<Record<string, string> | null>(null);
   const [comments, setComments] = useState<WorkItemComment[]>([]);
   const [isLoadingComments, setIsLoadingComments] = useState(false);
   const [isLoading, setIsLoading] = useState(seedItem === undefined);
@@ -326,7 +291,6 @@ export function useWorkItemDetailData(
       setIsLoading(seed === null);
     }
     setComments((c) => (c.length === 0 ? c : []));
-    setProcessedHtml(null);
     setAvailableStates((s) => (s.length === 0 ? s : []));
     setStatusText(undefined);
     setError(null);
@@ -334,7 +298,7 @@ export function useWorkItemDetailData(
     let cancelled = false;
     (async () => {
       try {
-        const { prepare, onLoaded, resolveImages } = optionsRef.current;
+        const { prepare, onLoaded } = optionsRef.current;
         const settings = prepare
           ? await prepare()
           : useSettingsStore.getState().settings.azureDevOps;
@@ -394,13 +358,6 @@ export function useWorkItemDetailData(
           .finally(() => {
             if (!cancelled) setIsLoadingComments(false);
           });
-
-        const pat = settings.personalAccessToken;
-        if (resolveImages && pat) {
-          const processed = await processFieldImages(item, pat);
-          if (cancelled) return;
-          setProcessedHtml(processed);
-        }
       } catch (err) {
         if (cancelled) return;
         log.error('failed to load work item', err, { id });
@@ -528,11 +485,8 @@ export function useWorkItemDetailData(
   }, [workItem, workItemTypeLayouts]);
   const form = useMemo(() => {
     if (!workItem) return null;
-    const shown = processedHtml
-      ? { ...workItem, fields: { ...workItem.fields, ...processedHtml } }
-      : workItem;
-    return buildFormModel(shown, layout, fieldDefinitions);
-  }, [workItem, processedHtml, layout, fieldDefinitions]);
+    return buildFormModel(workItem, layout, fieldDefinitions);
+  }, [workItem, layout, fieldDefinitions]);
 
   return {
     workItem,

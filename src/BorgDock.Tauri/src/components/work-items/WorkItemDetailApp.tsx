@@ -15,7 +15,7 @@ import { useAdjacentNav } from './WorkItemDetailPanel/useAdjacentNav';
 
 /**
  * The pop-out window has its own stores: load the settings, fill its
- * settings store (useAdoImageAuth reads the PAT there). The theme is the
+ * settings store (useAdoImageAuth reads its credentials there). The theme is the
  * entry's job (startWindowTheme in workitem-detail-main.tsx).
  */
 async function preparePopOut(): Promise<AzureDevOpsSettings> {
@@ -30,7 +30,7 @@ function titleWindow(item: WorkItem) {
     .catch(console.debug); /* fire-and-forget */
 }
 
-const POP_OUT_OPTIONS = { prepare: preparePopOut, onLoaded: titleWindow, resolveImages: true };
+const POP_OUT_OPTIONS = { prepare: preparePopOut, onLoaded: titleWindow };
 
 // ---- Component ----
 
