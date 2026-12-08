@@ -343,6 +343,16 @@ pub async fn show_setup_wizard(app: tauri::AppHandle) -> Result<(), String> {
     main_thread_result(rx).await
 }
 
+fn pr_detail_window_label(owner: &str, repo: &str, number: u32) -> String {
+    let target = format!(
+        "{}/{}#{number}",
+        owner.to_ascii_lowercase(),
+        repo.to_ascii_lowercase()
+    );
+    // Keep distinct names such as pkg.core and pkg_core distinct in Tauri's labels.
+    format!("pr-detail-{}", blake3::hash(target.as_bytes()).to_hex())
+}
+
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn open_pr_detail_window(
@@ -351,16 +361,7 @@ pub async fn open_pr_detail_window(
     repo: String,
     number: u32,
 ) -> Result<(), String> {
-    // Sanitize label: replace characters that aren't valid in Tauri window
-    // labels (e.g. '.', '/') so things like "user.name/repo" don't break the
-    // get_webview_window lookup.
-    let safe = |s: &str| {
-        s.replace(
-            |c: char| !c.is_ascii_alphanumeric() && c != '-' && c != '_',
-            "_",
-        )
-    };
-    let label = format!("pr-detail-{}-{}-{}", safe(&owner), safe(&repo), number);
+    let label = pr_detail_window_label(&owner, &repo, number);
     log::info!(
         "open_pr_detail_window: entry label={label}, owner={owner}, repo={repo}, number={number}"
     );
@@ -377,6 +378,9 @@ pub async fn open_pr_detail_window(
                     log::error!("open_pr_detail_window: existing.show() failed: {e}");
                     e.to_string()
                 })?;
+                if existing.is_minimized().unwrap_or(false) {
+                    existing.unminimize().map_err(|e| e.to_string())?;
+                }
                 existing.set_focus().map_err(|e| {
                     log::error!("open_pr_detail_window: existing.set_focus() failed: {e}");
                     e.to_string()
@@ -701,7 +705,20 @@ fn get_main_window(app: &tauri::AppHandle) -> Result<WebviewWindow, String> {
 mod tests {
     use super::{
         claim_first_reveal, hides_when_closed, keep_hidden_when_ready, mark_window_destroyed,
+        pr_detail_window_label,
     };
+
+    #[test]
+    fn pr_windows_share_case_variants_but_keep_distinct_names_separate() {
+        let label = pr_detail_window_label("acme", "pkg.core", 9);
+        assert_eq!(label, pr_detail_window_label("ACME", "Pkg.Core", 9));
+        assert_ne!(label, pr_detail_window_label("acme", "pkg_core", 9));
+        assert_ne!(label, pr_detail_window_label("acme", "pkg.core", 10));
+        assert_ne!(
+            pr_detail_window_label("acme-inc", "pkg", 9),
+            pr_detail_window_label("acme", "inc-pkg", 9)
+        );
+    }
 
     #[test]
     fn kept_windows_hide_when_closed_and_one_off_windows_close() {

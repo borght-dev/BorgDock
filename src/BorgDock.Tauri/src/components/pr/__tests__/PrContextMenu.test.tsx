@@ -407,6 +407,13 @@ describe('PrContextMenu', () => {
     expect(mockCopyToClipboard).toHaveBeenCalledWith('https://github.com/test/repo/pull/42');
   });
 
+  it('copies a link that opens the PR in BorgDock', () => {
+    render(<PrContextMenu pr={makePr()} position={defaultPosition} onClose={onClose} />);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Copy BorgDock link' }));
+    expect(mockCopyToClipboard).toHaveBeenCalledWith('borgdock://pr/test/repo/42');
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
   it('copies errors for Claude when there are failing checks', async () => {
     render(
       <PrContextMenu

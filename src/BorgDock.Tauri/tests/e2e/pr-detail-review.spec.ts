@@ -55,6 +55,8 @@ async function mockChanges(
         base: { sha: 'base', ref: 'master' },
         user: { login: 'author' },
         state: 'open',
+        created_at: pendingPr.pullRequest.createdAt,
+        updated_at: pendingPr.pullRequest.updatedAt,
         html_url: pendingPr.pullRequest.htmlUrl,
         body,
         changed_files: filenames.length,

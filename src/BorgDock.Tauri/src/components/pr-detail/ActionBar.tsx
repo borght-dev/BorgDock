@@ -6,6 +6,7 @@ import {
   Footprints,
   GitBranch,
   GitMerge,
+  Link2,
   MessageSquareText,
   Pencil,
   RotateCw,
@@ -22,6 +23,7 @@ import { agentName, fixLabel } from '@/services/agent-labels';
 import { type PrActionId, primaryFor, shapeFromPrWithChecks } from '@/services/pr-action-resolver';
 import { mergePrWithToast, rerunChecks, reviewPr } from '@/services/pr-actions';
 import { isMyPr, isWaitingOnMe, isWalkThrough } from '@/services/pr-grouping';
+import { copyBorgDockPrLink } from '@/services/pr-link';
 import { usePrStore } from '@/stores/pr-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import type { CheckRun, PullRequestWithChecks } from '@/types';
@@ -94,7 +96,19 @@ export function ActionBar({
           Walk through
         </Button>
       )}
-      {pr && <QueueButton pr={pr} size="sm" />}
+      {pr && (
+        <>
+          <QueueButton pr={pr} size="sm" />
+          <Button
+            variant="ghost"
+            size="sm"
+            leading={<Link2 size={13} strokeWidth={2.25} aria-hidden="true" />}
+            onClick={() => void copyBorgDockPrLink(pr.pullRequest)}
+          >
+            Copy BorgDock link
+          </Button>
+        </>
+      )}
       <span className="mx-1 inline-block h-[18px] w-px bg-[var(--color-subtle-border)]" />
       <Button
         variant="secondary"
