@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.23.0 — 2026-12-08
+
+### New Features
+
+- **Share PR links and save hotspot data** — Choose Copy BorgDock link from a pull request's More actions menu to share a link that opens the PR in BorgDock, even after it merges. On Windows, BorgDock pauses background PR downloads on metered connections and resumes on unmetered ones. You can still refresh manually and open proof images. If Windows treats your phone hotspot as ordinary Wi-Fi, turn on Metered connection in that network's settings. ![Copy BorgDock link in the toolbar of a merged pull request](whats-new/4.23.0/copy-borgdock-link.png)
+
 ## 4.22.1 — 2026-12-03
 
 ### Bug Fixes

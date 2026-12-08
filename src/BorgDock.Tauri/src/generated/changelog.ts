@@ -4,6 +4,25 @@ import type { Release } from '@/types/whats-new';
 
 export const RELEASES: Release[] = [
   {
+    "version": "4.23.0",
+    "date": "2026-12-08",
+    "summary": "Share PR links and save hotspot data.",
+    "highlights": [
+      {
+        "kind": "new",
+        "title": "Share PR links and save hotspot data",
+        "description": "Choose Copy BorgDock link from a pull request's More actions menu to share a link that opens the PR in BorgDock, even after it merges. On Windows, BorgDock pauses background PR downloads on metered connections and resumes on unmetered ones. You can still refresh manually and open proof images. If Windows treats your phone hotspot as ordinary Wi-Fi, turn on Metered connection in that network's settings.",
+        "hero": {
+          "src": "/whats-new/4.23.0/copy-borgdock-link.png",
+          "alt": "Copy BorgDock link in the toolbar of a merged pull request"
+        },
+        "keyboard": null
+      }
+    ],
+    "alsoFixed": [],
+    "autoOpenEligible": true
+  },
+  {
     "version": "4.22.1",
     "date": "2026-12-03",
     "summary": "",
