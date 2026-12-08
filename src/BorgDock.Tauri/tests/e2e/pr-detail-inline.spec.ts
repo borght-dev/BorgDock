@@ -332,7 +332,7 @@ test('"Open in window" opens the pop-out and returns to the list', async ({ page
   await expect(depth(page)).toHaveAttribute('data-depth', '1');
 });
 
-test('copies a BorgDock link from the pull request detail menu', async ({ page }) => {
+test('copies a shareable HTTPS link from the pull request detail menu', async ({ page }) => {
   await bootPrList(page);
   await page.locator('.bd-wb-row[data-pr-key="test-org/borgdock#10"]').click();
   await settled(page);
@@ -345,7 +345,7 @@ test('copies a BorgDock link from the pull request detail menu', async ({ page }
     .poll(async () => (await getInvokeLog(page)).filter(({ cmd }) => cmd === 'plugin:clipboard-manager|write_text'))
     .toContainEqual({
       cmd: 'plugin:clipboard-manager|write_text',
-      args: { text: 'borgdock://pr/test-org/borgdock/10' },
+      args: { text: 'https://borgdock.dev/download/#pr/test-org/borgdock/10' },
     });
 });
 

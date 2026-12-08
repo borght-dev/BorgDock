@@ -37,6 +37,7 @@ const availablePlatforms = [...new Set(installers.map((installer) => OS_NAME[ins
       align="center"
     >
       <div class="download__primary">
+        <a class="btn btn--primary btn--lg" data-pr-launch hidden>Open in BorgDock</a>
         <DownloadButton />
         <p class="download__notes">
           <a class="link" href={notesHref}>What's new in {latestRelease.version}</a>
@@ -99,3 +100,33 @@ const availablePlatforms = [...new Set(installers.map((installer) => OS_NAME[ins
   </main>
   <SiteFooter />
 </Layout>
+
+<style>
+  [data-pr-launch][hidden] {
+    display: none;
+  }
+</style>
+
+<script>
+  function openSharedPr(launcher: HTMLAnchorElement) {
+    const [, owner, repo, number] = /^#pr\/([a-z0-9-]+)\/([a-z0-9._-]+)\/(\d{1,10})$/i.exec(location.hash) ?? [];
+    const prNumber = Number(number);
+    if (!owner || !repo || repo === '.' || repo === '..' || !(prNumber > 0 && prNumber <= 0xffffffff)) {
+      launcher.hidden = true;
+      launcher.removeAttribute('href');
+      return;
+    }
+
+    launcher.href = `borgdock://pr/${owner}/${repo}/${prNumber}`;
+    launcher.textContent = `Open PR #${prNumber} in BorgDock`;
+    launcher.hidden = false;
+    // Keep the link visible for browsers that require a click on this page to open the app.
+    location.assign(launcher.href);
+  }
+
+  const launcher = document.querySelector<HTMLAnchorElement>('a[data-pr-launch]');
+  if (launcher) {
+    window.addEventListener('hashchange', () => openSharedPr(launcher));
+    openSharedPr(launcher);
+  }
+</script>

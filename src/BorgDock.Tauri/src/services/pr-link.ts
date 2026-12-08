@@ -8,5 +8,5 @@ export function copyBorgDockPrLink({
 }: Pick<PullRequest, 'repoOwner' | 'repoName' | 'number'>): Promise<boolean> {
   const owner = encodeURIComponent(repoOwner);
   const repo = encodeURIComponent(repoName);
-  return copyToClipboard(`borgdock://pr/${owner}/${repo}/${number}`);
+  return copyToClipboard(`https://borgdock.dev/download/#pr/${owner}/${repo}/${number}`);
 }
