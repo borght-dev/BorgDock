@@ -186,6 +186,7 @@ export async function getPRWithChecks(
     client.get<GitHubPullRequestDto>(`repos/${owner}/${repo}/pulls/${number}`),
     client.get<GitHubReviewDto[]>(`repos/${owner}/${repo}/pulls/${number}/reviews`),
   ]);
+  if (detail.number !== number) throw new Error('GitHub returned an unexpected pull request');
 
   const pr = mapToPullRequest(detail, owner, repo);
   pr.mergeable = detail.mergeable ?? mergeableFromState(detail.mergeable_state) ?? undefined;

@@ -19,6 +19,7 @@ import {
   reviewPr,
 } from '@/services/pr-actions';
 import { isClosedPr, isNeedsYou } from '@/services/pr-grouping';
+import { copyBorgDockPrLink } from '@/services/pr-link';
 import { findRepoConfig } from '@/services/repo-lookup';
 import { isQueueable, queueKey } from '@/services/review-queue';
 import { requestT3Thread } from '@/services/t3-thread';
@@ -205,6 +206,10 @@ export function PrContextMenu({ pr, position, onClose, onConfirmAction }: PrCont
     await copyToClipboard(pullRequest.htmlUrl);
   });
 
+  const handleCopyBorgDockLink = handleAction(async () => {
+    await copyBorgDockPrLink(pullRequest);
+  });
+
   const handleCopyErrors = handleAction(async () => {
     if (failedCheckNames.length === 0) return;
     const markdown = [
@@ -350,6 +355,7 @@ export function PrContextMenu({ pr, position, onClose, onConfirmAction }: PrCont
       <MenuItem label={popOutLabel} onClick={handleOpenInDetailWindow} />
       <MenuItem label="Copy branch name" onClick={handleCopyBranch} />
       <MenuItem label="Copy PR URL" onClick={handleCopyUrl} />
+      <MenuItem label="Copy BorgDock link" onClick={handleCopyBorgDockLink} />
       <MenuItem
         label="Copy errors for Claude"
         onClick={handleCopyErrors}

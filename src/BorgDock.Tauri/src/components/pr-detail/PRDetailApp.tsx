@@ -4,10 +4,11 @@ import { X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { LaunchGuardDialog } from '@/components/ci-failures/LaunchGuardDialog';
 import { IconButton } from '@/components/shared/primitives';
-import { usePrDetailData } from '@/hooks/usePrDetailData';
+import { type PrDetailTarget, usePrDetailData } from '@/hooks/usePrDetailData';
 import { useSettingsSync } from '@/hooks/useSettingsSync';
 import { getGitHubToken } from '@/services/github/auth';
-import { initClient } from '@/services/github/singleton';
+import { bindRepoClient, initClient } from '@/services/github/singleton';
+import { findRepoConfig } from '@/services/repo-lookup';
 import { useSettingsStore } from '@/stores/settings-store';
 import type { AppSettings } from '@/types';
 import { revealWindow } from '@/utils/window-reveal';
@@ -43,7 +44,7 @@ function readPrParams(): { owner: string; repo: string; number: number } {
  * fetches anything. The theme is the entry's job (startWindowTheme in
  * pr-detail-main.tsx).
  */
-async function preparePopOut() {
+async function preparePopOut({ owner, repo }: PrDetailTarget) {
   const settings = await invoke<AppSettings>('load_settings');
   useSettingsStore.setState({ settings, isLoading: false, hasLoaded: true });
 
@@ -53,26 +54,29 @@ async function preparePopOut() {
     // The cache is best-effort.
   }
 
-  return initClient(() =>
-    getGitHubToken(useSettingsStore.getState().settings.gitHub.personalAccessToken),
+  const account = findRepoConfig(settings.repos ?? [], owner, repo)?.githubAccount?.trim();
+  bindRepoClient(owner, repo, account);
+  return initClient(
+    () => getGitHubToken(useSettingsStore.getState().settings.gitHub.personalAccessToken, account),
+    account,
   );
 }
 
 /** PrDetailApp — the pop-out PR detail window (`pr-detail.html`). */
 export function PrDetailApp() {
   useSettingsSync();
-  // Reveal the (invisible-built) window once React has painted.
+  // Reveal after React commits. A hidden webview may suspend animation frames.
   const revealedRef = useRef(false);
   useEffect(() => {
     if (revealedRef.current) return;
     revealedRef.current = true;
-    requestAnimationFrame(() => {
-      void revealWindow();
-    });
+    void revealWindow();
   }, []);
 
   const target = useMemo(readPrParams, []);
-  const { pr, checks, isLoading, error } = usePrDetailData(target, { prepare: preparePopOut });
+  const { pr, checks, isLoading, error } = usePrDetailData(target, {
+    prepare: () => preparePopOut(target),
+  });
   const { number } = target;
 
   const title = pr?.pullRequest.title;

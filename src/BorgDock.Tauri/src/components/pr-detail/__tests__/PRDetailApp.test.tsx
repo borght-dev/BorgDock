@@ -1,5 +1,10 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getGitHubToken } from '@/services/github/auth';
+import { GitHubApiError } from '@/services/github/client';
+import { getPRWithChecks } from '@/services/github/pulls';
+import { bindRepoClient } from '@/services/github/singleton';
+import type { PullRequest } from '@/types';
 
 const mockInvoke = vi.fn().mockResolvedValue(undefined);
 const mockSetTitle = vi.fn().mockResolvedValue(undefined);
@@ -36,19 +41,6 @@ vi.mock('@/components/shared/WindowTitleBar', () => ({
   ),
 }));
 
-vi.mock('@/services/github/aggregate', () => ({
-  aggregatePrWithChecks: (pr: unknown, _checks: unknown) => ({
-    pullRequest: pr,
-    overallStatus: 'green',
-    failedCheckNames: [],
-    failedCheckSuiteIds: [],
-    pendingCheckNames: [],
-    passedCount: 0,
-    skippedCount: 0,
-    totalCheckCount: 0,
-  }),
-}));
-
 vi.mock('@/services/github/auth', () => ({
   getGitHubToken: vi.fn().mockResolvedValue('mock-token'),
 }));
@@ -60,16 +52,17 @@ vi.mock('@/services/github/checks', () => ({
 const mockInitClient = vi.fn((..._args: unknown[]) => ({ markPollStart: vi.fn() }));
 
 vi.mock('@/services/github/singleton', () => ({
+  bindRepoClient: vi.fn(),
   initClient: (...args: unknown[]) => mockInitClient(...args),
 }));
 
 vi.mock('@/services/github/pulls', () => ({
-  getOpenPRs: vi.fn().mockResolvedValue([]),
+  getPRWithChecks: vi.fn(),
 }));
 
 import { PrDetailApp } from '../PRDetailApp';
 
-const mockPr = {
+const mockPr: PullRequest = {
   number: 42,
   title: 'Test PR',
   headRef: 'feature',
@@ -102,11 +95,22 @@ describe('PrDetailApp', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(getPRWithChecks).mockReset();
     // Reset URL to have no params by default
     Object.defineProperty(window, 'location', {
       writable: true,
       value: { ...window.location, search: '' },
     });
+  });
+
+  it('reveals the detail window even when a hidden webview cannot run animation frames', () => {
+    const frames = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1);
+    try {
+      render(<PrDetailApp />);
+      expect(mockInvoke).toHaveBeenCalledWith('window_ready');
+    } finally {
+      frames.mockRestore();
+    }
   });
 
   it('shows error when missing PR parameters', async () => {
@@ -157,8 +161,7 @@ describe('PrDetailApp', () => {
       ui: { theme: 'light' },
     });
 
-    const { getOpenPRs } = await import('@/services/github/pulls');
-    (getOpenPRs as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    vi.mocked(getPRWithChecks).mockRejectedValue(new GitHubApiError('Not found', 404));
 
     render(<PrDetailApp />);
     await waitFor(() => {
@@ -166,7 +169,7 @@ describe('PrDetailApp', () => {
     });
   });
 
-  it('renders PrDetailPanel when PR is loaded', async () => {
+  it('opens the PR using the account configured for its repository', async () => {
     Object.defineProperty(window, 'location', {
       writable: true,
       value: { ...window.location, search: '?owner=owner&repo=repo&number=42' },
@@ -174,17 +177,33 @@ describe('PrDetailApp', () => {
 
     mockInvoke.mockResolvedValue({
       gitHub: { personalAccessToken: 'pat' },
+      repos: [{ owner: 'Owner', name: 'Repo', githubAccount: 'work-account' }],
       ui: { theme: 'light' },
     });
 
-    const { getOpenPRs } = await import('@/services/github/pulls');
-    (getOpenPRs as ReturnType<typeof vi.fn>).mockResolvedValue([mockPr]);
+    vi.mocked(getPRWithChecks).mockResolvedValue({
+      pr: {
+        pullRequest: mockPr,
+        overallStatus: 'green',
+        failedCheckNames: [],
+        failedCheckSuiteIds: [],
+        pendingCheckNames: [],
+        passedCount: 0,
+        skippedCount: 0,
+        totalCheckCount: 0,
+      },
+      checks: [],
+    });
 
     render(<PrDetailApp />);
     await waitFor(() => {
       expect(screen.getByTestId('pr-detail-panel')).toBeTruthy();
     });
-    expect(mockInitClient).toHaveBeenCalledWith(expect.any(Function));
+    expect(bindRepoClient).toHaveBeenCalledWith('owner', 'repo', 'work-account');
+    expect(mockInitClient).toHaveBeenCalledWith(expect.any(Function), 'work-account');
+    const tokenGetter = mockInitClient.mock.calls[0]?.[0] as () => Promise<string>;
+    await tokenGetter();
+    expect(getGitHubToken).toHaveBeenCalledWith('pat', 'work-account');
   });
 
   it('shows generic "Pull Request" title when no number', async () => {

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { fixLabel, monitorLabel } from '@/services/agent-labels';
 import type { PrActionId } from '@/services/pr-action-resolver';
+import { copyBorgDockPrLink } from '@/services/pr-link';
 import type { InteractiveProvider } from '@/types';
 import type { FlyoutPr } from './FlyoutGlance';
 
@@ -164,6 +165,11 @@ export function FlyoutPrContextMenu({
     onClose();
   };
 
+  const handleCopyBorgDockLink = () => {
+    void copyBorgDockPrLink(pr);
+    onClose();
+  };
+
   const handleCopyErrors = () => {
     void (async () => {
       const names = pr.failedCheckNames ?? [];
@@ -232,6 +238,7 @@ export function FlyoutPrContextMenu({
       <MenuItem label="Open pull request" onClick={handleOpenDetail} />
       <MenuItem label="Copy branch name" disabled={!pr.headRef} onClick={handleCopyBranch} />
       <MenuItem label="Copy PR URL" disabled={!pr.htmlUrl} onClick={handleCopyUrl} />
+      <MenuItem label="Copy BorgDock link" onClick={handleCopyBorgDockLink} />
       <MenuItem label="Copy errors for Claude" disabled={!hasFailing} onClick={handleCopyErrors} />
 
       <Separator />

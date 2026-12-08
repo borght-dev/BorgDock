@@ -20,6 +20,7 @@ mod runtime;
 mod sqlite_store;
 use tauri::{generate_handler, Emitter, Listener, Manager};
 pub mod platform;
+mod pr_links;
 pub mod settings;
 pub mod sql;
 pub mod t3;
@@ -325,6 +326,17 @@ pub fn run() {
         .build();
 
     let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            if pr_links::is_pr_link_launch(&args) {
+                return;
+            }
+            log::info!("single-instance: second launch detected, focusing main window");
+            let app_handle = app.clone();
+            let _ = app.run_on_main_thread(move || {
+                platform::window::show_or_focus_main_sync(&app_handle);
+            });
+        }))
+        .plugin(tauri_plugin_deep_link::init())
         .on_page_load(|webview, _| platform::browser_shortcuts::disable(webview))
         .on_window_event(|window, event| {
             match event {
@@ -367,17 +379,6 @@ pub fn run() {
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             None,
         ))
-        // Second launch (autostart + manual, or a relaunch while the old
-        // process is still alive): the plugin exits the new instance and
-        // calls this in the surviving one. Bring the main window forward so
-        // the user sees *something* happen instead of a silent no-op.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            log::info!("single-instance: second launch detected, focusing main window");
-            let app_handle = app.clone();
-            let _ = app.run_on_main_thread(move || {
-                platform::window::show_or_focus_main_sync(&app_handle);
-            });
-        }))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(tauri_plugin_clipboard_manager::init())
@@ -443,6 +444,7 @@ pub fn run() {
             );
             geometry_store.clone().spawn_flusher();
             app.manage(geometry_store.clone());
+            pr_links::listen(app.handle());
 
             if let Some(main_win) = app.get_webview_window("main") {
                 let app_handle = app.handle().clone();

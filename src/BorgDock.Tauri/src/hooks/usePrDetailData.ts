@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadCachedPRs } from '@/services/cache';
-import { aggregatePrWithChecks } from '@/services/github/aggregate';
 import { getCheckRunsForRef } from '@/services/github/checks';
-import type { GitHubClient } from '@/services/github/client';
-import { getOpenPRs } from '@/services/github/pulls';
+import { GitHubApiError, type GitHubClient } from '@/services/github/client';
+import { getPRWithChecks } from '@/services/github/pulls';
 import { getClientForRepo } from '@/services/github/singleton';
 import { createLogger } from '@/services/logger';
 import { PR_REFRESHED_EVENT, type PrRefreshedDetail, usePrStore } from '@/stores/pr-store';
@@ -183,23 +182,23 @@ export function usePrDetailData(
           return;
         }
 
-        const open = await getOpenPRs(client, owner, repo);
-        if (cancelled) return;
-        const found = open.find((p) => p.number === number);
-        if (!found) {
-          if (!prRef.current) setError(`PR #${number} not found in ${owner}/${repo}`);
-          return;
-        }
-
         const seq = ++checksSeqRef.current;
-        const runs = await fetchChecks(client, t, headOf(found));
+        const fresh = await getPRWithChecks(client, owner, repo, number);
         if (cancelled) return;
-        setPr(aggregatePrWithChecks(found, runs));
-        if (seq === checksSeqRef.current) setChecks(runs);
+        setPr(fresh.pr);
+        if (seq === checksSeqRef.current) setChecks(fresh.checks);
       } catch (err) {
         if (cancelled) return;
+        if (prRef.current) {
+          log.debug('Could not refresh the cached PR', { error: String(err), ...t });
+          return;
+        }
         log.error('failed to load PR', err, t);
-        if (!prRef.current) setError('Failed to load pull request');
+        setError(
+          err instanceof GitHubApiError && err.status === 404
+            ? `PR #${number} not found in ${owner}/${repo}`
+            : 'Failed to load pull request',
+        );
       } finally {
         if (!cancelled) setIsLoading(false);
       }

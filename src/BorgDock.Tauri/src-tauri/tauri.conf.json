@@ -44,6 +44,11 @@
     ]
   },
   "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["borgdock"]
+      }
+    },
     "updater": {
       "endpoints": [
         "https://github.com/borght-dev/BorgDock/releases/latest/download/latest.json"
