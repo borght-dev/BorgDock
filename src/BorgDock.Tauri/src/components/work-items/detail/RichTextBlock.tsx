@@ -137,6 +137,8 @@ export function RichTextBlock({
 }: RichTextBlockProps) {
   const cleaned = useMemo(() => cleanHtml(sanitizeHtml(block.html)), [block.html]);
   const body = useMemo(() => markFailures(cleaned.html), [cleaned.html]);
+  // Keep the image elements in place while their authenticated sources load.
+  const prose = useMemo(() => ({ __html: body }), [body]);
   const text = useMemo(() => htmlToText(body), [body]);
   const url = useMemo(() => bareUrlOf(block.html), [block.html]);
   const [expanded, setExpanded] = useState(false);
@@ -206,7 +208,7 @@ export function RichTextBlock({
             else target.setAttribute('data-zoomed', '');
           }}
           // biome-ignore lint/security/noDangerouslySetInnerHtml: sanitized via sanitizeHtml, then only folded
-          dangerouslySetInnerHTML={{ __html: body }}
+          dangerouslySetInnerHTML={prose}
         />
       </div>
       {long && (

@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
-import { SAMPLE_WORK_ITEMS } from './helpers/seed';
+import { installMockTauri } from './helpers/mock-tauri';
+import { SAMPLE_WORK_ITEMS, seedScenario } from './helpers/seed';
 import { bootApp, seedMainWindow } from './helpers/test-utils';
 
 /**
@@ -27,6 +29,82 @@ function row(page: Page, id: number) {
 }
 
 const viewstack = (page: Page) => page.locator('.bd-viewstack');
+
+test('authenticated screenshots render in the work item under the packaged image policy', async ({
+  page,
+}) => {
+  test.slow(); // The first work-item pop-out visit compiles its Vite entry on demand.
+  await installMockTauri(page, {
+    ...seedScenario('happy-path'),
+    ado_resolve_auth_header: 'Basic ado-fixture',
+    ado_fetch: ({ request }: Record<string, unknown>) => {
+      const { url } = request as { url: string };
+      return {
+        status: 200,
+        status_text: 'OK',
+        body: JSON.stringify(
+          /workitems\/9001\?/i.test(url)
+            ? {
+                id: 9001,
+                rev: 1,
+                relations: [],
+                fields: {
+                  'System.Title': 'Check item pricing',
+                  'System.State': 'Active',
+                  'System.WorkItemType': 'Bug',
+                  'Microsoft.VSTS.TCM.ReproSteps': '<ol><li>Enable pricing</li><li><img src="https://dev.azure.com/test-org/test-project/_apis/wit/attachments/11111111-1111-1111-1111-111111111111?fileName=repro.png" alt="Repro screenshot"></li></ol>',
+                  'Custom.DeveloperNotes': '<p>The calculated length now uses the correct unit.</p><p><img src="https://dev.azure.com/test-org/test-project/_apis/wit/attachments/22222222-2222-2222-2222-222222222222?fileName=proof.png" alt="Developer screenshot"></p>',
+                },
+              }
+            : { value: [] },
+        ),
+        body_base64: null,
+        headers: { 'content-type': 'application/json' },
+      };
+    },
+  });
+  const tauriConfig = JSON.parse(
+    readFileSync(new URL('../../src-tauri/tauri.conf.json', import.meta.url), 'utf8'),
+  );
+  const csp: string = tauriConfig.app.security.csp;
+  const imagePolicy = csp.split(';').find((entry) => entry.trim().startsWith('img-src'))!.trim();
+  await page.route('**/workitem-detail.html?id=9001', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      headers: { ...response.headers(), 'content-security-policy': imagePolicy },
+    });
+  });
+  await page.route('https://dev.azure.com/test-org/test-project/_apis/wit/attachments/**', (route) => {
+    const headers = {
+      'access-control-allow-origin': '*',
+      'access-control-allow-headers': 'authorization',
+    };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    if (route.request().headers().authorization !== 'Basic ado-fixture') {
+      return route.fulfill({ status: 200, contentType: 'text/html', body: 'Sign in to Azure DevOps' });
+    }
+    return route.fulfill({
+      headers,
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="90"><rect width="320" height="90" fill="#146173"/><text x="20" y="52" fill="white" font-size="24">Work item screenshot</text></svg>',
+    });
+  });
+
+  await page.goto('/workitem-detail.html?id=9001', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: 'Check item pricing' })).toBeVisible({
+    timeout: 20_000,
+  });
+  for (const name of ['Repro screenshot', 'Developer screenshot']) {
+    const image = page.locator(`img[alt="${name}"]`);
+    await expect(image).toHaveJSProperty('naturalWidth', 320, { timeout: 15_000 });
+    await expect(image).toBeVisible();
+  }
+  await page.screenshot({
+    path: test.info().outputPath('ado-inline-screenshots.png'),
+    animations: 'disabled',
+  });
+});
 
 test('rows render as Workbench rows grouped by state', async ({ page }) => {
   await bootWorkItems(page);
