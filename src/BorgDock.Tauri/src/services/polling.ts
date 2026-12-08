@@ -17,7 +17,11 @@ export class PollingManager<T> {
   private _onError: ((error: Error) => void) | null = null;
   private _isRateLimitLow: () => boolean = () => false;
 
-  constructor(pollFn: () => Promise<T>, intervalMs: number) {
+  constructor(
+    pollFn: () => Promise<T>,
+    intervalMs: number,
+    private readonly canPollInBackground?: () => Promise<boolean>,
+  ) {
     this.pollFn = pollFn;
     this.baseIntervalMs = intervalMs;
   }
@@ -104,18 +108,18 @@ export class PollingManager<T> {
   private scheduleNext(delayMs?: number): void {
     if (this._stopped) return;
     const delay = delayMs ?? this.getAdaptiveInterval();
-    this.timerId = setTimeout(() => {
+    const timerId = setTimeout(async () => {
       if (this._hidden && ++this._hiddenSkips % HIDDEN_CYCLE_DIVISOR !== 0) {
         // Nobody is looking — skip this cycle, keep the schedule alive.
         if (this.timerId !== null) this.scheduleNext();
         return;
       }
-      this.executePoll().then(() => {
-        if (this.timerId !== null) {
-          this.scheduleNext();
-        }
-      });
+      if (!this.canPollInBackground || (await this.canPollInBackground())) {
+        if (this.timerId === timerId) await this.executePoll();
+      }
+      if (this.timerId === timerId) this.scheduleNext();
     }, delay);
+    this.timerId = timerId;
   }
 
   private executePoll(): Promise<void> {

@@ -1,5 +1,6 @@
 import { emitTo } from '@tauri-apps/api/event';
 import { commands } from '@/generated/commands';
+import { backgroundDownloadsAllowed } from '@/services/background-downloads';
 import { loadCachedEtags, loadCachedPRs } from '@/services/cache';
 import { getGitHubToken } from '@/services/github/auth';
 import { bindRepoClient, getClient, initClient } from '@/services/github/singleton';
@@ -7,7 +8,6 @@ import { createLogger } from '@/services/logger';
 import { commandData } from '@/services/native-command';
 import { useInitStore } from '@/stores/initStore';
 import { usePrStore } from '@/stores/pr-store';
-import { useSettingsStore } from '@/stores/settings-store';
 import type { AppSettings, PullRequestWithChecks } from '@/types';
 import type { createGitHubSync } from './github-sync';
 
@@ -24,7 +24,7 @@ export async function initialize(
   try {
     init.startStep(step);
     const pat = settings.gitHub.personalAccessToken;
-    const client = initClient(() => getGitHubToken(pat));
+    initClient(() => getGitHubToken(pat));
     for (const repo of settings.repos) {
       const account = repo.githubAccount?.trim() || undefined;
       if (account && !getClient(account)) initClient(() => getGitHubToken(pat, account), account);
@@ -35,17 +35,6 @@ export async function initialize(
     await getGitHubToken(pat);
     if (cancelled()) return false;
     init.completeStep(step);
-    void client
-      .get<{ login: string }>('user')
-      .then(({ login }) => {
-        if (cancelled() || !login) return;
-        usePrStore.getState().setUsername(login);
-        const store = useSettingsStore.getState();
-        if (store.settings.gitHub.username !== login) {
-          store.updateSettings({ gitHub: { ...store.settings.gitHub, username: login } });
-        }
-      })
-      .catch(() => {});
 
     step = 'discover-repos';
     init.startStep(step);
@@ -87,10 +76,11 @@ export async function initialize(
     } catch (error) {
       log.warn('cache unavailable; fetching live data', { error: String(error) });
     }
+    const canRefresh = await backgroundDownloadsAllowed();
     if (cancelled()) return false;
     const cached = usePrStore.getState().pullRequests.length > 0;
     sync.start(true);
-    if (!cached) await sync.refresh();
+    if (!cached && canRefresh) await sync.refresh();
     if (cancelled()) return false;
     init.completeStep(step, { count: usePrStore.getState().pullRequests.length });
     step = 'fetch-checks';
@@ -102,7 +92,7 @@ export async function initialize(
       cached,
     });
     void emitTo('flyout', 'init-complete', {}).catch(() => {});
-    if (cached)
+    if (cached && canRefresh)
       void sync
         .refresh()
         .catch((error) => log.warn('background refresh failed', { error: String(error) }));

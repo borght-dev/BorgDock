@@ -3,6 +3,7 @@ import {
   gitHubRepositoryFailed,
   ingestGitHubPoll,
 } from '@/services/activity/adapters/github';
+import { backgroundDownloadsAllowed } from '@/services/background-downloads';
 import { saveCachedEtags, saveCachedPRs } from '@/services/cache';
 import { aggregatePrWithChecks } from '@/services/github/aggregate';
 import { getGitHubToken } from '@/services/github/auth';
@@ -21,6 +22,7 @@ import {
 import { createLogger } from '@/services/logger';
 import { PollingManager } from '@/services/polling';
 import { usePrStore } from '@/stores/pr-store';
+import { useSettingsStore } from '@/stores/settings-store';
 import type { AppSettings, PullRequestWithChecks } from '@/types';
 
 const log = createLogger('polling');
@@ -61,6 +63,45 @@ export function createGitHubSync(getSettings: () => AppSettings) {
       };
       for (const repo of getSettings().repos) ensureRepoClient(repo);
 
+      let checkedLogin = false;
+      const refreshLogin = async () => {
+        if (checkedLogin) return;
+        checkedLogin = true;
+        const login = await resolvedLogin(defaultClient);
+        if (stopped || !login) return;
+        usePrStore.getState().setUsername(login);
+        const store = useSettingsStore.getState();
+        if (store.settings.gitHub.username?.toLowerCase() !== login) {
+          store.updateSettings({ gitHub: { ...store.settings.gitHub, username: login } });
+        }
+      };
+
+      let requestedClosed = false;
+      const loadClosed = async () => {
+        if (requestedClosed || !(await backgroundDownloadsAllowed())) return;
+        if (stopped || requestedClosed) return;
+        requestedClosed = true;
+        try {
+          const closedResults = (
+            await Promise.all(
+              getSettings()
+                .repos.filter((repo) => repo.enabled)
+                .map(async (repo) => {
+                  const closedPrs = await getClosedPRs(
+                    ensureRepoClient(repo),
+                    repo.owner,
+                    repo.name,
+                  );
+                  return closedPrs.map((pr) => aggregatePrWithChecks(pr, []));
+                }),
+            )
+          ).flat();
+          if (!stopped) usePrStore.getState().setClosedPullRequests(closedResults);
+        } catch {
+          // Closed PR fetching is best-effort.
+        }
+      };
+
       /** The repositories the last poll read and how each was read, for the activity journal. */
       let freshRead: { repositories: FreshRepository[]; startedAt: number } = {
         repositories: [],
@@ -69,6 +110,8 @@ export function createGitHubSync(getSettings: () => AppSettings) {
 
       // The poll function reads from the ref so it always uses current repos
       const pollFn = async (): Promise<PullRequestWithChecks[]> => {
+        usePrStore.getState().setPollingState(true);
+        void refreshLogin();
         if (!getClient()) {
           log.error('poll skipped — GitHub client not initialized');
           throw new Error('GitHub client not initialized');
@@ -235,7 +278,13 @@ export function createGitHubSync(getSettings: () => AppSettings) {
       };
 
       const intervalMs = (settings.gitHub.pollIntervalSeconds || 60) * 1000;
-      manager = new PollingManager(pollFn, intervalMs);
+      manager = new PollingManager(pollFn, intervalMs, async () => {
+        const allowed = await backgroundDownloadsAllowed();
+        if (!allowed && !stopped && !manager?.isPolling) {
+          usePrStore.getState().setPollingState(false);
+        }
+        return allowed;
+      });
 
       manager.rateLimitChecker = () =>
         getSettings()
@@ -244,6 +293,7 @@ export function createGitHubSync(getSettings: () => AppSettings) {
 
       manager.onResult = (results) => {
         if (stopped) return;
+        void loadClosed();
         usePrStore.getState().setPullRequests(results);
         usePrStore.getState().setPollingState(false, new Date());
         void ingestGitHubPoll({
@@ -303,30 +353,13 @@ export function createGitHubSync(getSettings: () => AppSettings) {
         usePrStore.getState().setPollingState(false);
       };
 
-      // Fetch closed PRs once
-      (async () => {
-        try {
-          const closedResults = (
-            await Promise.all(
-              getSettings()
-                .repos.filter((r) => r.enabled)
-                .map(async (repo) => {
-                  const repoClient = ensureRepoClient(repo);
-                  const closedPrs = await getClosedPRs(repoClient, repo.owner, repo.name);
-                  return closedPrs.map((pr) => aggregatePrWithChecks(pr, []));
-                }),
-            )
-          ).flat();
-          if (!stopped) usePrStore.getState().setClosedPullRequests(closedResults);
-        } catch {
-          // Closed PR fetching is best-effort
-        }
-      })();
-
-      usePrStore.getState().setPollingState(true);
+      void loadClosed();
       untrack = trackPolling(manager);
       if (deferred) manager.startDeferred();
-      else manager.start();
+      else {
+        usePrStore.getState().setPollingState(true);
+        manager.start();
+      }
       log.info('polling manager started', { intervalMs });
     },
     stop() {

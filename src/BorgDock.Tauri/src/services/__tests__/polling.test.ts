@@ -62,6 +62,23 @@ describe('PollingManager', () => {
       expect(pollFn).toHaveBeenCalledTimes(2);
     });
 
+    it('skips scheduled polls on a metered network, allows refresh, and resumes on Wi-Fi', async () => {
+      let metered = true;
+      const manager = new PollingManager(pollFn, 5000, async () => !metered);
+      manager.start();
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(pollFn).not.toHaveBeenCalled();
+      expect(manager.lastPollTime).toBeNull();
+
+      await manager.pollNow();
+      expect(pollFn).toHaveBeenCalledOnce();
+
+      metered = false;
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(pollFn).toHaveBeenCalledTimes(2);
+      manager.stop();
+    });
+
     it('continues polling at regular intervals', async () => {
       const manager = new PollingManager(pollFn, 1000);
       manager.start();

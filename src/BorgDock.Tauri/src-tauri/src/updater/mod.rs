@@ -127,6 +127,9 @@ async fn check(app: &AppHandle, trigger: Trigger, download: bool) -> UpdateStatu
             );
             *lock(&updates.found) = Some(update.clone());
             record_attempt(app, true);
+            let download = download
+                && (matches!(trigger, Trigger::Manual)
+                    || crate::runtime::background_downloads_allowed());
             change(app, |status| status.found(&update.version, &at, download));
             if download {
                 fetch(app, update).await;
@@ -213,7 +216,9 @@ async fn automatic_check(app: &AppHandle) {
     let updates = app.state::<Updates>();
     let phase = lock(&updates.status).phase;
     let last = *lock(&updates.last_attempt);
-    if schedule::check_due(settings.auto_check_enabled, phase, last, Utc::now()) {
+    if schedule::check_due(settings.auto_check_enabled, phase, last, Utc::now())
+        && crate::runtime::background_downloads_allowed()
+    {
         check(app, Trigger::Automatic, settings.auto_download).await;
     }
 }

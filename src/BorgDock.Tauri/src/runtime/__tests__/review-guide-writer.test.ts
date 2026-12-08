@@ -28,7 +28,9 @@ vi.mock('@/services/github/pulls', () => ({
 const mockClient = vi.hoisted(() => ({ account: 'reviewer' }));
 vi.mock('@/services/github/singleton', () => ({ getClientForRepo: () => mockClient }));
 vi.mock('@/services/cache', () => ({ loadTabData: vi.fn(), saveTabData: vi.fn() }));
-vi.mock('@/generated/commands', () => ({ commands: { runHeadlessPrompt: vi.fn() } }));
+vi.mock('@/generated/commands', () => ({
+  commands: { backgroundDownloadsAllowed: vi.fn(), runHeadlessPrompt: vi.fn() },
+}));
 
 const FILES = [
   {
@@ -91,6 +93,7 @@ beforeEach(() => {
   vi.mocked(getPRFiles).mockResolvedValue(FILES);
   vi.mocked(getPRCommits).mockResolvedValue([]);
   vi.mocked(loadTabData).mockResolvedValue(null);
+  vi.mocked(commands.backgroundDownloadsAllowed).mockResolvedValue(true);
   vi.mocked(commands.runHeadlessPrompt).mockResolvedValue(ANSWER);
   writeAhead(true);
 });
@@ -106,6 +109,21 @@ async function run(ms = SETTLE_MS) {
 }
 
 describe('review guide writer', () => {
+  it('leaves metered PRs for the next sweep without downloading their files', async () => {
+    const pr = big();
+    queue.prs = [pr];
+    vi.mocked(commands.backgroundDownloadsAllowed).mockResolvedValue(false);
+    await run();
+    expect(getPRFiles).not.toHaveBeenCalled();
+    expect(commands.runHeadlessPrompt).not.toHaveBeenCalled();
+
+    vi.mocked(commands.backgroundDownloadsAllowed).mockResolvedValue(true);
+    writeAhead(true);
+    await vi.advanceTimersByTimeAsync(SETTLE_MS);
+    await vi.waitFor(() => expect(statusOf(pr)).toBe('ready'));
+    expect(getPRFiles).toHaveBeenCalledOnce();
+  });
+
   it('writes nothing until the setting is on', async () => {
     writeAhead(false);
     queue.prs = [big()];

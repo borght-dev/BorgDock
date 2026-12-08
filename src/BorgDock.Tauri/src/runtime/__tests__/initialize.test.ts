@@ -10,7 +10,6 @@ const mocks = vi.hoisted(() => ({
   token: vi.fn(),
   cached: vi.fn(),
   etags: vi.fn(),
-  get: vi.fn(),
   seed: vi.fn(),
 }));
 vi.mock('@tauri-apps/api/core', () => ({ invoke: mocks.invoke }));
@@ -18,7 +17,7 @@ vi.mock('@tauri-apps/api/event', () => ({ emitTo: vi.fn().mockResolvedValue(unde
 vi.mock('@/services/github/auth', () => ({ getGitHubToken: mocks.token }));
 vi.mock('@/services/cache', () => ({ loadCachedPRs: mocks.cached, loadCachedEtags: mocks.etags }));
 vi.mock('@/services/github/singleton', () => ({
-  initClient: () => ({ get: mocks.get }),
+  initClient: vi.fn(),
   getClient: () => ({ seedEtagCache: mocks.seed }),
   bindRepoClient: vi.fn(),
 }));
@@ -44,7 +43,6 @@ beforeEach(() => {
   mocks.token.mockResolvedValue('fixture-token');
   mocks.cached.mockResolvedValue([]);
   mocks.etags.mockResolvedValue([]);
-  mocks.get.mockResolvedValue({ login: 'tester' });
 });
 
 describe('initialization', () => {
@@ -64,7 +62,6 @@ describe('initialization', () => {
     expect(integration.start).toHaveBeenCalledWith(true);
     expect(integration.refresh).toHaveBeenCalledOnce();
     expect(useInitStore.getState().isComplete).toBe(true);
-    expect(mocks.get).toHaveBeenCalledWith('user');
   });
 
   it('shows cached data while the same refresh pipeline remains in flight', async () => {
@@ -78,6 +75,22 @@ describe('initialization', () => {
     expect(usePrStore.getState().pullRequests).toEqual([cached]);
     expect(useInitStore.getState().isComplete).toBe(true);
     expect(integration.refresh).toHaveBeenCalledOnce();
+  });
+
+  it('hydrates cached PRs on a metered network and leaves the first refresh to the scheduler', async () => {
+    const cached = {
+      pullRequest: { repoOwner: 'org', repoName: 'repo', number: 1, requestedReviewers: [] },
+    } as unknown as PullRequestWithChecks;
+    mocks.cached.mockResolvedValue([cached]);
+    mocks.invoke.mockImplementation(async (command) =>
+      command === 'background_downloads_allowed' ? false : undefined,
+    );
+    const integration = sync();
+    await initialize(settings(), integration, () => false);
+    expect(usePrStore.getState().pullRequests).toEqual([cached]);
+    expect(useInitStore.getState().isComplete).toBe(true);
+    expect(integration.start).toHaveBeenCalledWith(true);
+    expect(integration.refresh).not.toHaveBeenCalled();
   });
 
   it('reports a cold refresh failure and never marks initialization complete', async () => {

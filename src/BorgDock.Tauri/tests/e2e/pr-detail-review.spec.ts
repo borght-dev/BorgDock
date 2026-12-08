@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { PullRequestWithChecks } from '../../src/types';
+import { getInvokeLog } from './helpers/mock-tauri';
 import { SAMPLE_PRS } from './helpers/seed';
 import { bootApp } from './helpers/test-utils';
 
@@ -23,7 +24,11 @@ const pendingPr = {
     mergeable: false,
   },
 };
-async function mockChanges(page: Page, onFiles = () => {}) {
+async function mockChanges(
+  page: Page,
+  onFiles = () => {},
+  body = 'Keep order tooltips hidden while a drag is active.',
+) {
   await page.route('https://api.github.com/repos/test-org/borgdock/pulls/42**', (route) => {
     const url = route.request().url();
     if (url.includes('/files')) {
@@ -51,7 +56,7 @@ async function mockChanges(page: Page, onFiles = () => {}) {
         user: { login: 'author' },
         state: 'open',
         html_url: pendingPr.pullRequest.htmlUrl,
-        body: 'Keep order tooltips hidden while a drag is active.',
+        body,
         changed_files: filenames.length,
         additions: 24,
         deletions: 8,
@@ -61,6 +66,44 @@ async function mockChanges(page: Page, onFiles = () => {}) {
     });
   });
 }
+
+test('metered Wi-Fi defers the PR preload and proof image until opened', async ({ page }) => {
+  const image = 'https://example.com/drag-proof.svg';
+  const body = `## Proof\n\n![Order card while dragging](${image})`;
+  await bootApp(page, 'pr-detail.html?owner=test-org&repo=borgdock&number=42', 'happy-path', {
+    cache_load_prs: [{ ...pendingPr, pullRequest: { ...pendingPr.pullRequest, body } }],
+    background_downloads_allowed: false,
+  });
+  let fileRequests = 0;
+  let imageRequests = 0;
+  await mockChanges(page, () => fileRequests++, body);
+  await page.route(image, (route) => {
+    imageRequests++;
+    return route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><rect width="160" height="90" fill="teal"/></svg>',
+    });
+  });
+  await page.reload();
+  await expect
+    .poll(async () => (await getInvokeLog(page)).map(({ cmd }) => cmd))
+    .toContain('background_downloads_allowed');
+  expect(fileRequests).toBe(0);
+
+  await page.getByRole('button', { name: 'Review', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Review files', exact: true })).toBeEnabled();
+  const dialog = page.getByRole('dialog', { name: 'Quick Review', exact: true });
+  await dialog.getByRole('tab', { name: /^Proof/ }).click();
+  const loadImage = dialog.getByText('Load image · Order card while dragging');
+  await expect(loadImage).toBeVisible();
+  expect(fileRequests).toBe(1);
+  expect(imageRequests).toBe(0);
+  await page.screenshot({ path: test.info().outputPath('metered-proof-deferred.png') });
+
+  await loadImage.click();
+  await expect(page.getByRole('img', { name: 'Order card while dragging' })).toBeVisible();
+  await expect.poll(() => imageRequests).toBe(1);
+});
 
 test('preloads review files from the detail and reuses them when review opens', async ({ page }) => {
   test.slow();

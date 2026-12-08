@@ -1,3 +1,4 @@
+import { backgroundDownloadsAllowed } from '@/services/background-downloads';
 import { getClientForRepo } from '@/services/github/singleton';
 import { createLogger } from '@/services/logger';
 import { isMyPr } from '@/services/pr-grouping';
@@ -90,6 +91,7 @@ export function startReviewGuideWriter(): () => void {
       while (!stopped && enabled()) {
         const pr = reviewablePrs().find((open) => !entryOf(open) && !tried.has(guideKey(open)));
         if (!pr) return;
+        if (!(await backgroundDownloadsAllowed()) || stopped || !enabled()) return;
         tried.add(guideKey(pr));
         const failure = await prepareGuide(pr).then(
           () => {

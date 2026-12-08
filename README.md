@@ -38,6 +38,8 @@ The installer is not code-signed yet, so Windows SmartScreen shows "Windows prot
 
 macOS and Linux have no packaged build yet; they run from source (see below).
 
+On Windows, BorgDock defers background PR downloads on metered networks. If Windows treats your phone hotspot as ordinary Wi-Fi, turn on **Metered connection** in that network's settings.
+
 ### What you need
 
 - A GitHub account. BorgDock uses the [GitHub CLI](https://cli.github.com/) (`gh auth login`) when it's installed, or a personal access token. Several accounts work: pick one per repository.
