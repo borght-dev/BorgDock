@@ -18,6 +18,25 @@ export const WINDOW_PENDING_CLASS = 'bd-window-pending';
 /** Plays the entrance anyway when `window_ready` never settles. */
 const REVEAL_FALLBACK_MS = 1500;
 
+/** WebKit can pause animation frames while a tool window is still hidden. */
+export function onWindowFrame(callback: () => void): () => void {
+  let frame = 0;
+  const timer = window.setTimeout(run, 100);
+  frame = window.requestAnimationFrame(run);
+
+  function cancel() {
+    window.cancelAnimationFrame(frame);
+    window.clearTimeout(timer);
+  }
+
+  function run() {
+    cancel();
+    callback();
+  }
+
+  return cancel;
+}
+
 function appRoot(): HTMLElement | null {
   return typeof document === 'undefined' ? null : document.getElementById('root');
 }

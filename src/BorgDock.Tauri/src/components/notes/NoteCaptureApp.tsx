@@ -14,7 +14,7 @@ import { resolveLink } from '@/services/notes/vault-index';
 import { AUTOSAVE_MS, useNotesStore } from '@/stores/notes-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import type { AppSettings } from '@/types/settings';
-import { revealWindow } from '@/utils/window-reveal';
+import { onWindowFrame, revealWindow } from '@/utils/window-reveal';
 import { NoteEditor } from './editor/NoteEditor';
 import {
   completionSources,
@@ -97,11 +97,10 @@ export function NoteCaptureApp() {
 
   useEffect(() => {
     if (!useSettingsStore.getState().hasLoaded) readSettings();
-    const raf = requestAnimationFrame(() => {
+    return onWindowFrame(() => {
       inputRef.current?.querySelector<HTMLElement>('.cm-content')?.focus();
       void revealWindow();
     });
-    return () => cancelAnimationFrame(raf);
   }, []);
 
   useEffect(() => {

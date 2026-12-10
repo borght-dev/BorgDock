@@ -3,8 +3,12 @@ pub mod browser_shortcuts;
 pub mod click_outside;
 pub mod deferred_actions;
 pub mod flyout_cache;
+#[cfg(target_os = "linux")]
+mod gnome_hotkeys;
 pub mod hotkey;
 pub mod idle;
+#[cfg(target_os = "linux")]
+mod linux_tray;
 pub mod logs;
 pub mod responsiveness;
 pub mod taskbar;

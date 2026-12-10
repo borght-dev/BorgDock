@@ -13,7 +13,7 @@ import { commandData } from '@/services/native-command';
 import type { AppSettings, SqlSettings } from '@/types/settings';
 import { parseError } from '@/utils/parse-error';
 import { shortcutLabel } from '@/utils/shortcut-label';
-import { revealWindow } from '@/utils/window-reveal';
+import { onWindowFrame, revealWindow } from '@/utils/window-reveal';
 import {
   CheckCircleIcon,
   ChevronDownIcon,
@@ -152,16 +152,17 @@ export function SqlApp() {
 
   /* ── Initial settings + window position ───────────────── */
   useEffect(() => {
+    let disposed = false;
+    let cancelReveal: (() => void) | undefined;
     void loadSqlSettings()
       .catch((err) => console.error('Failed to load settings:', err))
       .finally(() => {
+        if (disposed) return;
         setAppReady(true);
-        requestAnimationFrame(() => {
+        cancelReveal = onWindowFrame(() => {
           void revealWindow();
         });
       });
-
-    let disposed = false;
     let unlisten: (() => void) | undefined;
     void listen('palette-shown', () => {
       void loadSqlSettings().catch((err) => console.error('Failed to refresh settings:', err));
@@ -171,6 +172,7 @@ export function SqlApp() {
     });
     return () => {
       disposed = true;
+      cancelReveal?.();
       unlisten?.();
     };
   }, [loadSqlSettings]);

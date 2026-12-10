@@ -12,7 +12,7 @@ interface FlyoutFrameProps {
  * Transparent flyout window backdrop + the rounded glance panel. Shared by
  * every flyout view that renders inside the glance-sized window so loading
  * and loaded states occupy exactly the same frame. The panel's surface,
- * shadow (`--elevation-2`) and entrance (`--motion-base`) live in
+ * shadow and entrance (`--motion-base`) live in
  * styles/tool-windows.css (`.bd-flyout-panel`).
  */
 export function FlyoutFrame({

@@ -72,6 +72,20 @@ bun run test         # vitest
 bun run lint         # biome
 ```
 
+### GNOME Wayland desktop integration
+
+On GNOME Shell 46, install the launcher, dock icon and GNOME extension from a source build:
+
+```bash
+cd src/BorgDock.Tauri
+bun run build
+cargo build --manifest-path src-tauri/Cargo.toml --release --features tauri/custom-protocol
+sh linux/install-gnome-integration.sh src-tauri/target/release/borgdock
+gnome-extensions enable borgdock-placement@borgdock.dev
+```
+
+If GNOME cannot find the newly installed extension, sign out and back in, then enable it. The extension sets the position of the tray flyout and its notifications and registers BorgDock's global shortcuts. On systems where WebKitGTK crashes in the graphics driver, re-run the installer with `--software-compositing` before the executable path to use software compositing for BorgDock under Wayland.
+
 ## Repository layout
 
 ```

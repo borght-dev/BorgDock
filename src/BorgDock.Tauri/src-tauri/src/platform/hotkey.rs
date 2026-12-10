@@ -119,12 +119,12 @@ fn open_palette_window(
         log::info!("palette[{label}]: existing (visible={is_visible}, focused={is_focused})");
         if toggle_if_focused && is_focused && is_visible {
             log::info!("palette[{label}]: focused → hide");
-            win.hide().map_err(|e| e.to_string())?;
+            super::window::hide_window(&win)?;
         } else {
             log::info!("palette[{label}]: not focused → raise + focus");
             win.unminimize().map_err(|e| e.to_string())?;
             win.show().map_err(|e| e.to_string())?;
-            win.set_focus().map_err(|e| e.to_string())?;
+            super::window::focus_window(&win, false)?;
             if !is_visible {
                 let _ = win.emit("palette-shown", ());
             }
@@ -211,6 +211,10 @@ static FLYOUT_SHORTCUT: Mutex<Option<String>> = Mutex::new(None);
 /// another app (or a zombie BorgDock) is logged and skipped, it never
 /// prevents the remaining ones from being bound. Always returns `Ok`.
 pub fn register_fixed_hotkeys(app: &tauri::AppHandle) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    if super::gnome_hotkeys::is_active() {
+        return Ok(());
+    }
     for &(shortcut, spec) in PALETTE_HOTKEYS {
         let app_for_cb = app.clone();
         let registered =
@@ -258,6 +262,11 @@ pub fn register_user_hotkeys(
         if let Some(prev) = guard.take() {
             let _ = app.global_shortcut().unregister(prev.as_str());
         }
+    }
+
+    #[cfg(target_os = "linux")]
+    if super::gnome_hotkeys::is_active() {
+        return super::gnome_hotkeys::update_user_shortcuts(&sidebar_shortcut, &flyout_shortcut);
     }
 
     // Main window show/focus/hide toggle
@@ -352,7 +361,7 @@ pub async fn palette_ready(app: tauri::AppHandle, window: tauri::Window) -> Resu
             let win = app_for_run
                 .get_webview_window(&label_for_log)
                 .ok_or_else(|| format!("palette window '{label_for_log}' vanished"))?;
-            win.set_focus().map_err(|e| e.to_string())
+            super::window::focus_window(&win, false)
         })();
         match &result {
             Ok(_) => log::info!("palette_ready[{label_for_log}]: set_focus ok"),
@@ -365,6 +374,56 @@ pub async fn palette_ready(app: tauri::AppHandle, window: tauri::Window) -> Resu
     let r = crate::platform::window::main_thread_result(rx).await;
     log::info!("palette_ready[{label}]: returning ok={}", r.is_ok());
     r
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) fn dispatch_gnome_shortcut(app: &tauri::AppHandle, args: &[String], cold: bool) -> bool {
+    let [_, flag, action, rest @ ..] = args else {
+        return false;
+    };
+    if flag != "--gnome-shortcut" {
+        return false;
+    }
+    let (label, palette) = match action.as_str() {
+        "main" | "hide-main" => ("main", None),
+        "flyout" => ("flyout", None),
+        tool => match spec_for_tool(tool) {
+            Some(spec) => (spec.label, Some(spec)),
+            None => return false,
+        },
+    };
+    if cold && label != "main" {
+        super::window::keep_hidden_when_ready("main");
+    }
+    let hide_main = !cold && action == "hide-main";
+    let token = rest.first().cloned().unwrap_or_default();
+    let app = app.clone();
+    let handle = app.clone();
+    if let Err(error) = app.run_on_main_thread(move || {
+        super::linux_tray::remember_shortcut_activation(&handle, label, token);
+        let result = match palette {
+            Some(spec) => open_palette_window(&handle, spec, true),
+            None if label == "flyout" => super::window::toggle_flyout(&handle),
+            None if hide_main => {
+                super::window::keep_hidden_when_ready("main");
+                handle
+                    .get_webview_window("main")
+                    .map_or(Ok(()), |window| super::window::hide_window(&window))
+            }
+            None => {
+                super::window::show_main_from_tray(&handle);
+                Ok(())
+            }
+        };
+        if let Err(error) = result {
+            log::error!("GNOME shortcut {label}: {error}");
+        } else {
+            log::info!("GNOME shortcut handled: {label}");
+        }
+    }) {
+        log::error!("GNOME shortcut {label}: main-thread dispatch failed: {error}");
+    }
+    true
 }
 
 #[cfg(test)]

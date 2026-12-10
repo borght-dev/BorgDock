@@ -292,6 +292,12 @@ macro_rules! app_commands {
 }
 
 pub fn run() {
+    #[cfg(target_os = "linux")]
+    {
+        // GTK 3 derives the Wayland toplevel ID from the program name.
+        gtk::glib::set_prgname(Some("com.borgdock.app"));
+        gtk::glib::set_application_name("BorgDock");
+    }
     install_panic_hook();
 
     // Debug builds: Debug level, plus the webview console so DevTools sees
@@ -327,6 +333,10 @@ pub fn run() {
 
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            #[cfg(target_os = "linux")]
+            if platform::hotkey::dispatch_gnome_shortcut(app, &args, false) {
+                return;
+            }
             if pr_links::is_pr_link_launch(&args) {
                 return;
             }
@@ -486,6 +496,13 @@ pub fn run() {
                     git::worktree_cache::start_background_refresh(app_handle).await;
                 });
             }
+
+            #[cfg(target_os = "linux")]
+            platform::hotkey::dispatch_gnome_shortcut(
+                app.handle(),
+                &std::env::args().collect::<Vec<_>>(),
+                true,
+            );
 
             // The main window is built invisible (visible: false in
             // tauri.conf.json) and revealed by the React app calling
