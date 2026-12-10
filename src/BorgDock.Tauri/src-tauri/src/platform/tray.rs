@@ -41,27 +41,20 @@ pub fn setup_tray(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .icon(icon)
         .tooltip("BorgDock — loading…")
         .menu(&menu)
-        // Right-click shows menu; left-click toggles flyout
+        // Linux AppIndicator hosts decide how to open the menu.
         .show_menu_on_left_click(false)
         .on_menu_event(move |app, event| match event.id().as_ref() {
-            "show_flyout" => {
-                let app_handle = app.clone();
-                super::queue_window_action(app, "flyout", move || {
-                    if let Err(e) = crate::platform::window::toggle_flyout(&app_handle) {
-                        log::error!("tray show_flyout: {e}");
-                    }
-                });
-            }
+            "show_flyout" => queue_flyout(app),
             "show" => {
                 let app_handle = app.clone();
                 let _ = app.run_on_main_thread(move || {
-                    crate::platform::window::show_or_focus_main_sync(&app_handle);
+                    crate::platform::window::show_main_from_tray(&app_handle);
                 });
             }
             "settings" => {
                 let app_handle = app.clone();
                 let _ = app.run_on_main_thread(move || {
-                    crate::platform::window::show_or_focus_main_sync(&app_handle);
+                    crate::platform::window::show_main_from_tray(&app_handle);
                     if let Some(win) = app_handle.get_webview_window("main") {
                         let _ = win.emit("open-settings", ());
                     }
@@ -104,7 +97,21 @@ pub fn setup_tray(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         })
         .build(app)?;
 
+    #[cfg(target_os = "linux")]
+    if let Err(error) = super::linux_tray::enable_activation(app.handle()) {
+        log::warn!("tray activation unavailable: {error}");
+    }
+
     Ok(())
+}
+
+pub(super) fn queue_flyout(app: &tauri::AppHandle) {
+    let app_handle = app.clone();
+    super::queue_window_action(app, "flyout", move || {
+        if let Err(error) = super::window::toggle_flyout(&app_handle) {
+            log::error!("tray show_flyout: {error}");
+        }
+    });
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]

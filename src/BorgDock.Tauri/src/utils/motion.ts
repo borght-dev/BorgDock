@@ -294,6 +294,30 @@ interface ViewTransitionLike {
 
 type StartViewTransition = (callback: () => void | Promise<void>) => ViewTransitionLike;
 
+function viewTransitionStarter(): StartViewTransition | undefined {
+  if (typeof document === 'undefined') return undefined;
+  const start = (document as unknown as { startViewTransition?: StartViewTransition })
+    .startViewTransition;
+  if (typeof start !== 'function') return undefined;
+
+  // WebKitGTK exposes the API even when transitioning can crash the host
+  // process, for example when its accelerated backing store is disabled.
+  const userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent;
+  if (
+    userAgent.includes('Linux') &&
+    userAgent.includes('AppleWebKit') &&
+    !/Chrom(?:e|ium)\//.test(userAgent)
+  ) {
+    return undefined;
+  }
+  return start;
+}
+
+/** Whether the current webview can use the native View Transitions API. */
+export function supportsViewTransitions(): boolean {
+  return viewTransitionStarter() !== undefined;
+}
+
 export interface ViewTransitionOptions {
   /**
    * Runs once the transition is over: after its animations (or when it was
@@ -304,7 +328,7 @@ export interface ViewTransitionOptions {
 }
 
 /**
- * Runs `fn` inside `document.startViewTransition` when the API exists and
+ * Runs `fn` inside `document.startViewTransition` when the API is usable and
  * motion is allowed; otherwise runs it directly (synchronously). Either way
  * the result is a promise that settles once `fn` has updated the DOM and
  * rejects if `fn` throws. A skipped or interrupted transition does not
@@ -317,12 +341,9 @@ export function withViewTransition(
   fn: () => void | Promise<void>,
   options: ViewTransitionOptions = {},
 ): Promise<void> {
-  const start =
-    typeof document === 'undefined'
-      ? undefined
-      : (document as unknown as { startViewTransition?: StartViewTransition }).startViewTransition;
+  const start = viewTransitionStarter();
 
-  if (typeof start !== 'function' || !motionOK()) {
+  if (!start || !motionOK()) {
     const done = new Promise<void>((resolve) => resolve(fn()));
     done.then(
       () => options.onFinished?.(),

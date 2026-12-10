@@ -5,6 +5,7 @@ import {
   flipIfSmall,
   motionMs,
   motionOK,
+  supportsViewTransitions,
   withViewTransition,
 } from '../motion';
 
@@ -425,6 +426,26 @@ describe('withViewTransition', () => {
 
     expect(start).toHaveBeenCalledTimes(1);
     expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['(X11; Ubuntu; Linux x86_64) AppleWebKit/605.1.15 Version/60.5 Safari/605.1.15', false],
+    ['(X11; Linux x86_64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36', true],
+    ['(Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15', true],
+  ])('uses the same transition capability for navigation and animation on %s', async (agent, supported) => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(`Mozilla/5.0 ${agent}`);
+    const start = vi.fn((cb: () => void) => {
+      cb();
+      return { updateCallbackDone: Promise.resolve(), finished: Promise.resolve() };
+    });
+    doc.startViewTransition = start;
+    const update = vi.fn();
+
+    expect(supportsViewTransitions()).toBe(supported);
+    await withViewTransition(update);
+
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(start).toHaveBeenCalledTimes(supported ? 1 : 0);
   });
 
   it('returns a rejected promise instead of throwing when fn throws', async () => {

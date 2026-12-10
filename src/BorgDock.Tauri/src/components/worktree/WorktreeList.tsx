@@ -17,6 +17,7 @@ import { diskForPath, freshDisks } from '@/services/disk-space';
 import { usePrStore } from '@/stores/pr-store';
 import { WORKTREES_UPDATED_EVENT, type WorktreeSnapshot } from '@/types/worktree';
 import { flip } from '@/utils/motion';
+import { onWindowFrame } from '@/utils/window-reveal';
 import { useWorktreeFavorites } from './useWorktreeFavorites';
 import { useHostDisks, WorktreeHostHeader } from './WorktreeHostHeader';
 import { WorktreePruneDialog } from './WorktreePruneDialog';
@@ -62,7 +63,7 @@ export interface WorktreeListProps {
 const FLIP_SELECTOR = '[data-key]';
 
 function nextFrame(): Promise<void> {
-  return new Promise((r) => requestAnimationFrame(() => r()));
+  return new Promise((resolve) => onWindowFrame(resolve));
 }
 
 /**

@@ -272,15 +272,6 @@ export async function showNote(path: string, anchor?: string): Promise<void> {
   await showSection('notes');
 }
 
-/** True when `document.startViewTransition` exists, so push and pop use it. */
-export function supportsViewTransitions(): boolean {
-  return (
-    typeof document !== 'undefined' &&
-    typeof (document as unknown as { startViewTransition?: unknown }).startViewTransition ===
-      'function'
-  );
-}
-
 /**
  * True when something on top of the main window owns the keyboard: Quick
  * Review, a dialog, a menu or a listbox. Elements inside an inert layer (the

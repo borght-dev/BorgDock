@@ -115,12 +115,10 @@ export function SettingsApp() {
   // search, and the section mounts again, so what it read when it mounted
   // (credentials, cache sizes) is read again.
   const [visit, setVisit] = useState(0);
-  const contentRef = useRef<HTMLElement>(null);
   useEffect(() => {
     const unlistenP = listen('settings:shown', () => {
       setSearch('');
       setVisit((count) => count + 1);
-      if (contentRef.current) contentRef.current.scrollTop = 0;
     });
     return () => {
       unlistenP.then((un) => un());
@@ -278,13 +276,9 @@ export function SettingsApp() {
               <span className="ml-auto font-mono">v{__BORGDOCK_VERSION__}</span>
             </div>
           </aside>
-          <main ref={contentRef} className="overflow-auto bg-[var(--color-background)]">
-            {/* Keyed by section so a switch fades the new section in
-              (--motion-base), and by visit so a reopened window reads again. */}
-            <div
-              key={`${active}:${visit}`}
-              className="bd-settings-content bd-fade-in mx-auto max-w-[720px] px-9 pb-16 pt-7"
-            >
+          {/* Each section and visit gets its own scroll position, starting at the top. */}
+          <main key={`${active}:${visit}`} className="overflow-auto bg-[var(--color-background)]">
+            <div className="bd-settings-content bd-fade-in mx-auto max-w-[720px] px-9 pb-16 pt-7">
               {sectionContent}
             </div>
           </main>

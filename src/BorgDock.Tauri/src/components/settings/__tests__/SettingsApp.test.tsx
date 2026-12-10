@@ -138,6 +138,24 @@ describe('SettingsApp', () => {
     expect(localStorage.getItem('settings.lastSection')).toBe('repos');
   });
 
+  it.each([
+    'Pick up prompt',
+    'Guide instructions',
+  ])('starts the next section at the top after editing %s in Agents', (label) => {
+    render(<SettingsApp />);
+    fireEvent.click(screen.getByRole('button', { name: 'Agents' }));
+    const agents = screen.getByRole('main');
+    agents.scrollTop = 900;
+    fireEvent.change(screen.getByRole('textbox', { name: label }), {
+      target: { value: 'Include a concise summary.' },
+    });
+    expect(updateSettings).toHaveBeenCalled();
+    expect(agents.scrollTop).toBe(900);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Repositories' }));
+    expect(screen.getByRole('main').scrollTop).toBe(0);
+  });
+
   it('honors location.hash on mount', () => {
     location.hash = '#section=ado';
     render(<SettingsApp />);

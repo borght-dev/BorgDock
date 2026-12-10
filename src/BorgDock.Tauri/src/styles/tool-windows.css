@@ -316,7 +316,8 @@
   .bd-flyout-panel {
     background: var(--color-surface);
     border-color: var(--color-strong-border);
-    box-shadow: var(--elevation-2);
+    /* Keep the shadow inside the flyout window's 16px transparent padding. */
+    box-shadow: 0 2px 8px -1px rgb(0 0 0 / 22%);
     animation: bd-flyout-in var(--motion-base) var(--ease-std);
   }
   @keyframes bd-flyout-in {

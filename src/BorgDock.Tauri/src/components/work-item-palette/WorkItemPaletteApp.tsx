@@ -19,7 +19,7 @@ import { WorkItemPaletteRow } from '@/components/work-item-palette/WorkItemPalet
 import { avatarToneFor, MiniAvatar } from '@/components/work-items/shared/wi-visuals';
 import { saveCurrentPosition, useWorkItemPaletteSearch } from '@/hooks/useWorkItemPaletteSearch';
 import { flipIfSmall } from '@/utils/motion';
-import { revealWindow } from '@/utils/window-reveal';
+import { onWindowFrame, revealWindow } from '@/utils/window-reveal';
 
 const WORK_ITEM_PALETTE_HINTS = [
   { keys: '↑↓', label: 'move' },
@@ -158,11 +158,10 @@ export function WorkItemPaletteApp() {
 
   // Reveal/focus on mount.
   useEffect(() => {
-    const raf = requestAnimationFrame(() => {
+    return onWindowFrame(() => {
       inputRef.current?.focus();
       void revealWindow();
     });
-    return () => cancelAnimationFrame(raf);
   }, []);
 
   // Esc → hide.

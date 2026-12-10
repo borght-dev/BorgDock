@@ -1,0 +1,10 @@
+{
+  "uuid": "borgdock-placement@borgdock.dev",
+  "name": "BorgDock Desktop Integration",
+  "description": "Positions BorgDock overlays and registers BorgDock keyboard shortcuts on GNOME Wayland.",
+  "shell-version": [
+    "46"
+  ],
+  "version": 2,
+  "url": "https://borgdock.dev/"
+}

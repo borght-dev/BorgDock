@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::sync::{Mutex, OnceLock};
 use tauri::{
-    Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow,
+    Emitter, LogicalSize, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder,
 };
 
@@ -31,8 +31,13 @@ fn chrome_offset_for_os() -> i32 {
 pub(crate) fn build_flyout_window(app: &tauri::AppHandle) -> Result<WebviewWindow, String> {
     app.state::<crate::flyout::readiness::FlyoutReadiness>()
         .reset();
+    let title = if cfg!(target_os = "linux") {
+        "BorgDock — Flyout"
+    } else {
+        "BorgDock"
+    };
     let win = WebviewWindowBuilder::new(app, "flyout", WebviewUrl::App("flyout.html".into()))
-        .title("BorgDock")
+        .title(title)
         .inner_size(FLYOUT_GLANCE_W, FLYOUT_GLANCE_H)
         .decorations(false)
         .transparent(true)
@@ -44,6 +49,9 @@ pub(crate) fn build_flyout_window(app: &tauri::AppHandle) -> Result<WebviewWindo
         .focused(false)
         .build()
         .map_err(|e| e.to_string())?;
+
+    #[cfg(target_os = "linux")]
+    super::linux_tray::use_xwayland_for_flyout(&win);
 
     if let Err(e) = position_flyout_near_tray(&win, FLYOUT_GLANCE_W, FLYOUT_GLANCE_H) {
         log::warn!("initial flyout positioning failed: {e}");
@@ -63,10 +71,17 @@ pub(crate) fn position_flyout_near_tray(
 
     let monitor = win
         .current_monitor()
-        .map_err(|e| e.to_string())?
+        .ok()
+        .flatten()
         .or_else(|| win.primary_monitor().ok().flatten())
-        .ok_or("No monitor found")?;
-    let scale = win.scale_factor().unwrap_or(1.0);
+        .or_else(|| win.available_monitors().ok()?.into_iter().next());
+    let Some(monitor) = monitor else {
+        // A hidden window can lack a monitor until the compositor maps it.
+        return win
+            .set_size(LogicalSize::new(inner_w, inner_h))
+            .map_err(|error| error.to_string());
+    };
+    let scale = monitor.scale_factor();
 
     let w = (inner_w * scale) as i32;
     let h = (inner_h * scale) as i32;
@@ -114,14 +129,17 @@ pub(crate) fn toggle_flyout(app: &tauri::AppHandle) -> Result<(), String> {
         log::info!("toggle_flyout: hiding");
         #[cfg(target_os = "windows")]
         super::click_outside::uninstall_hook();
-        win.hide().map_err(|e| e.to_string())?;
+        hide_window(&win)?;
     } else {
         log::info!("toggle_flyout: showing");
-        position_flyout_near_tray(&win, FLYOUT_GLANCE_W, FLYOUT_GLANCE_H)?;
+        if let Err(error) = position_flyout_near_tray(&win, FLYOUT_GLANCE_W, FLYOUT_GLANCE_H) {
+            log::warn!("flyout positioning failed: {error}");
+        }
         win.show().map_err(|e| e.to_string())?;
         let _ = win.set_always_on_top(true);
+        #[cfg(target_os = "windows")]
         force_repaint(&win);
-        let _ = win.set_focus();
+        let _ = focus_window(&win, true);
         install_click_outside_hook(app, &win);
         // Nudge the main window to send fresh data to the flyout
         let _ = app.emit_to("main", "flyout-request-data", ());
@@ -261,7 +279,7 @@ pub async fn window_ready(app: tauri::AppHandle, window: tauri::Window) -> Resul
                 if claim_first_reveal(&label_for_log) {
                     log::info!("window_ready[{label_for_log}]: first reveal — show() + set_focus()");
                     win.show().map_err(|e| e.to_string())?;
-                    win.set_focus().map_err(|e| e.to_string())?;
+                    focus_window(&win, false)?;
                     log::info!("window_ready[{label_for_log}]: set_focus ok");
                 } else {
                     log::info!("window_ready[{label_for_log}]: not its first reveal (built ahead of use, or an HMR reload) — leaving visibility as-is");
@@ -331,7 +349,15 @@ pub async fn show_setup_wizard(app: tauri::AppHandle) -> Result<(), String> {
     app.run_on_main_thread(move || {
         let result = (|| -> Result<(), String> {
             let win = get_main_window(&app_for_run)?;
-            claim_first_reveal("main");
+            let first_reveal = claim_first_reveal("main");
+            #[cfg(target_os = "linux")]
+            if !first_reveal
+                && (!win.is_visible().unwrap_or(false) || win.is_minimized().unwrap_or(false))
+            {
+                return Ok(());
+            }
+            #[cfg(not(target_os = "linux"))]
+            let _ = first_reveal;
             win.show().map_err(|e| e.to_string())?;
             let _ = win.unminimize();
             let _ = win.set_focus();
@@ -679,19 +705,40 @@ pub async fn show_or_focus_main(app: tauri::AppHandle) -> Result<(), String> {
     main_thread_result(rx).await
 }
 
-/// Synchronous variant for use inside tray callbacks (already on main thread).
+/// Show the main window from an explicit tray menu item.
+pub(crate) fn show_main_from_tray(app: &tauri::AppHandle) {
+    if let Some(win) = app.get_webview_window("main") {
+        let _ = win.show();
+        let _ = win.unminimize();
+        let _ = focus_window(&win, true);
+    }
+}
+
+pub(super) fn focus_window(win: &WebviewWindow, _use_tray: bool) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    if super::linux_tray::activate_window(win, _use_tray) {
+        return Ok(());
+    }
+    win.set_focus().map_err(|error| error.to_string())
+}
+
+pub(super) fn hide_window(win: &WebviewWindow) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    super::linux_tray::discard_shortcut_activation(win);
+    win.hide().map_err(|error| error.to_string())
+}
+
+/// Synchronous variant for native callbacks already on the main thread.
 pub(crate) fn show_or_focus_main_sync(app: &tauri::AppHandle) {
     if let Some(win) = app.get_webview_window("main") {
         let visible = win.is_visible().unwrap_or(false);
         let focused = win.is_focused().unwrap_or(false);
-        if !visible {
-            let _ = win.show();
-            let _ = win.unminimize();
-            let _ = win.set_focus();
-        } else if !focused {
-            let _ = win.set_focus();
+        if visible && focused {
+            let _ = hide_window(&win);
         } else {
-            let _ = win.hide();
+            let _ = win.unminimize();
+            let _ = win.show();
+            let _ = focus_window(&win, false);
         }
     }
 }

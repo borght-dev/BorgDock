@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="com.borgdock.shortcuts" path="/com/borgdock/shortcuts/">
+    <key name="borgdock-main" type="as"><default>['&lt;Control&gt;&lt;Shift&gt;&lt;Super&gt;g']</default></key>
+    <key name="borgdock-flyout" type="as"><default>['&lt;Control&gt;&lt;Shift&gt;&lt;Super&gt;f']</default></key>
+    <key name="borgdock-worktrees" type="as"><default>['&lt;Control&gt;F7']</default></key>
+    <key name="borgdock-note-capture" type="as"><default>['&lt;Control&gt;F8']</default></key>
+    <key name="borgdock-work-items" type="as"><default>['&lt;Control&gt;F9']</default></key>
+    <key name="borgdock-sql" type="as"><default>['&lt;Control&gt;F10']</default></key>
+  </schema>
+</schemalist>
