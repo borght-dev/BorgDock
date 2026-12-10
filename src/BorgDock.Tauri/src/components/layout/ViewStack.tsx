@@ -12,9 +12,9 @@ const WorkItemDetailView = lazy(() =>
   })),
 );
 
-import { isOverlayOpen, popView, supportsViewTransitions } from '@/services/navigation';
+import { isOverlayOpen, popView } from '@/services/navigation';
 import { type MainView, useUiStore } from '@/stores/ui-store';
-import { motionMs, motionOK } from '@/utils/motion';
+import { motionMs, motionOK, supportsViewTransitions } from '@/utils/motion';
 import { SectionView } from './SectionView';
 
 type DetailView = Exclude<MainView, { kind: 'list' }>;
@@ -59,7 +59,7 @@ function isEditable(el: EventTarget | Element | null): boolean {
  * - The list stays mounted but `inert` and hidden while a detail view is
  *   showing, so its scroll position and selection survive the round trip.
  * - Push and pop go through `services/navigation`, which wraps them in
- *   `withViewTransition`. Where the View Transitions API is missing the
+ *   `withViewTransition`. Where the View Transitions API is unavailable the
  *   fallback plays here: the detail slides up 12 px and fades in over
  *   `--motion-push`, and on pop it fades back down while the list returns.
  * - `Esc` (no input focused, no dialog or overlay open), `Alt+ArrowLeft`
