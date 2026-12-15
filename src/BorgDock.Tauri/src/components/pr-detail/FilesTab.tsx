@@ -26,6 +26,7 @@ interface FilesTabProps {
   repoOwner: string;
   repoName: string;
   htmlUrl?: string;
+  onFileContextChange?: (context: { openFile: string | null; fileOrder: string[] }) => void;
   prUpdatedAt: string;
 }
 
@@ -54,7 +55,14 @@ export function toDiffFile(fc: PullRequestFileChange): DiffFile {
   };
 }
 
-export function FilesTab({ prNumber, repoOwner, repoName, htmlUrl, prUpdatedAt }: FilesTabProps) {
+export function FilesTab({
+  prNumber,
+  repoOwner,
+  repoName,
+  htmlUrl,
+  prUpdatedAt,
+  onFileContextChange,
+}: FilesTabProps) {
   const [commitFiles, setCommitFiles] = useState<DiffFile[] | null>(null);
   const [commitFilesLoading, setCommitFilesLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -192,6 +200,10 @@ export function FilesTab({ prNumber, repoOwner, repoName, htmlUrl, prUpdatedAt }
   }, [selectedCommit, commitFiles, cachedFiles]);
   const loading = selectedCommit ? commitFilesLoading : prFilesLoading;
 
+  useEffect(() => {
+    onFileContextChange?.({ openFile: activeFile, fileOrder: files.map((file) => file.filename) });
+  }, [activeFile, files, onFileContextChange]);
+
   // Fetch review threads after files load
   useEffect(() => {
     let cancelled = false;
@@ -215,7 +227,12 @@ export function FilesTab({ prNumber, repoOwner, repoName, htmlUrl, prUpdatedAt }
   // Subscribe to jump store
   const jumpTarget = usePrDetailJumpStore((s) => s.target);
   useEffect(() => {
-    if (!jumpTarget) return;
+    if (!jumpTarget || loading) return;
+    if (selectedCommit || statusFilter !== 'all') {
+      setSelectedCommit(null);
+      setStatusFilter('all');
+      return;
+    }
     setActiveFile(jumpTarget.filePath);
     setHighlightLine({ filePath: jumpTarget.filePath, line: jumpTarget.line });
     if (jumpTarget.threadId) {
@@ -237,7 +254,7 @@ export function FilesTab({ prNumber, repoOwner, repoName, htmlUrl, prUpdatedAt }
       });
     }
     usePrDetailJumpStore.getState().clearJumpTarget();
-  }, [jumpTarget]);
+  }, [jumpTarget, loading, selectedCommit, statusFilter]);
 
   // Filtered files
   const filteredFiles = useMemo(() => {

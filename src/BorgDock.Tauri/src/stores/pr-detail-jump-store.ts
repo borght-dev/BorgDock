@@ -20,7 +20,7 @@ interface PrDetailJumpState {
 /**
  * Cross-tab deep-link bus for the PR detail surface.
  *
- * Producers: Discussion's CodeThreadCard "View in Files" button, future notification deep-links.
+ * Producers: Discussion’s "Show in file" button, future notification deep-links.
  * Consumers: PRDetailPanel (switches active tab to Files), FilesTab (scrolls + highlights + expands thread).
  *
  * The store is intentionally global — multiple PR detail windows each carry their own React tree, so

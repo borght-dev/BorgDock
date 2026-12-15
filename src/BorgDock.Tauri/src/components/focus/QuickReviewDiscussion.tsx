@@ -8,9 +8,8 @@ import {
   Sparkles,
   User,
 } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { CommentItem } from '@/components/pr-detail/CommentItem';
-import { ReviewItem } from '@/components/pr-detail/ReviewItem';
 import { ContextMenu, Menu } from '@/components/shared/Menu';
 import { Button, Chip, IconButton, Seg2, Toggle } from '@/components/shared/primitives';
 import { type PrConversation, usePrConversation } from '@/hooks/usePrConversation';
@@ -34,6 +33,8 @@ import {
   type CommentScope,
   type CommentSort,
 } from './quick-review-comments';
+
+import './quick-review.css';
 
 const KINDS_KEY = 'borgdock-quick-review-comment-kinds';
 const SORT_KEY = 'borgdock-quick-review-comment-sort';
@@ -104,6 +105,9 @@ function remember(key: string, value: string) {
 interface Props {
   pr: PullRequest;
   enabled: boolean;
+  /** PR details keeps its compose buttons and editor above the same feed. */
+  actions?: ReactNode;
+  children?: ReactNode;
   conversation?: PrConversation;
   /** The PR's review threads; read here when not given. */
   threads?: PrReviewThreads;
@@ -116,12 +120,14 @@ interface Props {
   /** The walk's file order, for sorting by file. */
   fileOrder?: readonly string[];
   /** Opens a file of the PR in the walk; inline comments link to theirs. */
-  onOpenFile?: (path: string) => void;
+  onOpenFile?: (path: string, line?: number) => void;
 }
 
 export function QuickReviewDiscussion({
   pr,
   enabled,
+  actions,
+  children,
   conversation,
   openFile,
   fileOrder,
@@ -152,6 +158,19 @@ export function QuickReviewDiscussion({
   const [account, setAccount] = useState<string | null>(null);
   const [scope, setScope] = useState(readScope);
   const [showResolved, setShowResolved] = useState(readShowResolved);
+  // The detail pane stays mounted while Quick Review can change its saved filters.
+  const wasEnabled = useRef(enabled);
+  useEffect(() => {
+    if (enabled && !wasEnabled.current) {
+      setKinds(readKinds());
+      setSort(readSort());
+      setScope(readScope());
+      setShowResolved(readShowResolved());
+      setAccount(null);
+    }
+    wasEnabled.current = enabled;
+  }, [enabled]);
+
   const [menu, setMenu] = useState<{ at: { x: number; y: number }; login: string } | null>(null);
   const [openError, setOpenError] = useState('');
   const kindOf = (login: string) => authorKindOf(login, authors);
@@ -205,7 +224,11 @@ export function QuickReviewDiscussion({
   const resolvedCount = (threadList ?? []).filter((t) => t.isResolved).length;
 
   return (
-    <section className="qr-discussion" aria-label="PR comments">
+    <section
+      className="qr-discussion"
+      data-detail={actions ? true : undefined}
+      aria-label="PR comments"
+    >
       <div className="qr-discussion-toolbar">
         <div className="qr-comment-bar">
           <div className="qr-comment-kinds" role="group" aria-label="Show comments by">
@@ -294,8 +317,10 @@ export function QuickReviewDiscussion({
               Resolved ({resolvedCount})
             </span>
           )}
+          {actions}
         </div>
       </div>
+      {children}
       {loading && <p role="status">Loading comments…</p>}
       {errors.length > 0 && (
         <div className="qr-warning" role="alert">
@@ -410,7 +435,7 @@ function CommentArticle({
 }: {
   row: Extract<CommentRow, { type: 'comment' }>;
   isPrAuthor: boolean;
-  onOpenFile?: (path: string) => void;
+  onOpenFile?: (path: string, line?: number) => void;
   onOpenOnGitHub: () => void;
   onMenu: (at: { x: number; y: number }) => void;
 }) {
@@ -429,7 +454,7 @@ function CommentArticle({
         onMenu({ x: e.clientX, y: e.clientY });
       }}
     >
-      <div className="qr-row qr-muted qr-comment-source">
+      <CommentItem item={item} onOpenOnGitHub={onOpenOnGitHub}>
         {kind !== 'human' && (
           <span className="qr-author-kind" data-kind={kind}>
             <Icon size={11} strokeWidth={2.25} aria-hidden />
@@ -437,36 +462,21 @@ function CommentArticle({
           </span>
         )}
         {isPrAuthor && <span className="qr-author-own">PR author</span>}
-        {where && item.filePath ? (
-          <span>
-            Inline on{' '}
-            {onOpenFile ? (
-              <button
-                type="button"
-                className="qr-comment-loc"
-                title={item.filePath}
-                onClick={() => onOpenFile(item.filePath!)}
-              >
-                {where}
-              </button>
-            ) : (
-              <code title={item.filePath}>{where}</code>
-            )}
-          </span>
-        ) : (
-          item.kind === 'review' && <span>Review</span>
-        )}
-        <span className="qr-spacer" />
-        <Button variant="ghost" size="sm" onClick={onOpenOnGitHub}>
-          View on GitHub
-        </Button>
-      </div>
-      {/* The kind tag above says Bot; the card's own bot pill would repeat it. */}
-      {item.kind === 'review' ? (
-        <ReviewItem {...item} authorIsBot={false} previewImages />
-      ) : (
-        <CommentItem {...item} authorIsBot={false} previewImages />
-      )}
+        {where &&
+          item.filePath &&
+          (onOpenFile ? (
+            <button
+              type="button"
+              className="qr-comment-loc"
+              title={item.filePath}
+              onClick={() => onOpenFile(item.filePath!, item.lineNumber)}
+            >
+              {where}
+            </button>
+          ) : (
+            <code title={item.filePath}>{where}</code>
+          ))}
+      </CommentItem>
     </article>
   );
 }

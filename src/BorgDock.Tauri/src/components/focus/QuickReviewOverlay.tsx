@@ -142,6 +142,7 @@ import {
   type ThreadContext,
 } from './QuickReviewThread';
 import { holdApproval, undoHeldApproval, useHeldApproval } from './quick-review-approval';
+import { commentTabCount } from './quick-review-comments';
 import './quick-review.css';
 
 /** How long a decided card takes to fly off the deck (`.qr-card--gone-*`). */
@@ -1819,12 +1820,7 @@ function QuickReviewWorkspace({
   const contextCounts = {
     proof: proofCount(proofs),
     work: links.workItemIds.length,
-    comments:
-      threadCounts.open > 0
-        ? `${threadCounts.open} open`
-        : loadedThreads.error || loadedThreads.loading
-          ? conversation.items.length
-          : conversation.items.filter((item) => !item.filePath).length + threadCounts.total,
+    comments: commentTabCount(conversation, loadedThreads),
   };
   const gate = gateRows({
     checks: {

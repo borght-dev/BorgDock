@@ -366,3 +366,34 @@ test('Esc closes the "More" menu first, and only the next Esc goes back', async 
   await page.keyboard.press('Escape');
   await expect(depth(page)).toHaveAttribute('data-depth', '1');
 });
+
+test('Discussion includes later pages of comments in the main window', async ({ page }) => {
+  await bootPrList(page);
+  await page.route(
+    'https://api.github.com/repos/test-org/borgdock/issues/14/comments**',
+    (route) => {
+      const params = new URL(route.request().url()).searchParams;
+      const secondPage = params.get('page') === '2';
+      if (!secondPage && params.get('page') !== '1') return route.fulfill({ json: [] });
+      const comments = Array.from({ length: secondPage ? 1 : 100 }, (_, i) => ({
+        id: secondPage ? 101 : i + 1,
+        user: { login: secondPage ? ME : 'github-actions[bot]' },
+        created_at: new Date(NOW - (secondPage ? 1 : 101 - i) * 60_000).toISOString(),
+        body: secondPage
+          ? 'Retested the empty selection and confirmed the export includes headers.'
+          : `Export check ${i + 1} passed.`,
+      }));
+      return route.fulfill({ json: comments });
+    },
+  );
+  await page.locator('.bd-wb-row[data-pr-key="test-org/borgdock#14"]').click();
+  await detail(page)
+    .getByRole('tab', { name: /^Discussion/ })
+    .click();
+  const comments = detail(page).getByRole('region', { name: 'PR comments' });
+  await expect(comments.getByRole('article').first()).toContainText('Retested the empty selection');
+  await expect(comments.getByRole('button', { name: 'All 101' })).toBeVisible();
+  await comments.getByRole('button', { name: /^Humans/ }).click();
+  await expect(comments.getByRole('article')).toHaveCount(1);
+  await page.screenshot({ path: test.info().outputPath('discussion-inline.png') });
+});

@@ -1,7 +1,15 @@
-import type { ConversationEntry } from '@/hooks/usePrConversation';
+import type { ConversationEntry, PrConversation } from '@/hooks/usePrConversation';
+import type { PrReviewThreads } from '@/hooks/usePrReviewThreads';
 import { AUTHOR_KINDS, type AuthorKind } from '@/services/comment-authors';
-import { firstActivity, lastActivity, threadStatus } from '@/services/review-threads';
+import { countThreads, firstActivity, lastActivity, threadStatus } from '@/services/review-threads';
 import type { ReviewThread } from '@/types';
+
+export function commentTabCount(conversation: PrConversation, review: PrReviewThreads) {
+  const counts = countThreads(review.threads);
+  if (counts.open > 0) return `${counts.open} open`;
+  if (review.error || review.loading) return conversation.items.length;
+  return conversation.items.filter((item) => !item.filePath).length + counts.total;
+}
 
 /**
  * What Quick Review's Comments tab lists: the PR's reviews, comments and

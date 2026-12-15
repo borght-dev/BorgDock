@@ -1,289 +1,120 @@
-import { CircleCheck, Eye, File, MessageSquare } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
-import { Button, Chip } from '@/components/shared/primitives';
-import { useCachedTabData } from '@/hooks/useCachedTabData';
-import {
-  getAllComments,
-  getPRFiles,
-  getReviews,
-  getReviewThreads,
-  resolveReviewThread,
-  unresolveReviewThread,
-} from '@/services/github';
+import { CircleCheck, MessageSquare } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { QuickReviewDiscussion } from '@/components/focus/QuickReviewDiscussion';
+import { commentTabCount } from '@/components/focus/quick-review-comments';
+import { Button } from '@/components/shared/primitives';
+import { usePrConversation } from '@/hooks/usePrConversation';
+import { usePrReviewThreads } from '@/hooks/usePrReviewThreads';
 import { postComment } from '@/services/github/mutations';
 import { getClientForRepo } from '@/services/github/singleton';
 import { submitPrReview } from '@/services/pr-review';
+import type { PrDetailJumpTarget } from '@/stores/pr-detail-jump-store';
 import { usePrStore } from '@/stores/pr-store';
-import type { ClaudeReviewComment, ReviewThread } from '@/types';
-import { CodeThreadCard, type CodeThreadJumpTarget } from './CodeThreadCard';
-import { CommentItem } from './CommentItem';
-import { buildDiscussionItems, type DiscussionItem } from './discussion/buildDiscussionItems';
+import { toastError } from '@/stores/toast-store';
+import type { PullRequest } from '@/types';
 import { ReviewComposer, type ReviewComposerSubmitPayload } from './ReviewComposer';
-import { ReviewItem } from './ReviewItem';
-
-type Filter = 'all' | 'reviews' | 'comments' | 'code';
 
 interface DiscussionTabProps {
-  prNumber: number;
-  repoOwner: string;
-  repoName: string;
-  prUpdatedAt: string;
-  onJumpToFile: (target: CodeThreadJumpTarget) => void;
+  pr: PullRequest;
+  enabled?: boolean;
+  openFile?: string | null;
+  fileOrder?: string[];
+  onCountChange?: (count: number | string) => void;
+  onJumpToFile: (target: Omit<PrDetailJumpTarget, 'ts'>) => void;
 }
 
 export function DiscussionTab({
-  prNumber,
-  repoOwner,
-  repoName,
-  prUpdatedAt,
+  pr,
+  enabled = true,
+  openFile,
+  fileOrder,
+  onCountChange,
   onJumpToFile,
 }: DiscussionTabProps) {
-  const [filter, setFilter] = useState<Filter>('all');
-  const [showResolved, setShowResolved] = useState(false);
   const [composing, setComposing] = useState<null | 'comment' | 'review'>(null);
-  const [refetchKey, setRefetchKey] = useState(0);
+  const [focusedThreadId, setFocusedThreadId] = useState<string | null>(null);
+  const conversation = usePrConversation(pr, enabled);
+  const threads = usePrReviewThreads(pr, enabled);
+  const count = commentTabCount(conversation, threads);
+  useEffect(() => {
+    if (!conversation.loading && !threads.loading) onCountChange?.(count);
+  }, [count, conversation.loading, threads.loading, onCountChange]);
 
-  const fetchReviews = useCallback(async () => {
-    const client = getClientForRepo(repoOwner, repoName);
-    if (!client) return [];
-    return await getReviews(client, repoOwner, repoName, prNumber);
-  }, [repoOwner, repoName, prNumber]);
-
-  const fetchComments = useCallback(async (): Promise<ClaudeReviewComment[]> => {
-    const client = getClientForRepo(repoOwner, repoName);
-    if (!client) return [];
-    // Filter: only top-level (issue) comments — code-anchored comments live in threads.
-    const all = await getAllComments(client, repoOwner, repoName, prNumber);
-    return all.filter((c) => !c.filePath);
-  }, [repoOwner, repoName, prNumber]);
-
-  const fetchThreads = useCallback(async (): Promise<ReviewThread[]> => {
-    void refetchKey; // dependency: bumping refetchKey re-creates this fn → useCachedTabData re-fetches
-    const client = getClientForRepo(repoOwner, repoName);
-    if (!client) return [];
-    const files = await getPRFiles(client, repoOwner, repoName, prNumber);
-    const patches = new Map<string, string | undefined>();
-    for (const f of files) patches.set(f.filename, f.patch);
-    return await getReviewThreads(client, repoOwner, repoName, prNumber, patches);
-  }, [repoOwner, repoName, prNumber, refetchKey]);
-
-  const { data: reviews } = useCachedTabData(
-    repoOwner,
-    repoName,
-    prNumber,
-    'reviews',
-    prUpdatedAt,
-    fetchReviews,
-  );
-  const { data: comments } = useCachedTabData(
-    repoOwner,
-    repoName,
-    prNumber,
-    'comments',
-    prUpdatedAt,
-    fetchComments,
-  );
-  const { data: threads } = useCachedTabData(
-    repoOwner,
-    repoName,
-    prNumber,
-    'reviewThreads',
-    prUpdatedAt,
-    fetchThreads,
-  );
-
-  const items = useMemo<DiscussionItem[]>(
-    () => buildDiscussionItems(reviews ?? [], comments ?? [], threads ?? []),
-    [reviews, comments, threads],
-  );
-
-  const filtered = useMemo(() => {
-    return items.filter((i) => {
-      if (i.kind === 'code' && i.thread.isResolved && !showResolved) return false;
-      if (filter === 'all') return true;
-      if (filter === 'reviews') return i.kind === 'review';
-      if (filter === 'comments') return i.kind === 'comment';
-      if (filter === 'code') return i.kind === 'code';
-      return true;
-    });
-  }, [items, filter, showResolved]);
-
-  const counts = useMemo(() => {
-    const liveCode = items.filter((i) => i.kind === 'code' && !i.thread.isResolved).length;
-    return {
-      all: items.filter((i) => !(i.kind === 'code' && i.thread.isResolved)).length,
-      reviews: items.filter((i) => i.kind === 'review').length,
-      comments: items.filter((i) => i.kind === 'comment').length,
-      code: liveCode,
-      resolved: items.filter((i) => i.kind === 'code' && i.thread.isResolved).length,
-    };
-  }, [items]);
-
-  const handleResolve = useCallback(
-    async (threadId: string) => {
+  async function submit(payload: ReviewComposerSubmitPayload) {
+    const { repoOwner, repoName, number } = pr;
+    try {
       const client = getClientForRepo(repoOwner, repoName);
-      if (!client) return;
-      await resolveReviewThread(client, threadId);
-      setRefetchKey((k) => k + 1);
-    },
-    [repoOwner, repoName],
-  );
-
-  const handleUnresolve = useCallback(
-    async (threadId: string) => {
-      const client = getClientForRepo(repoOwner, repoName);
-      if (!client) return;
-      await unresolveReviewThread(client, threadId);
-      setRefetchKey((k) => k + 1);
-    },
-    [repoOwner, repoName],
-  );
-
-  const handleComposerSubmit = useCallback(
-    async (payload: ReviewComposerSubmitPayload) => {
-      const client = getClientForRepo(repoOwner, repoName);
-      if (!client) return;
-      try {
-        if (payload.kind === 'comment') {
-          await postComment(client, repoOwner, repoName, prNumber, payload.body);
-        } else {
-          const eventMap = {
-            approve: 'APPROVE',
-            comment: 'COMMENT',
-            request: 'REQUEST_CHANGES',
-          } as const;
-          await submitPrReview(
-            client,
-            repoOwner,
-            repoName,
-            prNumber,
-            eventMap[payload.decision],
-            payload.body || undefined,
-          );
-        }
-        setComposing(null);
-        if (payload.kind === 'comment')
-          void usePrStore.getState().refreshPr(repoOwner, repoName, prNumber);
-      } catch (err) {
-        console.error('compose submit failed', err);
+      if (!client) throw new Error('No GitHub account is connected for this repository.');
+      if (payload.kind === 'comment') {
+        await postComment(client, repoOwner, repoName, number, payload.body);
+        void usePrStore.getState().refreshPr(repoOwner, repoName, number);
+      } else {
+        const events = {
+          approve: 'APPROVE',
+          comment: 'COMMENT',
+          request: 'REQUEST_CHANGES',
+        } as const;
+        await submitPrReview(
+          client,
+          repoOwner,
+          repoName,
+          number,
+          events[payload.decision],
+          payload.body || undefined,
+        );
       }
-    },
-    [repoOwner, repoName, prNumber],
-  );
+      setComposing(null);
+      conversation.reload();
+    } catch (error) {
+      toastError(
+        payload.kind === 'comment' ? 'Could not post the comment' : 'Could not submit the review',
+        error,
+      );
+    }
+  }
 
   return (
-    <div className="space-y-3.5 p-3.5">
-      {/* Filter chips + Show resolved + compose CTAs */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Chip active={filter === 'all'} count={counts.all} onClick={() => setFilter('all')}>
-          All
-        </Chip>
-        <Chip
-          active={filter === 'reviews'}
-          count={counts.reviews}
-          onClick={() => setFilter('reviews')}
-        >
-          Reviews
-        </Chip>
-        <Chip
-          active={filter === 'comments'}
-          count={counts.comments}
-          onClick={() => setFilter('comments')}
-        >
-          Comments
-        </Chip>
-        <Chip active={filter === 'code'} count={counts.code} onClick={() => setFilter('code')}>
-          <span className="inline-flex items-center gap-1.5">
-            <File size={11} strokeWidth={2.25} aria-hidden="true" />
-            On code
-          </span>
-        </Chip>
-        {counts.resolved > 0 && (
-          <button
-            type="button"
-            onClick={() => setShowResolved((s) => !s)}
-            aria-pressed={showResolved}
-            data-discussion-toggle="resolved"
-            className="bd-pill bd-pill--ghost h-[24px] cursor-pointer text-[11px] font-medium"
+    <QuickReviewDiscussion
+      pr={pr}
+      enabled={enabled}
+      conversation={conversation}
+      threads={threads}
+      openFile={openFile}
+      fileOrder={fileOrder}
+      focusedThreadId={focusedThreadId}
+      onOpenFile={(filePath, line = 1) => onJumpToFile({ filePath, line })}
+      onOpenThread={(thread) => {
+        setFocusedThreadId(thread.id);
+        onJumpToFile({
+          filePath: thread.filePath,
+          line: thread.line || thread.originalLine || 1,
+          threadId: thread.id,
+        });
+      }}
+      actions={
+        <div className="qr-discussion-actions">
+          <Button
+            variant="secondary"
+            size="sm"
+            leading={<MessageSquare size={12} aria-hidden />}
+            onClick={() => setComposing('comment')}
           >
-            <span className="inline-flex items-center gap-1.5">
-              {showResolved ? (
-                <Eye size={11} strokeWidth={2.25} aria-hidden="true" />
-              ) : (
-                <CircleCheck size={11} strokeWidth={2.4} aria-hidden="true" />
-              )}
-              {showResolved ? 'Hide resolved' : `Show resolved (${counts.resolved})`}
-            </span>
-          </button>
-        )}
-        <span className="flex-1" />
-        <Button
-          variant="secondary"
-          size="sm"
-          leading={<MessageSquare size={11} strokeWidth={2.25} aria-hidden="true" />}
-          onClick={() => setComposing('comment')}
-        >
-          Comment
-        </Button>
-        <Button
-          variant="primary"
-          size="sm"
-          leading={<CircleCheck size={11} strokeWidth={2.4} aria-hidden="true" />}
-          onClick={() => setComposing('review')}
-        >
-          Submit review
-        </Button>
-      </div>
-
+            Comment
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            leading={<CircleCheck size={12} aria-hidden />}
+            onClick={() => setComposing('review')}
+          >
+            Submit review
+          </Button>
+        </div>
+      }
+    >
       {composing && (
-        <ReviewComposer
-          kind={composing}
-          onSubmit={handleComposerSubmit}
-          onCancel={() => setComposing(null)}
-        />
+        <ReviewComposer kind={composing} onSubmit={submit} onCancel={() => setComposing(null)} />
       )}
-
-      <div className="flex flex-col gap-3">
-        {filtered.map((item) => {
-          if (item.kind === 'code') {
-            return (
-              <CodeThreadCard
-                key={item.thread.id}
-                thread={item.thread}
-                onJumpToFile={onJumpToFile}
-                onResolve={handleResolve}
-                onUnresolve={handleUnresolve}
-              />
-            );
-          }
-          if (item.kind === 'review') {
-            return (
-              <ReviewItem
-                key={item.id}
-                author={item.author}
-                authorIsBot={item.authorIsBot}
-                verdict={item.verdict}
-                body={item.body}
-                createdAt={item.createdAt}
-              />
-            );
-          }
-          return (
-            <CommentItem
-              key={item.id}
-              author={item.author}
-              authorIsBot={item.authorIsBot}
-              body={item.body}
-              createdAt={item.createdAt}
-            />
-          );
-        })}
-        {filtered.length === 0 && (
-          <p className="px-2 py-6 text-center text-xs text-[var(--color-text-muted)]">
-            No discussion yet.
-          </p>
-        )}
-      </div>
-    </div>
+    </QuickReviewDiscussion>
   );
 }

@@ -212,3 +212,109 @@ test('merge-ready PRs keep their enabled Merge action', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Merge', exact: true })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Review', exact: true })).toHaveCount(0);
 });
+
+test('Discussion and Quick Review share comment filters and keep wide tables inside the card', async ({
+  page,
+}) => {
+  test.slow();
+  await bootApp(page, 'pr-detail.html?owner=test-org&repo=borgdock&number=42', 'happy-path', {
+    cache_load_prs: [pendingPr],
+  });
+  await mockChanges(page);
+  const recent = (minutes: number) =>
+    new Date(Date.parse('2026-05-08T10:00:00Z') - minutes * 60_000).toISOString();
+  const comments = [
+    {
+      id: 1,
+      user: { login: 'github-actions[bot]' },
+      created_at: recent(23),
+      body: '**Export tests passed** · 24 scenarios covered.',
+    },
+    {
+      id: 2,
+      user: { login: 'test-user' },
+      created_at: recent(4),
+      body: 'All 11 staging checks passed. The exported file keeps the same column order when you change the sort.',
+      body_html:
+        '<p>All 11 staging checks passed. The exported file keeps the same column order when you change the sort.</p><table><thead><tr><th>Request</th><th>Trace</th><th>Result</th></tr></thead><tbody><tr><td>Stock export</td><td><code>' +
+        'acde1234'.repeat(16) +
+        '</code></td><td>Passed</td></tr></tbody></table>',
+    },
+  ];
+  await page.route('https://api.github.com/repos/test-org/borgdock/issues/42/comments**', (route) =>
+    route.fulfill({ json: comments }),
+  );
+  const thread = {
+    id: 'thread1',
+    path: filenames[1],
+    line: 2,
+    isResolved: false,
+    comments: {
+      nodes: [
+        {
+          id: 'one',
+          databaseId: 123,
+          author: { login: 'maya', __typename: 'User' },
+          body: 'Can we add a test for dragging across two rows?',
+          createdAt: recent(18),
+          diffHunk: '@@ -1,2 +1,2 @@\n export function isDragging() {\n+  return dragState.active;',
+        },
+      ],
+    },
+  };
+  await page.route('https://api.github.com/graphql', (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          repository: {
+            pullRequest: { reviewThreads: { nodes: [thread], pageInfo: { hasNextPage: false } } },
+          },
+        },
+      },
+    }),
+  );
+  await page.getByRole('tab', { name: /^Discussion/ }).click();
+  await expect(page.getByText(/All 11 staging/)).toBeVisible();
+  await expect(page.getByText(/dragging across/)).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('discussion.png') });
+  await page.setViewportSize({ width: 700, height: 900 });
+  const table = page.locator('.qr-comment-table');
+  expect(await table.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  await page.screenshot({ path: test.info().outputPath('discussion-narrow.png') });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const discussion = page.locator('.qr-discussion[data-detail]');
+  await expect(discussion.getByRole('table')).toBeVisible();
+  await expect(page.getByRole('tab', { name: /^Discussion/ })).toContainText('1 open');
+  await expect(discussion.getByText('PR author')).toBeVisible();
+  await discussion.getByRole('button', { name: 'Show in file' }).click();
+  await expect(page.getByRole('tab', { name: /^Files/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(
+    page.locator(
+      `[data-diff-file][data-filename="${filenames[1]}"] [data-line-no="2"][data-line-kind="add"]`,
+    ),
+  ).toBeInViewport();
+  await page.getByRole('tab', { name: /^Discussion/ }).click();
+  await discussion.getByRole('button', { name: /^Actions/ }).click();
+  await expect(discussion.getByText(/Export tests passed/)).toBeVisible();
+  await expect(discussion.getByText(/All 11 staging/)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Review', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Quick Review', exact: true });
+  await dialog.getByRole('tab', { name: /^Comments/ }).click();
+  await expect(dialog.getByRole('button', { name: /^Actions/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await dialog.getByRole('button', { name: /^Actions/ }).click();
+  await expect(dialog.getByRole('table')).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('quick-review-comments.png') });
+  for (const pane of [discussion, dialog.getByRole('region', { name: 'PR comments' })]) {
+    expect(await pane.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(discussion.getByRole('button', { name: /^Actions/ })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  await expect(discussion.getByRole('table')).toBeVisible();
+});
