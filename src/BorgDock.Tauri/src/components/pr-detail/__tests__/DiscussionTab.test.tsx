@@ -78,7 +78,8 @@ afterEach(cleanup);
 describe('DiscussionTab', () => {
   it('loads rendered pages, counts each thread once and opens the correct file and line', async () => {
     render(<DiscussionTab {...baseProps} />);
-    await screen.findByText('1 resolved thread hidden');
+    await waitFor(() => expect(baseProps.onCountChange).toHaveBeenCalledWith('1 open'));
+    expect(screen.getByText('1 resolved thread hidden')).toBeVisible();
     expect(getAllComments).toHaveBeenCalledWith(
       client,
       pr.repoOwner,
@@ -91,7 +92,6 @@ describe('DiscussionTab', () => {
     expect(screen.getByText('PR author')).toBeVisible();
     expect(screen.getByText('rename this')).toBeVisible();
     expect(screen.getByText('All 3')).toBeVisible();
-    expect(baseProps.onCountChange).toHaveBeenCalledWith('1 open');
     fireEvent.click(screen.getByRole('button', { name: 'On code 1' }));
     expect(screen.queryByText('opening for review')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Show in file' }));
