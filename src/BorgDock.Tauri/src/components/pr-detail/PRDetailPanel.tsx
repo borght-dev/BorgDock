@@ -277,6 +277,11 @@ export function PrDetailPanel({
     number: p.number,
   });
   const noteCount = useNoteCount(noteKey);
+  const [discussionCount, setDiscussionCount] = useState<number | string>();
+  const [fileContext, setFileContext] = useState<{
+    openFile: string | null;
+    fileOrder: string[];
+  }>();
   const tabDefs: TabDef[] = [
     { id: 'Overview', label: 'Overview' },
     { id: 'Commits', label: 'Commits', count: p.commitCount },
@@ -290,7 +295,7 @@ export function PrDetailPanel({
           <LoaderCircle size={10} strokeWidth={2.4} className="animate-spin" aria-hidden="true" />
         ) : undefined,
     },
-    { id: 'Discussion', label: 'Discussion' },
+    { id: 'Discussion', label: 'Discussion', count: discussionCount },
     { id: 'Notes', label: 'Notes', count: noteCount || undefined },
   ];
   const shownTabs = embedded
@@ -545,6 +550,7 @@ export function PrDetailPanel({
         {mountedTabs.has('Files') && (
           <div className={pane('Files', 'flex-1 flex flex-col min-h-0')}>
             <FilesTab
+              onFileContextChange={setFileContext}
               prNumber={pr.pullRequest.number}
               repoOwner={pr.pullRequest.repoOwner}
               repoName={pr.pullRequest.repoName}
@@ -561,10 +567,11 @@ export function PrDetailPanel({
         {mountedTabs.has('Discussion') && (
           <div className={pane('Discussion')}>
             <DiscussionTab
-              prNumber={pr.pullRequest.number}
-              repoOwner={pr.pullRequest.repoOwner}
-              repoName={pr.pullRequest.repoName}
-              prUpdatedAt={pr.pullRequest.updatedAt}
+              key={p.htmlUrl}
+              enabled={!reviewActive}
+              pr={p}
+              {...fileContext}
+              onCountChange={setDiscussionCount}
               onJumpToFile={(target) => {
                 usePrDetailJumpStore.getState().setJumpTarget({ ...target, ts: Date.now() });
                 setActiveTab('Files');

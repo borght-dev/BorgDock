@@ -204,7 +204,7 @@ describe('Quick Review comments', () => {
     ]);
     expect(names()[0]).toBe('Comment by coderabbitai[bot]');
     fireEvent.click(screen.getByRole('button', { name: 'order.ts:10' }));
-    expect(onOpenFile).toHaveBeenCalledWith('src/order.ts');
+    expect(onOpenFile).toHaveBeenCalledWith('src/order.ts', 10);
   });
 
   it('moves an author to another kind from the right-click menu', async () => {
