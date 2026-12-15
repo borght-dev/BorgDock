@@ -119,23 +119,62 @@ export const Empty: Story = {
   args: baseArgs,
 };
 
+function minutesAgo(minutes: number) {
+  return new Date(Date.now() - minutes * 60_000).toISOString();
+}
+
 export const MixedThreadsResolvedAndOpen: Story = {
   decorators: [
     withPrDetail(richDiscussionPr, {
+      settings: { commentAuthors: { agents: ['atlas'], bots: [] } },
       githubResponses: {
         getAllComments: [
-          makeComment('1', 'koen', 'Overall LGTM — nice cleanup throughout.'),
-          makeComment('2', 'reviewer-bot', 'One minor ask before merge.'),
+          {
+            ...makeComment('1', 'atlas', 'Added a test for exporting an empty selection.'),
+            createdAt: minutesAgo(5),
+          },
+          {
+            ...makeComment(
+              '2',
+              'github-actions[bot]',
+              '**Export tests passed** · 24 scenarios covered.',
+            ),
+            createdAt: minutesAgo(3),
+          },
         ],
         getReviewThreads: [
-          makeThread(
-            'thread-10',
-            'src/util.ts',
-            12,
-            '+const result = compute(a, b);',
-            ['Why not `const` here? Looks like it should be immutable.', 'Good catch, fixed.'],
-            false,
-          ),
+          {
+            id: 'thread-10',
+            filePath: 'src/export.ts',
+            line: 12,
+            isResolved: false,
+            snippet: [
+              {
+                lineNumber: 12,
+                marker: '+',
+                text: 'const rows = selected.map(toRow);',
+                isAnchor: true,
+              },
+            ],
+            comments: [
+              {
+                ...makeThreadComment(
+                  '101',
+                  'reviewer-bot',
+                  'What happens if no rows are selected?',
+                ),
+                createdAt: minutesAgo(18),
+              },
+              {
+                ...makeThreadComment(
+                  '102',
+                  'borght-dev',
+                  'You still get a file with the column headers.',
+                ),
+                createdAt: minutesAgo(9),
+              },
+            ],
+          },
           makeThread(
             'thread-11',
             'src/util.ts',
@@ -146,7 +185,15 @@ export const MixedThreadsResolvedAndOpen: Story = {
           ),
         ],
         getReviews: [
-          makeReview(201, 'reviewer-bot', 'CHANGES_REQUESTED', 'Please address the naming nit.'),
+          {
+            ...makeReview(
+              201,
+              'maya',
+              'APPROVED',
+              'The exported columns match the order on screen.',
+            ),
+            submitted_at: minutesAgo(1),
+          },
         ],
       },
     }),

@@ -1,5 +1,18 @@
 # Changelog
 
+## 4.24.0 — 2026-12-15
+
+### New Features
+
+- **Find the comments that need your reply** — Discussion now shares Quick Review’s filters and sort order. Show only comments from people, agents, bots or GitHub Actions, or narrow the list to one account. Read replies alongside the code, resolve a thread or jump straight to its file. Wide tables scroll inside the comment. ![Discussion showing all four author filters, a review and an open code thread with a reply](whats-new/4.24.0/pr-discussion.png)
+
+### Bug Fixes
+
+- Teams now makes shared BorgDock PR links clickable. If the app doesn’t open automatically, choose Open PR on the download page.
+- Screenshots in Azure DevOps work items and previews now load with your signed-in account.
+- On GNOME Wayland, global shortcuts and the tray icon work again. The flyout and notifications open at the top right.
+- On Linux, returning to search with `Ctrl+F` or `Ctrl+K` no longer crashes the app. Each Settings section opens at the top.
+
 ## 4.23.0 — 2026-12-08
 
 ### New Features

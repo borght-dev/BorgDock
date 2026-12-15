@@ -1,0 +1,10 @@
+[
+  {
+    "slug": "pr-discussion",
+    "storyId": "pr-detail-discussiontab--mixed-threads-resolved-and-open",
+    "theme": "dark",
+    "viewport": { "width": 860, "height": 970 },
+    "selector": ".qr-discussion",
+    "readySelector": ".qr-thread__foot"
+  }
+]
