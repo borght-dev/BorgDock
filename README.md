@@ -74,7 +74,7 @@ bun run lint         # biome
 
 ### GNOME Wayland desktop integration
 
-On GNOME Shell 46, install the launcher, dock icon and GNOME extension from a source build:
+On GNOME Shell 46 or 50, install the launcher, dock icon and GNOME extension from a source build:
 
 ```bash
 cd src/BorgDock.Tauri

@@ -3,7 +3,8 @@
   "name": "BorgDock Desktop Integration",
   "description": "Positions BorgDock overlays and registers BorgDock keyboard shortcuts on GNOME Wayland.",
   "shell-version": [
-    "46"
+    "46",
+    "50"
   ],
   "version": 2,
   "url": "https://borgdock.dev/"
