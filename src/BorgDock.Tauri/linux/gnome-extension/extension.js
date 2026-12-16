@@ -1,4 +1,5 @@
 import Gio from 'gi://Gio';
+import GioUnix from 'gi://GioUnix';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
@@ -60,7 +61,7 @@ export default class BorgDockPlacement extends Extension {
     }
 
     _runShortcut(action) {
-        const info = Gio.DesktopAppInfo.new(`${APP_ID}.desktop`);
+        const info = GioUnix.DesktopAppInfo.new(`${APP_ID}.desktop`);
         if (!info)
             return;
         // Keep the launcher's arguments and omit the desktop entry's URI field code.
