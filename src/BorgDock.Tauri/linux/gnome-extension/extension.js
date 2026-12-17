@@ -8,6 +8,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const APP_ID = 'com.borgdock.app';
 const FLYOUT_TITLE = 'BorgDock — Flyout';
+const NOTIFICATION_TITLE = 'BorgDock — Notification';
 const SERVICE = 'com.borgdock.GnomeIntegration';
 const HOTKEY_SERVICE = 'com.borgdock.GnomeHotkeys';
 const SHORTCUTS = ['main', 'flyout', 'worktrees', 'note-capture', 'work-items', 'sql'];
@@ -19,7 +20,27 @@ const PANEL_GAP = 4;
 export default class BorgDockPlacement extends Extension {
     enable() {
         this._windows = new Map();
+        this._pending = new Set();
+        this._createdId = global.display.connect('window-created', (_display, window) => {
+            if (window.get_client_type() !== Meta.WindowClientType.WAYLAND)
+                return;
+
+            // Wayland supplies the title and app ID after window-created.
+            // By 'map' Mutter has already decided whether to give it focus.
+            const classify = () => {
+                if (window.get_title() === NOTIFICATION_TITLE &&
+                    window.get_wm_class()?.toLowerCase() === APP_ID)
+                    window.set_type(Meta.WindowType.NOTIFICATION);
+            };
+            this._pending.add(window);
+            window.connectObject(
+                'notify::title', classify,
+                'notify::wm-class', classify,
+                'unmanaged', () => this._stopClassifying(window), this);
+            classify();
+        });
         this._mapId = global.window_manager.connect('map', (_manager, actor) => {
+            this._stopClassifying(actor.meta_window);
             this._track(actor.meta_window);
         });
         this._workAreasId = global.display.connect('workareas-changed', () => {
@@ -53,6 +74,9 @@ export default class BorgDockPlacement extends Extension {
             Main.wm.removeKeybinding(name);
         this._shortcutSettings = null;
         Gio.bus_unown_name(this._serviceId);
+        global.display.disconnect(this._createdId);
+        for (const window of this._pending)
+            this._stopClassifying(window);
         global.window_manager.disconnect(this._mapId);
         global.display.disconnect(this._workAreasId);
         for (const window of this._windows.keys())
@@ -106,8 +130,13 @@ export default class BorgDockPlacement extends Extension {
             });
     }
 
+    _stopClassifying(window) {
+        if (this._pending.delete(window))
+            window.disconnectObject(this);
+    }
+
     _track(window) {
-        if (window?.get_title() !== FLYOUT_TITLE ||
+        if (![FLYOUT_TITLE, NOTIFICATION_TITLE].includes(window?.get_title()) ||
             window.get_wm_class()?.toLowerCase() !== APP_ID)
             return;
 

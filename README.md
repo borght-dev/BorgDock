@@ -84,7 +84,9 @@ sh linux/install-gnome-integration.sh src-tauri/target/release/borgdock
 gnome-extensions enable borgdock-placement@borgdock.dev
 ```
 
-If GNOME cannot find the newly installed extension, sign out and back in, then enable it. The extension sets the position of the tray flyout and its notifications and registers BorgDock's global shortcuts. On systems where WebKitGTK crashes in the graphics driver, re-run the installer with `--software-compositing` before the executable path to use software compositing for BorgDock under Wayland.
+The extension positions the tray flyout, keeps notifications from taking keyboard focus and registers BorgDock's global shortcuts. When upgrading, run the installer again and sign out and back in so GNOME loads the updated extension. If GNOME cannot find a newly installed extension, sign out and back in, then enable it.
+
+On systems where WebKitGTK crashes in the graphics driver, re-run the installer with `--software-compositing` before the executable path to use software compositing for BorgDock under Wayland.
 
 ## Repository layout
 

@@ -1,3 +1,4 @@
+use crate::platform::window::{show_flyout, FlyoutMode};
 use serde::{Deserialize, Serialize};
 use tauri::{Emitter, Manager};
 
@@ -72,8 +73,7 @@ pub async fn show_flyout_toast(app: tauri::AppHandle, payload: ToastPayload) -> 
                 // avoids a clipped first paint. Keep in sync with the per-card
                 // budget in FlyoutApp.tsx (170 per card + 48 outer chrome).
                 crate::platform::window::position_flyout_near_tray(&win, 440.0, 218.0)?;
-                win.show().map_err(|e| e.to_string())?;
-                let _ = win.set_always_on_top(true);
+                show_flyout(&win, FlyoutMode::Toast).map_err(|e| e.to_string())?;
             }
             app_for_run
                 .emit_to("flyout", "flyout-toast", &payload)
