@@ -11,6 +11,11 @@ use tauri::{
 
 const FLYOUT_GLANCE_W: f64 = 460.0;
 const FLYOUT_GLANCE_H: f64 = 512.0;
+const FLYOUT_TITLE: &str = if cfg!(target_os = "linux") {
+    "BorgDock — Flyout"
+} else {
+    "BorgDock"
+};
 
 const CHROME_OFFSET_WIN: i32 = 52;
 const CHROME_OFFSET_MAC: i32 = 32;
@@ -31,13 +36,8 @@ fn chrome_offset_for_os() -> i32 {
 pub(crate) fn build_flyout_window(app: &tauri::AppHandle) -> Result<WebviewWindow, String> {
     app.state::<crate::flyout::readiness::FlyoutReadiness>()
         .reset();
-    let title = if cfg!(target_os = "linux") {
-        "BorgDock — Flyout"
-    } else {
-        "BorgDock"
-    };
     let win = WebviewWindowBuilder::new(app, "flyout", WebviewUrl::App("flyout.html".into()))
-        .title(title)
+        .title(FLYOUT_TITLE)
         .inner_size(FLYOUT_GLANCE_W, FLYOUT_GLANCE_H)
         .decorations(false)
         .transparent(true)
@@ -47,6 +47,7 @@ pub(crate) fn build_flyout_window(app: &tauri::AppHandle) -> Result<WebviewWindo
         .shadow(false)
         .visible(false)
         .focused(false)
+        .focusable(false)
         .build()
         .map_err(|e| e.to_string())?;
 
@@ -107,6 +108,34 @@ pub(crate) fn position_flyout_near_tray(
     Ok(())
 }
 
+pub(crate) enum FlyoutMode {
+    Toast,
+    Glance,
+}
+
+/// Set the focus policy before every show. The same window is reused for
+/// passive notifications and the interactive tray panel.
+pub(crate) fn show_flyout(win: &WebviewWindow, mode: FlyoutMode) -> tauri::Result<()> {
+    let interactive = matches!(mode, FlyoutMode::Glance);
+    win.set_focusable(interactive)?;
+    #[cfg(target_os = "linux")]
+    {
+        use gtk::prelude::GtkWindowExt;
+        let window = win.gtk_window()?;
+        window.set_focus_on_map(interactive);
+        // GNOME Wayland ignores GTK's focus hints. The shell extension
+        // identifies notifications by this title before Mutter maps them.
+        window.set_title(if interactive {
+            FLYOUT_TITLE
+        } else {
+            "BorgDock — Notification"
+        });
+    }
+    win.show()?;
+    let _ = win.set_always_on_top(true);
+    Ok(())
+}
+
 /// Toggle the flyout window: show + focus if hidden, hide if visible.
 /// Called from the tray icon left-click handler.
 pub(crate) fn toggle_flyout(app: &tauri::AppHandle) -> Result<(), String> {
@@ -135,8 +164,7 @@ pub(crate) fn toggle_flyout(app: &tauri::AppHandle) -> Result<(), String> {
         if let Err(error) = position_flyout_near_tray(&win, FLYOUT_GLANCE_W, FLYOUT_GLANCE_H) {
             log::warn!("flyout positioning failed: {error}");
         }
-        win.show().map_err(|e| e.to_string())?;
-        let _ = win.set_always_on_top(true);
+        show_flyout(&win, FlyoutMode::Glance).map_err(|e| e.to_string())?;
         #[cfg(target_os = "windows")]
         force_repaint(&win);
         let _ = focus_window(&win, true);
