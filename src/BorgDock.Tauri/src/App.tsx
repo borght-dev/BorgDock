@@ -148,7 +148,7 @@ export default function App() {
   useWhatsNew();
 
   // Run at startup sync
-  useRunAtStartup(settings);
+  useRunAtStartup(settings, settingsLoaded);
 
   // Restore persisted active section and onboarding state on mount
   useEffect(() => {

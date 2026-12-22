@@ -76,7 +76,7 @@ describe('useRunAtStartup', () => {
     mockIsEnabled.mockResolvedValue(false);
     mockEnable.mockResolvedValue(undefined);
 
-    renderHook(() => useRunAtStartup(makeSettings(true)));
+    renderHook(() => useRunAtStartup(makeSettings(true), true));
 
     // Wait for the async effect
     await vi.waitFor(() => {
@@ -90,7 +90,7 @@ describe('useRunAtStartup', () => {
     mockIsEnabled.mockResolvedValue(true);
     mockDisable.mockResolvedValue(undefined);
 
-    renderHook(() => useRunAtStartup(makeSettings(false)));
+    renderHook(() => useRunAtStartup(makeSettings(false), true));
 
     await vi.waitFor(() => {
       expect(mockDisable).toHaveBeenCalled();
@@ -102,7 +102,7 @@ describe('useRunAtStartup', () => {
   it('does nothing when setting matches current state (both true)', async () => {
     mockIsEnabled.mockResolvedValue(true);
 
-    renderHook(() => useRunAtStartup(makeSettings(true)));
+    renderHook(() => useRunAtStartup(makeSettings(true), true));
 
     await vi.waitFor(() => {
       expect(mockIsEnabled).toHaveBeenCalled();
@@ -114,7 +114,7 @@ describe('useRunAtStartup', () => {
   it('does nothing when setting matches current state (both false)', async () => {
     mockIsEnabled.mockResolvedValue(false);
 
-    renderHook(() => useRunAtStartup(makeSettings(false)));
+    renderHook(() => useRunAtStartup(makeSettings(false), true));
 
     await vi.waitFor(() => {
       expect(mockIsEnabled).toHaveBeenCalled();
@@ -123,10 +123,24 @@ describe('useRunAtStartup', () => {
     expect(mockDisable).not.toHaveBeenCalled();
   });
 
+  it('leaves autostart alone while the store still holds the defaults', async () => {
+    mockIsEnabled.mockResolvedValue(true);
+
+    const { rerender } = renderHook(({ on, loaded }) => useRunAtStartup(makeSettings(on), loaded), {
+      initialProps: { on: false, loaded: false },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(mockIsEnabled).not.toHaveBeenCalled();
+
+    rerender({ on: true, loaded: true });
+    await vi.waitFor(() => expect(mockIsEnabled).toHaveBeenCalledTimes(1));
+    expect(mockDisable).not.toHaveBeenCalled();
+  });
+
   it('logs the current state on check', async () => {
     mockIsEnabled.mockResolvedValue(false);
 
-    renderHook(() => useRunAtStartup(makeSettings(false)));
+    renderHook(() => useRunAtStartup(makeSettings(false), true));
 
     await vi.waitFor(() => {
       expect(mockInfo).toHaveBeenCalledWith('[autostart] setting=false, registry=false');
@@ -136,7 +150,7 @@ describe('useRunAtStartup', () => {
   it('handles errors gracefully', async () => {
     mockIsEnabled.mockRejectedValue(new Error('plugin not available'));
 
-    renderHook(() => useRunAtStartup(makeSettings(true)));
+    renderHook(() => useRunAtStartup(makeSettings(true), true));
 
     await vi.waitFor(() => {
       expect(mockError).toHaveBeenCalledWith(expect.stringContaining('[autostart] failed to sync'));
@@ -147,7 +161,7 @@ describe('useRunAtStartup', () => {
     mockIsEnabled.mockResolvedValue(false);
     mockEnable.mockResolvedValue(undefined);
 
-    const { rerender } = renderHook(({ settings }) => useRunAtStartup(settings), {
+    const { rerender } = renderHook(({ settings }) => useRunAtStartup(settings, true), {
       initialProps: { settings: makeSettings(false) },
     });
 
