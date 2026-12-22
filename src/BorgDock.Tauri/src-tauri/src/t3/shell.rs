@@ -6,8 +6,11 @@
 //! thread that does not parse is skipped instead of failing the snapshot.
 
 use chrono::{Duration, Utc};
-use serde::{Deserialize, Serialize};
+use serde::de::{DeserializeOwned, SeqAccess, Visitor};
+use serde::{Deserialize, Deserializer, Serialize};
+use serde_json::value::RawValue;
 use serde_json::Value;
+use std::marker::PhantomData;
 
 /// Settled threads older than this are left out.
 const RECENT_DAYS: i64 = 60;
@@ -17,6 +20,64 @@ const FULL_MESSAGE_LIMIT: usize = 64_000;
 const FIRST_MESSAGE_LIMIT: usize = 4000;
 
 const RUNNING_STATES: [&str; 5] = ["preparing", "queued", "starting", "running", "waiting"];
+
+/// A list without the entries that do not parse. They are read one at a time,
+/// so what BorgDock ignores in them is never held for the whole list.
+fn readable<'de, D, T>(deserializer: D) -> Result<Vec<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: DeserializeOwned,
+{
+    struct Readable<T>(PhantomData<T>);
+
+    impl<'de, T: DeserializeOwned> Visitor<'de> for Readable<T> {
+        type Value = Vec<T>;
+
+        fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
+            formatter.write_str("a list or null")
+        }
+
+        fn visit_unit<E>(self) -> Result<Self::Value, E> {
+            Ok(Vec::new())
+        }
+
+        fn visit_seq<A: SeqAccess<'de>>(self, mut entries: A) -> Result<Self::Value, A::Error> {
+            let mut read = Vec::new();
+            while let Some(entry) = entries.next_element::<Box<RawValue>>()? {
+                match serde_json::from_str(entry.get()) {
+                    Ok(entry) => read.push(entry),
+                    Err(error) => {
+                        log::warn!("T3 snapshot: skipped an entry that did not parse: {error}")
+                    }
+                }
+            }
+            Ok(read)
+        }
+    }
+
+    deserializer.deserialize_any(Readable(PhantomData))
+}
+
+/// `/api/orchestration/shell`: every project and thread of a host.
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Shell {
+    snapshot_sequence: u64,
+    #[serde(deserialize_with = "readable")]
+    projects: Vec<ShellProject>,
+    #[serde(deserialize_with = "readable")]
+    threads: Vec<ShellThread>,
+}
+
+impl Shell {
+    pub fn sequence(&self) -> u64 {
+        self.snapshot_sequence
+    }
+
+    fn project(&self, id: &str) -> Option<&ShellProject> {
+        self.projects.iter().find(|project| project.id == id)
+    }
+}
 
 #[derive(Debug, Default, Deserialize)]
 #[cfg_attr(test, derive(specta::Type))]
@@ -103,7 +164,9 @@ struct ShellThread {
     id: String,
     project_id: String,
     title: String,
-    model_selection: Option<ModelSelection>,
+    /// As T3 sent it, because a launch hands it back whole.
+    #[cfg_attr(test, specta(type = Option<ModelSelection>))]
+    model_selection: Option<Box<RawValue>>,
     runtime_mode: Option<String>,
     interaction_mode: Option<String>,
     branch: Option<String>,
@@ -135,6 +198,13 @@ struct ShellThread {
 }
 
 impl ShellThread {
+    fn selection(&self) -> ModelSelection {
+        self.model_selection
+            .as_ref()
+            .and_then(|selection| serde_json::from_str(selection.get()).ok())
+            .unwrap_or_default()
+    }
+
     /// The top-level thread a subagent works for. Subagents never settle, and
     /// their work is their root's.
     fn subagent_of(&self) -> Option<String> {
@@ -602,7 +672,7 @@ fn to_thread(thread: ShellThread) -> ThreadDto {
     .max()
     .cloned()
     .unwrap_or_default();
-    let selection = thread.model_selection.unwrap_or_default();
+    let selection = thread.selection();
     ThreadDto {
         effort: effort_of(&selection),
         model: selection.model.unwrap_or_else(|| "unknown".to_string()),
@@ -638,46 +708,17 @@ fn is_relevant(thread: &ShellThread, cutoff: &str) -> bool {
     open || thread.updated_at.as_str() >= cutoff
 }
 
-fn parse_threads(shell: &Value) -> Vec<ShellThread> {
-    shell["threads"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(
-            |thread| match serde_json::from_value::<ShellThread>(thread.clone()) {
-                Ok(thread) => Some(thread),
-                Err(error) => {
-                    log::warn!("T3 shell: skipped a thread that did not parse: {error}");
-                    None
-                }
-            },
-        )
-        .collect()
-}
-
-fn parse_projects(shell: &Value) -> Vec<ShellProject> {
-    shell["projects"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|project| serde_json::from_value::<ShellProject>(project.clone()).ok())
-        .filter(|project| !project.id.is_empty())
-        .collect()
-}
-
-pub fn sequence_of(shell: &Value) -> u64 {
-    shell["snapshotSequence"].as_u64().unwrap_or(0)
-}
-
 /// The shell as BorgDock shows it: every project, and the threads that are
 /// open or were touched in the last two months.
-pub fn read_snapshot(shell: &Value) -> Snapshot {
+pub fn read_snapshot(shell: Shell) -> Snapshot {
     let cutoff = (Utc::now() - Duration::days(RECENT_DAYS)).to_rfc3339();
     Snapshot {
         changed: true,
-        sequence: sequence_of(shell),
-        projects: parse_projects(shell)
+        sequence: shell.snapshot_sequence,
+        projects: shell
+            .projects
             .into_iter()
+            .filter(|project| !project.id.is_empty())
             .map(|project| ProjectDto {
                 repository: project.repository_identity.as_ref().and_then(repository_of),
                 id: project.id,
@@ -685,7 +726,8 @@ pub fn read_snapshot(shell: &Value) -> Snapshot {
                 workspace_root: project.workspace_root,
             })
             .collect(),
-        threads: parse_threads(shell)
+        threads: shell
+            .threads
             .into_iter()
             .filter(|thread| is_relevant(thread, &cutoff))
             .map(to_thread)
@@ -705,27 +747,22 @@ pub fn unchanged(sequence: u64) -> Snapshot {
 /// Prefer the server's configured model, then legacy project/thread defaults.
 /// The runtime mode follows the thread touched last.
 pub fn thread_defaults(
-    shell: &Value,
+    shell: &Shell,
     project_id: &str,
     server_default: Option<&Value>,
 ) -> (Option<Value>, Option<String>) {
-    let project_default = parse_projects(shell)
-        .into_iter()
-        .find(|project| project.id == project_id)
-        .and_then(|project| project.default_model_selection)
-        .filter(|selection| !selection.is_null());
-    let latest = shell["threads"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter(|thread| thread["deletedAt"].is_null())
-        .max_by_key(|thread| thread["updatedAt"].as_str().unwrap_or("").to_string());
+    let project_default = shell
+        .project(project_id)
+        .and_then(|project| project.default_model_selection.clone());
+    let latest = shell
+        .threads
+        .iter()
+        .filter(|thread| thread.deleted_at.is_none())
+        .max_by_key(|thread| thread.updated_at.as_str());
     let latest_selection = latest
-        .map(|thread| thread["modelSelection"].clone())
-        .filter(|selection| !selection.is_null());
-    let runtime_mode = latest
-        .and_then(|thread| thread["runtimeMode"].as_str())
-        .map(str::to_string);
+        .and_then(|thread| thread.model_selection.as_ref())
+        .and_then(|selection| serde_json::from_str(selection.get()).ok());
+    let runtime_mode = latest.and_then(|thread| thread.runtime_mode.clone());
     let configured = server_default
         .filter(|selection| selection.is_object())
         .cloned();
@@ -736,29 +773,70 @@ pub fn thread_defaults(
 }
 
 /// The checkout `project_id` works in.
-pub fn project_root(shell: &Value, project_id: &str) -> Option<String> {
-    parse_projects(shell)
-        .into_iter()
-        .find(|project| project.id == project_id)
-        .and_then(|project| project.workspace_root)
+pub fn project_root(shell: &Shell, project_id: &str) -> Option<String> {
+    shell.project(project_id)?.workspace_root.clone()
 }
 
 fn clipped(text: &str, limit: usize) -> String {
     text.trim().chars().take(limit).collect()
 }
 
-fn messages_of(snapshot: &Value) -> &[Value] {
-    snapshot["projection"]["messages"]
-        .as_array()
-        .map(Vec::as_slice)
-        .unwrap_or(&[])
+/// `/api/orchestration/threads/:id`, whole or `/bounded`: what was said and
+/// asked. The work in between (tool output, diffs) is most of the answer and
+/// is skipped while reading.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct ThreadSnapshot {
+    projection: Projection,
 }
 
-fn has_text(message: &Value, role: &str) -> bool {
-    message["role"] == role
-        && message["text"]
-            .as_str()
-            .is_some_and(|t| !t.trim().is_empty())
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct Projection {
+    #[serde(deserialize_with = "readable")]
+    messages: Vec<Message>,
+    #[serde(deserialize_with = "readable")]
+    runtime_requests: Vec<RuntimeRequest>,
+    #[serde(deserialize_with = "readable")]
+    turn_items: Vec<TurnItem>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct Message {
+    pub role: String,
+    pub text: Option<String>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+struct RuntimeRequest {
+    id: String,
+    kind: String,
+    status: String,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct TurnItem {
+    #[serde(rename = "type")]
+    kind: String,
+    request_id: Option<String>,
+    questions: Option<Vec<Value>>,
+}
+
+impl ThreadSnapshot {
+    pub fn messages(&self) -> &[Message] {
+        &self.projection.messages
+    }
+}
+
+impl Message {
+    fn text_from(&self, role: &str) -> Option<&str> {
+        self.text
+            .as_deref()
+            .filter(|text| self.role == role && !text.trim().is_empty())
+    }
 }
 
 const RECOMMENDED_SUFFIX: &str = "(recommended)";
@@ -805,44 +883,39 @@ fn parse_question(question: &Value) -> QuestionDto {
     }
 }
 
-fn last_agent_text(snapshot: &Value) -> Option<&str> {
-    messages_of(snapshot)
+fn last_agent_text(snapshot: &ThreadSnapshot) -> Option<&str> {
+    snapshot
+        .messages()
         .iter()
         .rev()
-        .find(|message| has_text(message, "assistant"))
-        .and_then(|message| message["text"].as_str())
+        .find_map(|message| message.text_from("assistant"))
 }
 
 /// The agent's last message as it wrote it, not the excerpt Dispatch shows.
-pub fn read_last_message(snapshot: &Value) -> Option<String> {
+pub fn read_last_message(snapshot: &ThreadSnapshot) -> Option<String> {
     last_agent_text(snapshot).map(|text| clipped(text, FULL_MESSAGE_LIMIT))
 }
 
 /// The agent's last message and its open questions, from a thread snapshot.
-pub fn read_detail(snapshot: &Value) -> ThreadDetail {
-    let last_agent_message =
-        last_agent_text(snapshot).map(|text| clipped(text, AGENT_MESSAGE_LIMIT));
-
-    let projection = &snapshot["projection"];
-    let pending = projection["runtimeRequests"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .find(|request| request["kind"] == "user_input" && request["status"] == "pending")
-        .and_then(|request| request["id"].as_str());
+pub fn read_detail(snapshot: &ThreadSnapshot) -> ThreadDetail {
+    let projection = &snapshot.projection;
+    let pending = projection
+        .runtime_requests
+        .iter()
+        .find(|request| request.kind == "user_input" && request.status == "pending")
+        .map(|request| request.id.as_str());
     let asked = pending.and_then(|request_id| {
-        projection["turnItems"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .find(|item| item["type"] == "user_input_request" && item["requestId"] == request_id)
+        projection.turn_items.iter().find(|item| {
+            item.kind == "user_input_request" && item.request_id.as_deref() == Some(request_id)
+        })
     });
 
     ThreadDetail {
-        last_agent_message,
+        last_agent_message: last_agent_text(snapshot)
+            .map(|text| clipped(text, AGENT_MESSAGE_LIMIT)),
         question_request_id: asked.and(pending).map(str::to_string),
         questions: asked
-            .and_then(|item| item["questions"].as_array())
+            .and_then(|item| item.questions.as_ref())
             .into_iter()
             .flatten()
             .map(parse_question)
@@ -851,11 +924,11 @@ pub fn read_detail(snapshot: &Value) -> ThreadDetail {
 }
 
 /// The first thing the user wrote in a thread, from its full snapshot.
-pub fn first_user_message(snapshot: &Value) -> Option<String> {
-    messages_of(snapshot)
+pub fn first_user_message(snapshot: &ThreadSnapshot) -> Option<String> {
+    snapshot
+        .messages()
         .iter()
-        .find(|message| has_text(message, "user"))
-        .and_then(|message| message["text"].as_str())
+        .find_map(|message| message.text_from("user"))
         .map(|text| clipped(text, FIRST_MESSAGE_LIMIT))
 }
 
@@ -867,6 +940,11 @@ pub fn clip_first_message(text: &str) -> String {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    /// Through text, the way an answer arrives.
+    fn read<T: DeserializeOwned>(answer: &Value) -> T {
+        serde_json::from_str(&answer.to_string()).unwrap()
+    }
 
     fn status(extra: Value) -> &'static str {
         let mut thread = json!({ "id": "t", "projectId": "p", "title": "x", "createdAt": "2026-10-01T00:00:00Z", "updatedAt": "2026-10-01T00:00:00Z" });
@@ -962,7 +1040,7 @@ mod tests {
 
     #[test]
     fn the_snapshot_keeps_open_threads_and_drops_old_deleted_and_malformed_ones() {
-        let snapshot = read_snapshot(&shell());
+        let snapshot = read_snapshot(read(&shell()));
         assert!(snapshot.changed);
         assert_eq!(snapshot.sequence, 41);
         assert_eq!(snapshot.projects.len(), 2);
@@ -979,8 +1057,51 @@ mod tests {
     }
 
     #[test]
+    fn missing_and_empty_lists_read_as_empty() {
+        for answer in [json!({}), json!({ "projects": null, "threads": null })] {
+            let snapshot = read_snapshot(read(&answer));
+            assert_eq!(snapshot.sequence, 0);
+            assert!(snapshot.projects.is_empty() && snapshot.threads.is_empty());
+        }
+        let detail = read_detail(&read(&json!({ "projection": { "messages": null } })));
+        assert_eq!(detail, ThreadDetail::default());
+    }
+
+    #[test]
+    fn a_launch_gets_the_latest_threads_model_selection_whole() {
+        let mut shell = shell();
+        shell["threads"][0]["modelSelection"]["addedByT3"] = json!({ "later": 1 });
+        shell["threads"][0]["updatedAt"] = json!("2027-01-01T00:00:00Z");
+        let (selection, _) = thread_defaults(&read(&shell), "p1", None);
+        assert_eq!(
+            selection.as_ref(),
+            Some(&shell["threads"][0]["modelSelection"])
+        );
+    }
+
+    #[test]
+    fn an_unreadable_message_or_item_does_not_hide_the_others() {
+        let mut answer = detail_snapshot();
+        let projection = &mut answer["projection"];
+        projection["messages"]
+            .as_array_mut()
+            .unwrap()
+            .insert(0, json!({ "role": 4 }));
+        projection["turnItems"]
+            .as_array_mut()
+            .unwrap()
+            .insert(0, json!({ "type": "tool", "questions": "none" }));
+        let detail = read_detail(&read(&answer));
+        assert_eq!(
+            detail.last_agent_message.as_deref(),
+            Some("I looked at the grid.")
+        );
+        assert_eq!(detail.question_request_id.as_deref(), Some("req"));
+    }
+
+    #[test]
     fn a_thread_carries_its_model_effort_activity_and_pull_requests() {
-        let snapshot = read_snapshot(&shell());
+        let snapshot = read_snapshot(read(&shell()));
         let thread = &snapshot.threads[0];
         assert_eq!(thread.status, "your-turn");
         assert_eq!(thread.model, "default");
@@ -1012,7 +1133,7 @@ mod tests {
                                "resetAt": "2026-10-10T12:00:00.000Z", "autoResume": true, "snooze": true },
             "pendingRuntimeRequest": { "id": "req-9", "kind": "user_input", "createdAt": "2026-10-10T09:00:30Z" }
         }));
-        let snapshot = read_snapshot(&shell);
+        let snapshot = read_snapshot(read(&shell));
         let run = &snapshot
             .threads
             .iter()
@@ -1059,7 +1180,7 @@ mod tests {
             "lineage": { "parentThreadId": "open", "rootThreadId": "open", "relationshipToParent": "fork" }
         }));
 
-        let snapshot = read_snapshot(&shell);
+        let snapshot = read_snapshot(read(&shell));
         let found: Vec<(&str, Option<&str>)> = snapshot
             .threads
             .iter()
@@ -1080,7 +1201,7 @@ mod tests {
     fn a_branch_pull_request_without_a_snapshot_is_listed_as_unknown() {
         let mut shell = shell();
         shell["threads"][0]["pullRequests"] = json!([]);
-        let thread = &read_snapshot(&shell).threads[0];
+        let thread = &read_snapshot(read(&shell)).threads[0];
         assert_eq!(thread.pull_requests[0].number, 3712);
         assert_eq!(thread.pull_requests[0].state, "unknown");
         assert_eq!(
@@ -1102,10 +1223,10 @@ mod tests {
     #[test]
     fn new_threads_start_with_the_project_default_or_the_latest_thread() {
         let shell = shell();
-        let (selection, runtime_mode) = thread_defaults(&shell, "p2", None);
+        let (selection, runtime_mode) = thread_defaults(&read(&shell), "p2", None);
         assert_eq!(selection.unwrap()["instanceId"], "codex");
         assert_eq!(runtime_mode.as_deref(), Some("full-access"));
-        let (fallback, _) = thread_defaults(&shell, "p1", None);
+        let (fallback, _) = thread_defaults(&read(&shell), "p1", None);
         assert_eq!(fallback.unwrap()["options"][0]["value"], "high");
     }
 
@@ -1120,9 +1241,9 @@ mod tests {
                 { "id": "serviceTier", "value": "priority" }
             ]
         });
-        let (selection, _) = thread_defaults(&shell, "p2", Some(&default));
+        let (selection, _) = thread_defaults(&read(&shell), "p2", Some(&default));
         assert_eq!(selection, Some(default));
-        let (fallback, _) = thread_defaults(&shell, "p2", Some(&Value::Null));
+        let (fallback, _) = thread_defaults(&read(&shell), "p2", Some(&Value::Null));
         assert_eq!(fallback.unwrap()["instanceId"], "codex");
     }
 
@@ -1195,9 +1316,12 @@ mod tests {
         let snapshot = json!({ "projection": { "messages": [
             { "role": "assistant", "text": long.clone() }
         ] } });
-        assert_eq!(read_last_message(&snapshot).as_deref(), Some(long.as_str()));
         assert_eq!(
-            read_detail(&snapshot)
+            read_last_message(&read(&snapshot)).as_deref(),
+            Some(long.as_str())
+        );
+        assert_eq!(
+            read_detail(&read(&snapshot))
                 .last_agent_message
                 .map(|m| m.chars().count()),
             Some(AGENT_MESSAGE_LIMIT)
@@ -1206,7 +1330,7 @@ mod tests {
 
     #[test]
     fn the_detail_has_the_last_agent_message_and_the_pending_question() {
-        let detail = read_detail(&detail_snapshot());
+        let detail = read_detail(&read(&detail_snapshot()));
         assert_eq!(
             detail.last_agent_message.as_deref(),
             Some("I looked at the grid.")
@@ -1228,7 +1352,7 @@ mod tests {
     fn a_thread_without_a_pending_request_has_no_questions() {
         let mut snapshot = detail_snapshot();
         snapshot["projection"]["runtimeRequests"][1]["status"] = json!("resolved");
-        let detail = read_detail(&snapshot);
+        let detail = read_detail(&read(&snapshot));
         assert_eq!(detail.question_request_id, None);
         assert!(detail.questions.is_empty());
     }
@@ -1236,9 +1360,9 @@ mod tests {
     #[test]
     fn the_first_user_message_is_the_first_one_with_text() {
         assert_eq!(
-            first_user_message(&detail_snapshot()).as_deref(),
+            first_user_message(&read(&detail_snapshot())).as_deref(),
             Some("Pick up AB#60214: Order list loses its scroll position")
         );
-        assert_eq!(first_user_message(&json!({})), None);
+        assert_eq!(first_user_message(&read(&json!({}))), None);
     }
 }

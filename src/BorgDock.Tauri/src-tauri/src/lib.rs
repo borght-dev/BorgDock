@@ -162,6 +162,7 @@ macro_rules! app_commands {
             cache::cache_load_tab_data,
             cache::cache_save_etags,
             cache::cache_load_etags,
+            cache::cache_load_etag_body,
             cache::cache_load_sql_schema,
             cache::cache_save_sql_schema,
             // Maintenance
@@ -292,6 +293,7 @@ macro_rules! app_commands {
 }
 
 pub fn run() {
+    platform::heap::limit_retained_memory();
     #[cfg(target_os = "linux")]
     {
         // GTK 3 derives the Wayland toplevel ID from the program name.

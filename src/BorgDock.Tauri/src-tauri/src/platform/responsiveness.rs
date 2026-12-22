@@ -21,6 +21,7 @@ const STALL: Duration = Duration::from_secs(5);
 const MEMORY_JUMP_BYTES: u64 = 512 * 1024 * 1024;
 const MEMORY_JUMP_QUIET: Duration = Duration::from_secs(10);
 const RESOURCE_INTERVAL: Duration = Duration::from_secs(10 * 60);
+const FREE_MEMORY_INTERVAL: Duration = Duration::from_secs(60);
 const MIB: u64 = 1024 * 1024;
 
 /// What a window's renderer reports with each heartbeat.
@@ -313,6 +314,7 @@ fn run<R: Runtime>(app: tauri::AppHandle<R>) {
     let mut last_memory = Memory::read();
     let mut last_jump: Option<Instant> = None;
     let mut last_resources = Instant::now();
+    let mut last_freed = Instant::now();
     if let Some(memory) = &last_memory {
         log::info!("responsiveness: watchdog started, {}", memory.describe());
     }
@@ -365,14 +367,21 @@ fn run<R: Runtime>(app: tauri::AppHandle<R>) {
             }
         }
         last_memory = memory;
+        if now - last_freed >= FREE_MEMORY_INTERVAL {
+            last_freed = now;
+            super::heap::return_free_memory();
+        }
     }
 }
 
 struct Memory {
     private_bytes: u64,
     peak_working_set: u64,
+    #[cfg(windows)]
     handles: u32,
+    #[cfg(windows)]
     gdi_objects: u32,
+    #[cfg(windows)]
     user_objects: u32,
 }
 
@@ -411,20 +420,38 @@ impl Memory {
         }
     }
 
-    #[cfg(not(windows))]
+    /// Swapped-out memory counts: a day-old hidden BorgDock is mostly there.
+    #[cfg(target_os = "linux")]
+    fn read() -> Option<Self> {
+        let status = std::fs::read_to_string("/proc/self/status").ok()?;
+        let bytes = |field: &str| -> Option<u64> {
+            let value = status.lines().find_map(|line| line.strip_prefix(field))?;
+            let kib: u64 = value.split_whitespace().next()?.parse().ok()?;
+            Some(kib * 1024)
+        };
+        Some(Self {
+            private_bytes: bytes("RssAnon:")? + bytes("VmSwap:")?,
+            peak_working_set: bytes("VmHWM:")?,
+        })
+    }
+
+    #[cfg(not(any(windows, target_os = "linux")))]
     fn read() -> Option<Self> {
         None
     }
 
     fn describe(&self) -> String {
-        format!(
-            "private {} MiB, peak working set {} MiB, {} handles, {} GDI / {} USER objects",
+        let memory = format!(
+            "private {} MiB, peak working set {} MiB",
             self.private_bytes / MIB,
-            self.peak_working_set / MIB,
-            self.handles,
-            self.gdi_objects,
-            self.user_objects
-        )
+            self.peak_working_set / MIB
+        );
+        #[cfg(windows)]
+        let memory = format!(
+            "{memory}, {} handles, {} GDI / {} USER objects",
+            self.handles, self.gdi_objects, self.user_objects
+        );
+        memory
     }
 }
 

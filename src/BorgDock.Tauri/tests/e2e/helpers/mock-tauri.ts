@@ -124,6 +124,7 @@ export const DEFAULT_HANDLERS: MockHandlers = {
   gh_cli_token: 'gho_test_token',
   cache_load_prs: [],
   cache_load_etags: [],
+  cache_load_etag_body: null,
   ado_fetch: {
     status: 200,
     status_text: 'OK',

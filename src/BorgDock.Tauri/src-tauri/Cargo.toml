@@ -35,7 +35,7 @@ tauri-plugin-os = "2"
 # on macOS, Windows, and Linux respectively.
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service"] }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["raw_value"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
 regex = "1"
 dirs = "6"
@@ -68,6 +68,8 @@ tempfile = "3"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18"
+# glibc's malloc settings (src/platform/heap.rs); std has no API for them.
+libc = "0.2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 tauri = { version = "2", features = ["macos-private-api"] }

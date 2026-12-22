@@ -67,9 +67,7 @@ export async function initialize(
         .then((entries) => {
           if (cancelled()) return false;
           for (const account of new Set([undefined, ...repos.map((repo) => repo.githubAccount)])) {
-            getClient(account)?.seedEtagCache(
-              entries.map((entry) => ({ url: entry.url, etag: entry.etag, data: entry.jsonData })),
-            );
+            getClient(account)?.seedEtagCache(entries);
           }
         })
         .catch(() => {});

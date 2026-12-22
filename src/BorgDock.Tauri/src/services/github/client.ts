@@ -22,7 +22,13 @@ export interface JobLogOptions {
 
 interface ETagEntry {
   etag: string;
-  data: unknown;
+  /** Null once the answer is on disk: a 304 then reads it from there. */
+  answer: { data: unknown } | null;
+}
+
+interface SavedAnswer {
+  url: string;
+  etag: string;
 }
 
 const TRANSIENT_STATUS_CODES = new Set([429, 500, 502, 503]);
@@ -81,16 +87,13 @@ export class GitHubClient {
    * Populate the in-memory ETag cache from persisted entries (call on startup).
    * Entries come oldest first; only the newest `MAX_ETAG_ENTRIES` stay.
    */
-  seedEtagCache(entries: Array<{ url: string; etag: string; data: unknown }>): void {
-    for (const entry of entries) {
+  seedEtagCache(entries: SavedAnswer[]): void {
+    for (const { url, etag } of entries) {
       if (this.persistedEtagPrefix) {
-        if (!entry.url.startsWith(this.persistedEtagPrefix)) continue;
-        this.rememberEtag(entry.url.slice(this.persistedEtagPrefix.length), {
-          etag: entry.etag,
-          data: entry.data,
-        });
-      } else if (!entry.url.startsWith('github-account:')) {
-        this.rememberEtag(entry.url, { etag: entry.etag, data: entry.data });
+        if (!url.startsWith(this.persistedEtagPrefix)) continue;
+        this.rememberEtag(url.slice(this.persistedEtagPrefix.length), { etag, answer: null });
+      } else if (!url.startsWith('github-account:')) {
+        this.rememberEtag(url, { etag, answer: null });
       }
     }
   }
@@ -104,15 +107,41 @@ export class GitHubClient {
     const entries: Array<{ url: string; etag: string; jsonData: unknown }> = [];
     for (const url of this.changedEtagUrls) {
       const entry = this.etagCache.get(url);
-      if (!entry) continue;
+      if (!entry?.answer) continue;
       entries.push({
         url: `${this.persistedEtagPrefix}${url}`,
         etag: entry.etag,
-        jsonData: entry.data,
+        jsonData: entry.answer.data,
       });
     }
     this.changedEtagUrls.clear();
     return entries;
+  }
+
+  /**
+   * Lets go of answers that are now on disk. Kept parsed, a busy account's
+   * 500 (43 MB as text) took about half of the main window's memory.
+   */
+  releaseSavedAnswers(saved: SavedAnswer[]): void {
+    for (const { url, etag } of saved) {
+      const entry = this.etagCache.get(url.slice(this.persistedEtagPrefix.length));
+      if (entry?.etag === etag) entry.answer = null;
+    }
+  }
+
+  /** The answer a 304 stands for, or null when neither memory nor disk has it. */
+  private async savedAnswer(url: string): Promise<{ data: unknown } | null> {
+    const entry = this.etagCache.get(url);
+    if (!entry || entry.answer) return entry?.answer ?? null;
+    try {
+      const data = await commandData(
+        commands.cacheLoadEtagBody(`${this.persistedEtagPrefix}${url}`, entry.etag),
+      );
+      return data === null ? null : { data };
+    } catch (error) {
+      log.warn('saved answer unreadable', { url, error: String(error) });
+      return null;
+    }
   }
 
   private storeEtag(url: string, entry: ETagEntry): void {
@@ -155,14 +184,14 @@ export class GitHubClient {
     const durationMs = Math.round(performance.now() - start);
 
     if (response.status === 304 && useCache) {
-      const cached = this.etagCache.get(url);
+      const cached = await this.savedAnswer(url);
       if (cached) {
         log.info('GET 304 cached', { path, durationMs });
         return cached.data as T;
       }
       log.warn('GET 304 with no cached entry', { path, durationMs });
       this.etagCache.delete(url);
-      const retryResponse = await this.fetchWithRetry(url, requestOptions);
+      const retryResponse = await this.fetchWithRetry(url, requestOptions, false);
       this.parseRestRateLimitHeaders(retryResponse);
       if (!retryResponse.ok) {
         throw new GitHubApiError(
@@ -174,7 +203,7 @@ export class GitHubClient {
       this._freshCount++;
       const retryEtag = retryResponse.headers.get('etag');
       if (retryEtag) {
-        this.storeEtag(url, { etag: retryEtag, data: retryBody });
+        this.storeEtag(url, { etag: retryEtag, answer: { data: retryBody } });
       }
       return retryBody as T;
     }
@@ -199,7 +228,7 @@ export class GitHubClient {
 
     const etag = response.headers.get('etag');
     if (etag && useCache) {
-      this.storeEtag(url, { etag, data: body });
+      this.storeEtag(url, { etag, answer: { data: body } });
     }
 
     log.info('GET ok', {

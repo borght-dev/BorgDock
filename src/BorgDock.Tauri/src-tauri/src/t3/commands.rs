@@ -209,11 +209,11 @@ pub async fn t3_snapshot(
     let generation = if local { sessions.begin() } else { 0 };
     let result = async {
         let client = Client::connect(&host).await?;
-        client.get(SHELL_PATH).await
+        client.get::<shell::Shell>(SHELL_PATH).await
     }
     .await;
-    let raw = match result {
-        Ok(raw) => raw,
+    let shell = match result {
+        Ok(shell) => shell,
         Err(error) => {
             if local {
                 sessions.update(generation, None, Vec::new(), |values| {
@@ -223,12 +223,12 @@ pub async fn t3_snapshot(
             return Err(error);
         }
     };
-    let sequence = shell::sequence_of(&raw);
+    let sequence = shell.sequence();
     let unchanged = known_sequence == Some(sequence);
     if unchanged && (!local || !sessions.needs_snapshot(sequence)) {
         return Ok(shell::unchanged(sequence));
     }
-    let snapshot = shell::read_snapshot(&raw);
+    let snapshot = shell::read_snapshot(shell);
     if local {
         let values = sessions_from_snapshot(&snapshot);
         sessions.update(generation, Some(sequence), values, |values| {
@@ -376,7 +376,7 @@ pub async fn t3_conversation_references(
 }
 
 async fn environment_id(client: &Client) -> Result<String, String> {
-    let descriptor = client.get("/.well-known/t3/environment").await?;
+    let descriptor: Value = client.get("/.well-known/t3/environment").await?;
     descriptor["environmentId"]
         .as_str()
         .map(str::to_string)
@@ -1237,18 +1237,16 @@ mod tests {
             Ok(token) => Client::new(hosts::resolve(&HostRef::local()).await.unwrap(), token),
             Err(_) => Client::connect(&HostRef::local()).await.unwrap(),
         };
-        let raw = client.get(SHELL_PATH).await.unwrap();
-        let snapshot = shell::read_snapshot(&raw);
+        let snapshot = shell::read_snapshot(client.get(SHELL_PATH).await.unwrap());
         let mut by_status: HashMap<&str, usize> = HashMap::new();
         for thread in &snapshot.threads {
             *by_status.entry(thread.status.as_str()).or_default() += 1;
         }
         println!(
-            "sequence={} projects={} threads={} of {} statuses={by_status:?}",
+            "sequence={} projects={} threads={} statuses={by_status:?}",
             snapshot.sequence,
             snapshot.projects.len(),
             snapshot.threads.len(),
-            raw["threads"].as_array().map_or(0, Vec::len),
         );
         assert!(!snapshot.projects.is_empty());
         let runs =

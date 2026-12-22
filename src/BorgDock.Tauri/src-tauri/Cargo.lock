@@ -440,6 +440,7 @@ dependencies = [
  "gtk",
  "ignore",
  "keyring",
+ "libc",
  "log",
  "png 0.17.16",
  "qrcode",

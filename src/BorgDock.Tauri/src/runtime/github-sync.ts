@@ -342,10 +342,13 @@ export function createGitHubSync(getSettings: () => AppSettings) {
         const accountClients = new Set(
           enabledRepos.map((repo) => getClientForRepo(repo.owner, repo.name)).filter(Boolean),
         );
-        const changedEtags = [...accountClients].flatMap(
-          (accountClient) => accountClient?.takeChangedEtagEntries() ?? [],
-        );
-        if (changedEtags.length > 0) saveCachedEtags(changedEtags);
+        for (const accountClient of accountClients) {
+          const changed = accountClient?.takeChangedEtagEntries() ?? [];
+          if (changed.length === 0) continue;
+          void saveCachedEtags(changed).then((saved) => {
+            if (saved) accountClient?.releaseSavedAnswers(changed);
+          });
+        }
       };
 
       manager.onError = (error) => {
