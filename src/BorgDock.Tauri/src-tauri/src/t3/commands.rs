@@ -30,6 +30,8 @@ const REMOTE_FIRST_MESSAGES_PER_CALL: usize = 6;
 pub struct T3Probe {
     pub running: bool,
     pub paired: bool,
+    /// Why the stored token could not be read: BorgDock may well be paired.
+    pub token_error: Option<String>,
     pub origin: Option<String>,
 }
 
@@ -73,10 +75,14 @@ pub async fn t3_probe(host: Option<HostRef>) -> T3Probe {
         return T3Probe {
             running: false,
             paired: false,
+            token_error: None,
             origin: None,
         };
     };
-    let stored = hosts::token(&resolved.id).await.ok().flatten();
+    let (stored, token_error) = match hosts::token(&resolved.id).await {
+        Ok(token) => (token, None),
+        Err(error) => (None, Some(error)),
+    };
     let mut request = crate::http::client()
         .get(format!("{}/api/auth/session", resolved.origin))
         .timeout(std::time::Duration::from_secs(3));
@@ -87,6 +93,7 @@ pub async fn t3_probe(host: Option<HostRef>) -> T3Probe {
         return T3Probe {
             running: false,
             paired: false,
+            token_error: None,
             origin: None,
         };
     };
@@ -95,6 +102,7 @@ pub async fn t3_probe(host: Option<HostRef>) -> T3Probe {
     T3Probe {
         running: true,
         paired: stored.is_some() && session["authenticated"] == true,
+        token_error,
         origin: Some(resolved.origin),
     }
 }

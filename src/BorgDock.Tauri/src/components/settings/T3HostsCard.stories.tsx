@@ -23,7 +23,7 @@ const hosts: T3HostSettings[] = [
   { id: 'old', label: 'Old laptop', baseUrl: 'http://old-laptop:3773' },
 ];
 
-const PROBES: Record<string, { running: boolean; paired: boolean }> = {
+const PROBES: Record<string, { running: boolean; paired: boolean; tokenError?: string }> = {
   mac: { running: true, paired: true },
   vm: { running: true, paired: false },
   old: { running: false, paired: false },
@@ -39,4 +39,19 @@ export const NoHosts: Story = {
 export const ThreeHosts: Story = {
   decorators: [withSettings(configuredSettings, { invokeResponses: { t3_probe: probe } })],
   args: { hosts, onChange: () => {} },
+};
+
+export const KeyringLocked: Story = {
+  decorators: [
+    withSettings(configuredSettings, {
+      invokeResponses: {
+        t3_probe: {
+          running: true,
+          paired: false,
+          tokenError: 'The system keyring is locked. Unlock it, and BorgDock reads it again.',
+        },
+      },
+    }),
+  ],
+  args: { hosts: hosts.slice(0, 1), onChange: () => {} },
 };
