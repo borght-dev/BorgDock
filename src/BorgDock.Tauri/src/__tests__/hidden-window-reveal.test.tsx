@@ -11,6 +11,8 @@ vi.mock('@tauri-apps/api/event', () => ({
   listen: vi.fn(() => Promise.resolve(() => {})),
   emit: vi.fn(() => Promise.resolve()),
 }));
+// The list crashes on the empty answers above, and the window reveals without it.
+vi.mock('@/components/activity/ActivitySection', () => ({ ActivitySection: () => null }));
 
 import { ActivityHistoryApp } from '@/components/activity/ActivityHistoryApp';
 import { SettingsApp } from '@/components/settings/SettingsApp';
