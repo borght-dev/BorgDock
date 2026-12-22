@@ -72,11 +72,25 @@ const PROMPT_FIELDS: { key: keyof LaunchPrompts; label: string; hint: string }[]
   },
 ];
 
+interface T3Probe {
+  running: boolean;
+  paired: boolean;
+  tokenError?: string | null;
+}
+
+function pairingHint(t3: T3Probe | null): string {
+  if (!t3?.running) return 'T3 is closed. Start it to pair.';
+  if (t3.tokenError) return t3.tokenError;
+  return t3.paired
+    ? 'Paired. BorgDock can start, answer and settle threads.'
+    : 'Not paired, or the pairing expired. Pair with one click, or paste a credential from t3 pair.';
+}
+
 export function AgentSection({ agents, summaries, onAgentsChange, onSummariesChange }: Props) {
   const [availability, setAvailability] = useState<{ claude: boolean; codex: boolean } | null>(
     null,
   );
-  const [t3, setT3] = useState<{ running: boolean; paired: boolean } | null>(null);
+  const [t3, setT3] = useState<T3Probe | null>(null);
   const [pairingCredential, setPairingCredential] = useState('');
   const [pairError, setPairError] = useState('');
   const [pairing, setPairing] = useState(false);
@@ -100,7 +114,7 @@ export function AgentSection({ agents, summaries, onAgentsChange, onSummariesCha
 
   const probeT3 = useCallback(
     () =>
-      invoke<{ running: boolean; paired: boolean }>('t3_probe')
+      invoke<T3Probe>('t3_probe')
         .then(setT3)
         .catch(() => setT3({ running: false, paired: false })),
     [],
@@ -238,17 +252,7 @@ export function AgentSection({ agents, summaries, onAgentsChange, onSummariesCha
             mono
           />
         </Field>
-        <Field
-          label="T3 pairing"
-          anchorId="t3-pairing"
-          hint={
-            t3?.paired
-              ? 'Paired. BorgDock can start, answer and settle threads.'
-              : t3?.running
-                ? 'Not paired, or the pairing expired. Pair with one click, or paste a credential from t3 pair.'
-                : 'T3 is closed. Start it to pair.'
-          }
-        >
+        <Field label="T3 pairing" anchorId="t3-pairing" hint={pairingHint(t3)}>
           <div className="flex gap-2">
             <button
               type="button"

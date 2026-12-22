@@ -3326,12 +3326,16 @@ export type T3Probe = T3Probe_Serialize | T3Probe_Deserialize;
 export type T3Probe_Deserialize = {
 	running: boolean,
 	paired: boolean,
+	/**  Why the stored token could not be read: BorgDock may well be paired. */
+	tokenError?: string | null,
 	origin?: string | null,
 };
 
 export type T3Probe_Serialize = {
 	running: boolean,
 	paired: boolean,
+	/**  Why the stored token could not be read: BorgDock may well be paired. */
+	tokenError: string | null,
 	origin: string | null,
 };
 

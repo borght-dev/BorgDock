@@ -13,6 +13,8 @@ interface Props {
 interface Probe {
   running: boolean;
   paired: boolean;
+  /** Why BorgDock's token could not be read; it may well be paired. */
+  tokenError?: string | null;
 }
 
 const NOT_REACHABLE: Probe = { running: false, paired: false };
@@ -20,6 +22,7 @@ const NOT_REACHABLE: Probe = { running: false, paired: false };
 function statusOf(probe: Probe | null): { text: string; tone: 'ok' | 'warn' | 'muted' } {
   if (!probe) return { text: 'Checking…', tone: 'muted' };
   if (!probe.running) return { text: 'Not reachable', tone: 'warn' };
+  if (probe.tokenError) return { text: 'Pairing unreadable', tone: 'warn' };
   return probe.paired ? { text: 'Paired', tone: 'ok' } : { text: 'Not paired', tone: 'warn' };
 }
 
@@ -113,6 +116,9 @@ function HostRow({ host, onRemove }: { host: T3HostSettings; onRemove: () => voi
           Pair
         </Button>
       </div>
+      {probe?.tokenError && (
+        <p className="mt-1 text-[10.5px] text-[var(--color-text-muted)]">{probe.tokenError}</p>
+      )}
       {error && <p className="mt-1 text-[10.5px] text-[var(--color-status-red)]">{error}</p>}
     </div>
   );

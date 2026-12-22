@@ -1,5 +1,6 @@
 //! Which T3 server a command talks to, and the token BorgDock holds for it.
 
+use super::tokens::TOKENS;
 use serde::Deserialize;
 use std::path::PathBuf;
 
@@ -107,9 +108,10 @@ pub async fn resolve(host: &HostRef) -> Result<Host, String> {
 /// The stored access token, or `None` when BorgDock is not paired with the host.
 pub async fn token(host_id: &str) -> Result<Option<String>, String> {
     let service = token_service(host_id);
-    tokio::task::spawn_blocking(move || crate::keychain::get_credential_blocking(&service))
+    tokio::task::spawn_blocking(move || TOKENS.get(&service))
         .await
         .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
 }
 
 pub async fn require_token(host_id: &str) -> Result<String, String> {
@@ -119,11 +121,17 @@ pub async fn require_token(host_id: &str) -> Result<String, String> {
 }
 
 pub async fn store_token(host_id: &str, access_token: String) -> Result<(), String> {
-    crate::keychain::set_credential(token_service(host_id), access_token).await
+    let service = token_service(host_id);
+    tokio::task::spawn_blocking(move || TOKENS.store(&service, access_token))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 pub async fn forget_token(host_id: &str) -> Result<(), String> {
-    crate::keychain::delete_credential(token_service(host_id)).await
+    let service = token_service(host_id);
+    tokio::task::spawn_blocking(move || TOKENS.forget(&service))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[cfg(test)]

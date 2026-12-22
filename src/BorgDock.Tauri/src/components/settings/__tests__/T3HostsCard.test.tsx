@@ -11,7 +11,7 @@ const MAC: T3HostSettings = { id: 'mac', label: 'Mac mini', baseUrl: 'http://mac
 const MAC_REF = { id: 'mac', baseUrl: 'http://mac-mini:3773' };
 
 /** Answers `t3_probe` with `probe`; every other command succeeds. */
-function answerProbe(probe: { running: boolean; paired: boolean }) {
+function answerProbe(probe: { running: boolean; paired: boolean; tokenError?: string }) {
   invoke.mockImplementation((command: string) =>
     Promise.resolve(command === 't3_probe' ? probe : undefined),
   );
@@ -64,6 +64,15 @@ describe('T3HostsCard', () => {
 
     expect(await screen.findByText(status)).toBeInTheDocument();
     expect(invoke).toHaveBeenCalledWith('t3_probe', { host: MAC_REF });
+  });
+
+  it('does not call a host unpaired when the keyring is locked', async () => {
+    answerProbe({ running: true, paired: false, tokenError: 'The system keyring is locked.' });
+    render(<T3HostsCard hosts={[MAC]} onChange={vi.fn()} />);
+
+    expect(await screen.findByText('Pairing unreadable')).toBeInTheDocument();
+    expect(screen.getByText('The system keyring is locked.')).toBeInTheDocument();
+    expect(screen.queryByText('Not paired')).not.toBeInTheDocument();
   });
 
   it('pairs a host with the pasted link and checks it again', async () => {
