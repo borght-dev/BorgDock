@@ -110,7 +110,7 @@ fn initialize_connection(
 
 /// The GitHub client's own limit (`MAX_ETAG_ENTRIES`); accounts share it. Rows
 /// past it were never read again (per-commit and per-branch URLs) and grew the
-/// table without bound, and every row loaded crosses IPC at startup.
+/// table without bound.
 const ETAG_ROWS_KEPT: i64 = 500;
 
 /// Reclaiming space rewrites the file, so it waits until enough is free.
@@ -402,11 +402,12 @@ pub async fn cache_load_etags(state: State<'_, PrCache>) -> Result<Vec<Value>, S
 }
 
 /// The newest rows, oldest first, so a client's insertion-ordered map evicts
-/// the oldest when it trims to its own limit.
+/// the oldest when it trims to its own limit. The bodies stay on disk, tens of
+/// megabytes of them: `cache_load_etag_body` reads the one a 304 needs.
 fn load_etags_from(conn: &Connection) -> Result<Vec<Value>, String> {
     let mut stmt = conn
         .prepare(
-            "SELECT url, etag, json_data FROM
+            "SELECT url, etag FROM
                     (SELECT * FROM cached_etags ORDER BY cached_at DESC LIMIT ?1)
                  ORDER BY cached_at ASC",
         )
@@ -416,24 +417,41 @@ fn load_etags_from(conn: &Connection) -> Result<Vec<Value>, String> {
         .query_map(rusqlite::params![ETAG_ROWS_KEPT], |row| {
             let url: String = row.get(0)?;
             let etag: String = row.get(1)?;
-            let json_str: String = row.get(2)?;
-            Ok((url, etag, json_str))
+            Ok(serde_json::json!({ "url": url, "etag": etag }))
         })
         .map_err(|e| format!("Failed to query etags: {e}"))?;
 
-    let mut results = Vec::new();
-    for row in rows {
-        let (url, etag, json_str) = row.map_err(|e| format!("Row error: {e}"))?;
-        let json_data: Value =
-            serde_json::from_str(&json_str).map_err(|e| format!("JSON parse error: {e}"))?;
-        let mut map = serde_json::Map::new();
-        map.insert("url".to_string(), Value::String(url));
-        map.insert("etag".to_string(), Value::String(etag));
-        map.insert("jsonData".to_string(), json_data);
-        results.push(Value::Object(map));
-    }
+    rows.collect::<Result<_, _>>()
+        .map_err(|e| format!("Row error: {e}"))
+}
 
-    Ok(results)
+/// The answer saved under exactly this ETag, for a 304 that says it still holds.
+#[tauri::command]
+#[cfg_attr(test, specta::specta)]
+pub async fn cache_load_etag_body(
+    state: State<'_, PrCache>,
+    url: String,
+    etag: String,
+) -> Result<Option<Value>, String> {
+    with_conn(state.conn.clone(), move |conn| {
+        load_etag_body_from(conn, &url, &etag)
+    })
+    .await
+}
+
+fn load_etag_body_from(conn: &Connection, url: &str, etag: &str) -> Result<Option<Value>, String> {
+    let body = conn.query_row(
+        "SELECT json_data FROM cached_etags WHERE url = ?1 AND etag = ?2",
+        [url, etag],
+        |row| row.get::<_, String>(0),
+    );
+    match body {
+        Ok(json) => serde_json::from_str(&json)
+            .map(Some)
+            .map_err(|e| format!("JSON parse error: {e}")),
+        Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+        Err(e) => Err(format!("Failed to load etag body: {e}")),
+    }
 }
 
 #[tauri::command]
@@ -666,6 +684,24 @@ mod tests {
             loaded.last().unwrap()["url"],
             format!("u{}", ETAG_ROWS_KEPT + 2)
         );
+        assert!(
+            loaded.iter().all(|entry| entry.get("jsonData").is_none()),
+            "the bodies stay on disk"
+        );
+    }
+
+    #[test]
+    fn a_body_is_read_only_under_the_etag_it_was_saved_with() {
+        let conn = mem_conn();
+        save_etags_into(
+            &conn,
+            &[json!({ "url": "u", "etag": "e1", "jsonData": { "a": 1 } })],
+        )
+        .unwrap();
+        let read = |url: &str, etag: &str| load_etag_body_from(&conn, url, etag).unwrap();
+        assert_eq!(read("u", "e1"), Some(json!({ "a": 1 })));
+        assert_eq!(read("u", "e2"), None);
+        assert_eq!(read("other", "e1"), None);
     }
 }
 

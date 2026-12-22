@@ -5,6 +5,7 @@ pub mod deferred_actions;
 pub mod flyout_cache;
 #[cfg(target_os = "linux")]
 mod gnome_hotkeys;
+pub mod heap;
 pub mod hotkey;
 pub mod idle;
 #[cfg(target_os = "linux")]

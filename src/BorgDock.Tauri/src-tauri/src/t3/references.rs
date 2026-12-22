@@ -1,7 +1,7 @@
+use super::shell::ThreadSnapshot;
 use regex::Regex;
 use rusqlite::Connection;
 use serde::Serialize;
-use serde_json::Value;
 use std::collections::{BTreeSet, HashMap};
 use std::sync::OnceLock;
 
@@ -61,17 +61,11 @@ pub fn from_database(
     Ok(found)
 }
 
-pub fn from_snapshot(snapshot: &Value) -> ConversationReferences {
+pub fn from_snapshot(snapshot: &ThreadSnapshot) -> ConversationReferences {
     let mut references = ConversationReferences::default();
-    for message in snapshot["projection"]["messages"]
-        .as_array()
-        .into_iter()
-        .flatten()
-    {
-        if matches!(message["role"].as_str(), Some("user" | "assistant")) {
-            if let Some(text) = message["text"].as_str() {
-                references.add(text);
-            }
+    for message in snapshot.messages() {
+        if let ("user" | "assistant", Some(text)) = (message.role.as_str(), &message.text) {
+            references.add(text);
         }
     }
     references
@@ -89,7 +83,7 @@ mod tests {
             {"role":"assistant","text":format!("{} AB#59458 ab58138 AB404 59541", "x".repeat(5000))},
             {"role":"tool","text":"AB#99999"}
         ]}});
-        let references = from_snapshot(&snapshot);
+        let references = from_snapshot(&serde_json::from_value(snapshot).unwrap());
         assert_eq!(references.explicit_ids, BTreeSet::from([58138, 59458]));
         assert_eq!(
             references.mentioned_ids,

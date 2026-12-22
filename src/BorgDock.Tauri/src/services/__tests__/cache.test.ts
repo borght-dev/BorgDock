@@ -89,9 +89,7 @@ describe('cache service', () => {
 
   describe('loadCachedEtags', () => {
     it('returns etag entries', async () => {
-      const entries = [
-        { url: 'https://api.github.com/repos/o/r/pulls', etag: '"abc"', jsonData: [] },
-      ];
+      const entries = [{ url: 'https://api.github.com/repos/o/r/pulls', etag: '"abc"' }];
       mockInvoke.mockResolvedValue(entries);
 
       const result = await loadCachedEtags();
@@ -116,15 +114,15 @@ describe('cache service', () => {
         { url: 'https://api.github.com/repos/o/r/pulls', etag: '"xyz"', jsonData: [1] },
       ];
 
-      await saveCachedEtags(entries);
+      expect(await saveCachedEtags(entries)).toBe(true);
 
       expect(mockInvoke).toHaveBeenCalledWith('cache_save_etags', { entries });
     });
 
-    it('does not throw on error', async () => {
+    it('says so when the save failed', async () => {
       mockInvoke.mockRejectedValue(new Error('fail'));
 
-      await expect(saveCachedEtags([])).resolves.toBeUndefined();
+      await expect(saveCachedEtags([])).resolves.toBe(false);
     });
   });
 

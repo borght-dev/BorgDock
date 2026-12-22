@@ -71,6 +71,27 @@ describe('syntax worker', () => {
     expect(WorkerDouble.instances[1]!.terminate).toHaveBeenCalledOnce();
   });
 
+  it('stops an idle worker and starts a new one for the next file', async () => {
+    const { highlightLines } = await import('../syntax-highlighter');
+    const first = highlightLines('a.ts', ['a']);
+    const worker = WorkerDouble.instances[0]!;
+    worker.reply(new Map());
+    await first;
+
+    await vi.advanceTimersByTimeAsync(29_000);
+    const second = highlightLines('b.ts', ['b']);
+    expect(WorkerDouble.instances).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(worker.terminate).not.toHaveBeenCalled();
+    worker.reply(new Map());
+    await second;
+
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(worker.terminate).toHaveBeenCalledOnce();
+    void highlightLines('c.ts', ['c']);
+    expect(WorkerDouble.instances).toHaveLength(2);
+  });
+
   it('bounds queued work and rejects an oversized source before posting', async () => {
     const { highlightLines } = await import('../syntax-highlighter');
     expect(await highlightLines('huge.ts', ['x'.repeat(2 * 1024 * 1024)])).toBeNull();

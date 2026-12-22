@@ -3,6 +3,8 @@ import type { HighlightRequest, HighlightResponse } from './syntax-worker-protoc
 const MAX_SOURCE_BYTES = 2 * 1024 * 1024;
 const MAX_PENDING = 16;
 const WORK_TIMEOUT_MS = 15_000;
+/** An idle worker keeps its grammars and heap, about 130 MB after one large file. */
+const IDLE_TIMEOUT_MS = 30_000;
 type Result = HighlightResponse | null;
 interface Pending {
   request: HighlightRequest;
@@ -28,7 +30,12 @@ function failWorker(): void {
 }
 
 function dispatchNext(): void {
-  if (activeId !== null || pending.size === 0) return;
+  if (activeId !== null) return;
+  clearTimeout(timeout);
+  if (pending.size === 0) {
+    if (worker) timeout = setTimeout(resetWorker, IDLE_TIMEOUT_MS);
+    return;
+  }
   try {
     if (!worker) {
       worker = new Worker(new URL('./syntax-worker.ts', import.meta.url), {
@@ -37,7 +44,6 @@ function dispatchNext(): void {
       });
       worker.onmessage = (event: MessageEvent<HighlightResponse>) => {
         if (event.data.id !== activeId) return;
-        clearTimeout(timeout);
         activeId = null;
         pending.get(event.data.id)?.finish(event.data);
         dispatchNext();

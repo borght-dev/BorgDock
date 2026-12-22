@@ -20,9 +20,12 @@ export interface CachedTabData<T> {
   cachedAt: string;
 }
 
-export interface CachedEtagEntry {
+export interface CachedEtag {
   url: string;
   etag: string;
+}
+
+export interface CachedEtagEntry extends CachedEtag {
   jsonData: unknown;
 }
 
@@ -86,9 +89,10 @@ export async function saveTabData(
 // ETag persistence
 // ---------------------------------------------------------------------------
 
-export async function loadCachedEtags(): Promise<CachedEtagEntry[]> {
+/** Without the answers: `GitHubClient` reads one from disk when a 304 needs it. */
+export async function loadCachedEtags(): Promise<CachedEtag[]> {
   try {
-    const entries = await invoke<CachedEtagEntry[]>('cache_load_etags');
+    const entries = await invoke<CachedEtag[]>('cache_load_etags');
     log.info('loaded cached etags', { count: entries.length });
     return entries;
   } catch (err) {
@@ -97,11 +101,14 @@ export async function loadCachedEtags(): Promise<CachedEtagEntry[]> {
   }
 }
 
-export async function saveCachedEtags(entries: CachedEtagEntry[]): Promise<void> {
+/** Whether the entries are on disk now. */
+export async function saveCachedEtags(entries: CachedEtagEntry[]): Promise<boolean> {
   try {
     await invoke('cache_save_etags', { entries });
+    return true;
   } catch (err) {
     log.warn('saveCachedEtags failed', { count: entries.length, error: String(err) });
+    return false;
   }
 }
 

@@ -6,6 +6,7 @@
 
 use super::hosts::{self, Host, HostRef};
 use futures_util::{SinkExt, StreamExt};
+use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 use std::time::Duration;
 use tokio_tungstenite::tungstenite::Message;
@@ -49,7 +50,10 @@ impl Client {
         &self.host
     }
 
-    pub async fn get(&self, path: &str) -> Result<Value, String> {
+    /// Reads into the type the caller needs, never into a `Value` first: a
+    /// busy host's shell is 8 MB, and as a tree each poll left hundreds of
+    /// thousands of freed scraps behind that the process never gave back.
+    pub async fn get<T: DeserializeOwned>(&self, path: &str) -> Result<T, String> {
         let request = self
             .http
             .get(format!("{}{path}", self.host.origin))
@@ -70,7 +74,11 @@ impl Client {
         self.send(path, request).await
     }
 
-    async fn send(&self, path: &str, request: reqwest::RequestBuilder) -> Result<Value, String> {
+    async fn send<T: DeserializeOwned>(
+        &self,
+        path: &str,
+        request: reqwest::RequestBuilder,
+    ) -> Result<T, String> {
         let response = request
             .bearer_auth(&self.token)
             .timeout(HTTP_TIMEOUT)
@@ -79,16 +87,19 @@ impl Client {
             .map_err(|e| format!("T3 is not reachable ({path}): {e}"))?;
         let status = response.status();
         let body = response
-            .text()
+            .bytes()
             .await
             .map_err(|e| format!("T3 {path} sent an unreadable answer: {e}"))?;
         if !status.is_success() {
+            let body = String::from_utf8_lossy(&body);
             return Err(describe_http_failure(path, status.as_u16(), &body));
         }
-        if body.trim().is_empty() {
-            return Ok(Value::Null);
-        }
-        serde_json::from_str(&body).map_err(|e| format!("T3 {path} sent invalid JSON: {e}"))
+        let json: &[u8] = if body.trim_ascii().is_empty() {
+            b"null"
+        } else {
+            &body
+        };
+        serde_json::from_slice(json).map_err(|e| format!("T3 {path} sent invalid JSON: {e}"))
     }
 
     /// Call one RPC and wait for its result.

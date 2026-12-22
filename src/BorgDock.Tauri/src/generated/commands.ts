@@ -218,6 +218,8 @@ export const commands = {
 	 */
 	cacheSaveEtags: (entries: Value[]) => typedError<null, string>(__TAURI_INVOKE("cache_save_etags", { entries })),
 	cacheLoadEtags: () => typedError<Value[], string>(__TAURI_INVOKE("cache_load_etags")),
+	/**  The answer saved under exactly this ETag, for a 304 that says it still holds. */
+	cacheLoadEtagBody: (url: string, etag: string) => typedError<Value | null, string>(__TAURI_INVOKE("cache_load_etag_body", { url, etag })),
 	cacheLoadSqlSchema: (connectionName: string) => typedError<SqlSchemaPayload | null, string>(__TAURI_INVOKE("cache_load_sql_schema", { connectionName })),
 	cacheSaveSqlSchema: (connectionName: string, payload: SqlSchemaPayload) => typedError<null, string>(__TAURI_INVOKE("cache_save_sql_schema", { connectionName, payload })),
 	clearCache: () => typedError<CacheClearResult, string>(__TAURI_INVOKE("clear_cache")),

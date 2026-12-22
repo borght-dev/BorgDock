@@ -8,8 +8,11 @@ const logSpies = vi.hoisted(() => ({
   warn: vi.fn(),
   error: vi.fn(),
 }));
-const { ciReadJobLog } = vi.hoisted(() => ({ ciReadJobLog: vi.fn() }));
-vi.mock('@/generated/commands', () => ({ commands: { ciReadJobLog } }));
+const { ciReadJobLog, cacheLoadEtagBody } = vi.hoisted(() => ({
+  ciReadJobLog: vi.fn(),
+  cacheLoadEtagBody: vi.fn(),
+}));
+vi.mock('@/generated/commands', () => ({ commands: { ciReadJobLog, cacheLoadEtagBody } }));
 
 vi.mock('@/services/logger', () => ({
   createLogger: () => ({
@@ -142,7 +145,7 @@ describe('GitHubClient', () => {
       const client = createClient();
       const path = 'repos/owner/repo/issues/42/comments';
       const url = `https://api.github.com/${path}`;
-      client.seedEtagCache([{ url, etag: 'raw-etag', data: [{ body: 'raw' }] }]);
+      client.seedEtagCache([{ url, etag: 'raw-etag' }]);
       const rendered = [
         {
           body: 'raw',
@@ -182,18 +185,76 @@ describe('GitHubClient', () => {
         Array.from({ length: 505 }, (_, i) => ({
           url: `https://api.github.com/p${i}`,
           etag: `e${i}`,
-          data: i,
         })),
       );
       expect(client.takeChangedEtagEntries()).toEqual([]);
 
       fetchSpy.mockResolvedValue(mockResponse(304));
-      await client.get('p504');
+      cacheLoadEtagBody.mockResolvedValue({ status: 'ok', data: 504 });
+      expect(await client.get('p504')).toBe(504);
       expect(fetchSpy.mock.calls[0]![1].headers['If-None-Match']).toBe('e504');
       fetchSpy.mockResolvedValueOnce(mockResponse(200, 0));
       await client.get('p4');
       expect(fetchSpy.mock.calls[1]![1].headers['If-None-Match']).toBeUndefined();
     });
+
+    describe('an answer that is on disk', () => {
+      const url = 'https://api.github.com/repos/owner/a';
+
+      async function clientWithSavedAnswer(account = '') {
+        const client = new GitHubClient(vi.fn().mockResolvedValue('token'), account);
+        fetchSpy.mockResolvedValueOnce(mockResponse(200, { id: 1 }, { etag: '"a1"' }));
+        await client.get('repos/owner/a');
+        client.releaseSavedAnswers(client.takeChangedEtagEntries());
+        cacheLoadEtagBody.mockReset();
+        return client;
+      }
+
+      it('is read back for a 304', async () => {
+        const client = await clientWithSavedAnswer();
+        cacheLoadEtagBody.mockResolvedValue({ status: 'ok', data: { id: 1 } });
+        fetchSpy.mockResolvedValueOnce(mockResponse(304));
+        expect(await client.get('repos/owner/a')).toEqual({ id: 1 });
+        expect(fetchSpy.mock.calls[1]![1].headers['If-None-Match']).toBe('"a1"');
+        expect(cacheLoadEtagBody).toHaveBeenCalledWith(url, '"a1"');
+      });
+
+      it("is read under the account's own name", async () => {
+        const client = await clientWithSavedAnswer('Octo');
+        cacheLoadEtagBody.mockResolvedValue({ status: 'ok', data: { id: 1 } });
+        fetchSpy.mockResolvedValueOnce(mockResponse(304));
+        expect(await client.get('repos/owner/a')).toEqual({ id: 1 });
+        expect(cacheLoadEtagBody).toHaveBeenCalledWith(`github-account:octo:${url}`, '"a1"');
+      });
+
+      it.each([
+        ['is gone from disk', { status: 'ok', data: null }],
+        ['cannot be read', { status: 'error', error: 'locked' }],
+      ])('is requested again without its ETag when it %s', async (_name, answer) => {
+        const client = await clientWithSavedAnswer();
+        cacheLoadEtagBody.mockResolvedValue(answer);
+        fetchSpy
+          .mockResolvedValueOnce(mockResponse(304))
+          .mockResolvedValueOnce(mockResponse(200, { id: 2 }, { etag: '"a2"' }));
+        expect(await client.get('repos/owner/a')).toEqual({ id: 2 });
+        expect(fetchSpy.mock.calls[2]![1].headers['If-None-Match']).toBeUndefined();
+      });
+
+      it('stays in memory when a newer one came in while the old one was saved', async () => {
+        const client = createClient();
+        fetchSpy.mockResolvedValueOnce(mockResponse(200, { id: 1 }, { etag: '"a1"' }));
+        await client.get('repos/owner/a');
+        const saved = client.takeChangedEtagEntries();
+        fetchSpy.mockResolvedValueOnce(mockResponse(200, { id: 2 }, { etag: '"a2"' }));
+        await client.get('repos/owner/a');
+        client.releaseSavedAnswers(saved);
+        cacheLoadEtagBody.mockReset();
+        fetchSpy.mockResolvedValueOnce(mockResponse(304));
+        expect(await client.get('repos/owner/a')).toEqual({ id: 2 });
+        expect(cacheLoadEtagBody).not.toHaveBeenCalled();
+      });
+    });
+
     it('makes a GET request to the correct URL', async () => {
       const client = createClient();
       fetchSpy.mockResolvedValueOnce(mockResponse(200, { id: 1 }));
