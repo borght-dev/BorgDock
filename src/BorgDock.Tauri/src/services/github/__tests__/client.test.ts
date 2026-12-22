@@ -240,6 +240,22 @@ describe('GitHubClient', () => {
         expect(fetchSpy.mock.calls[2]![1].headers['If-None-Match']).toBeUndefined();
       });
 
+      it('is requested again without the ETag another request stored meanwhile', async () => {
+        const client = await clientWithSavedAnswer();
+        cacheLoadEtagBody.mockResolvedValue({ status: 'ok', data: null });
+        fetchSpy
+          .mockResolvedValueOnce(mockResponse(304))
+          .mockImplementationOnce(async () => {
+            client.seedEtagCache([{ url, etag: '"a2"' }]);
+            return mockResponse(502);
+          })
+          .mockResolvedValueOnce(mockResponse(200, { id: 2 }, { etag: '"a2"' }));
+        const answer = client.get('repos/owner/a');
+        await vi.advanceTimersByTimeAsync(5000);
+        expect(await answer).toEqual({ id: 2 });
+        expect(fetchSpy.mock.calls[3]![1].headers['If-None-Match']).toBeUndefined();
+      });
+
       it('stays in memory when a newer one came in while the old one was saved', async () => {
         const client = createClient();
         fetchSpy.mockResolvedValueOnce(mockResponse(200, { id: 1 }, { etag: '"a1"' }));

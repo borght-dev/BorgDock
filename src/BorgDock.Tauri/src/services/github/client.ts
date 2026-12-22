@@ -191,7 +191,7 @@ export class GitHubClient {
       }
       log.warn('GET 304 with no cached entry', { path, durationMs });
       this.etagCache.delete(url);
-      const retryResponse = await this.fetchWithRetry(url, requestOptions);
+      const retryResponse = await this.fetchWithRetry(url, requestOptions, false);
       this.parseRestRateLimitHeaders(retryResponse);
       if (!retryResponse.ok) {
         throw new GitHubApiError(
