@@ -18,7 +18,11 @@ export const WINDOW_PENDING_CLASS = 'bd-window-pending';
 /** Plays the entrance anyway when `window_ready` never settles. */
 const REVEAL_FALLBACK_MS = 1500;
 
-/** WebKit can pause animation frames while a tool window is still hidden. */
+/**
+ * The next frame, or 100 ms when none comes: WebKit draws no frames for a window
+ * that is not on screen. A window built invisible must wait for its first paint
+ * with this; with `requestAnimationFrame` it never asks to be shown.
+ */
 export function onWindowFrame(callback: () => void): () => void {
   let frame = 0;
   const timer = window.setTimeout(run, 100);

@@ -8,7 +8,7 @@ import { useWorkItemDetailData } from '@/hooks/useWorkItemDetailData';
 import { useSettingsStore } from '@/stores/settings-store';
 import type { WorkItem, WorkItemAttachment } from '@/types';
 import type { AppSettings, AzureDevOpsSettings } from '@/types/settings';
-import { revealWindow } from '@/utils/window-reveal';
+import { onWindowFrame, revealWindow } from '@/utils/window-reveal';
 import { getField } from '@/utils/work-item-helpers';
 import { WorkItemDetailPanel } from './WorkItemDetailPanel';
 import { useAdjacentNav } from './WorkItemDetailPanel/useAdjacentNav';
@@ -48,7 +48,7 @@ export function WorkItemDetailApp() {
   useEffect(() => {
     if (revealedRef.current) return;
     revealedRef.current = true;
-    requestAnimationFrame(() => {
+    onWindowFrame(() => {
       void revealWindow();
     });
   }, []);

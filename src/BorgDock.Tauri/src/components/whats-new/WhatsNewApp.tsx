@@ -5,7 +5,7 @@ import { WindowTitleBar } from '@/components/shared/WindowTitleBar';
 import { RELEASES } from '@/generated/changelog';
 import { createLogger } from '@/services/logger';
 import { useWhatsNewStore } from '@/stores/whats-new-store';
-import { revealWindow } from '@/utils/window-reveal';
+import { onWindowFrame, revealWindow } from '@/utils/window-reveal';
 import { ReleaseAccordion } from './ReleaseAccordion';
 import { useReleasesToShow } from './useReleasesToShow';
 
@@ -31,7 +31,7 @@ export function WhatsNewApp() {
   useEffect(() => {
     if (revealedRef.current) return;
     revealedRef.current = true;
-    requestAnimationFrame(() => {
+    onWindowFrame(() => {
       void revealWindow();
     });
   }, []);
