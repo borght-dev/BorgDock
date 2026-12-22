@@ -10,7 +10,7 @@ import {
 import { isOverlayOpen } from '@/services/navigation';
 import { followActivityCounts, useActivityStore } from '@/stores/activity-store';
 import { useActivityViewStore } from '@/stores/activity-view-store';
-import { revealWindow } from '@/utils/window-reveal';
+import { onWindowFrame, revealWindow } from '@/utils/window-reveal';
 import { ActivitySection } from './ActivitySection';
 import { handleActivityListKey } from './keyboard';
 
@@ -106,7 +106,7 @@ export function ActivityHistoryApp() {
   useEffect(() => {
     if (revealed.current) return;
     revealed.current = true;
-    requestAnimationFrame(() => void revealWindow());
+    onWindowFrame(() => void revealWindow());
   }, []);
 
   return (

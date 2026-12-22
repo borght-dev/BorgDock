@@ -5,9 +5,9 @@
 //! renderer for it: 0.4–3 s as a rule, 6–14 s measured while the disk was
 //! busy (borgdock.log, 2026-11-24). Settings used to be built on every click,
 //! which froze every window's IPC that long and timed the click out after
-//! `MAIN_THREAD_TIMEOUT`. `prewarm` builds it ahead of the first click, on
-//! Windows only: WebKit builds one in milliseconds, and a hidden Settings
-//! nobody opened costs 50 to 120 MB.
+//! `MAIN_THREAD_TIMEOUT`. `prewarm` builds it ahead of the first click.
+//! Linux builds it on that click: WebKitGTK takes about 0.1 s for it, and a
+//! hidden Settings nobody opened costs 50 to 120 MB.
 
 use std::time::{Duration, Instant};
 use tauri::{Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
@@ -97,7 +97,7 @@ pub async fn open_settings_window(
 /// Builds the window hidden a while after launch, so the first click on
 /// Settings shows it instead of waiting for WebView2.
 pub fn prewarm(app: tauri::AppHandle) {
-    if !cfg!(target_os = "windows") {
+    if cfg!(target_os = "linux") {
         return;
     }
     tauri::async_runtime::spawn(async move {

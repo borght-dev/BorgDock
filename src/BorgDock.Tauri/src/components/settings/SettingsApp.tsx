@@ -5,7 +5,7 @@ import { useSettingsSync } from '@/hooks/useSettingsSync';
 import { ciFailureSettings } from '@/services/ci-failures/settings';
 import { flushSettings, useSettingsStore } from '@/stores/settings-store';
 import { applyTheme } from '@/utils/theme';
-import { revealWindow } from '@/utils/window-reveal';
+import { onWindowFrame, revealWindow } from '@/utils/window-reveal';
 import { AdoSection } from './AdoSection';
 import { AgentSection } from './AgentSection';
 import { AiAccountsSection } from './AiAccountsSection';
@@ -86,7 +86,7 @@ export function SettingsApp() {
   useEffect(() => {
     if (revealedRef.current || !hasLoaded) return;
     revealedRef.current = true;
-    requestAnimationFrame(() => {
+    onWindowFrame(() => {
       void revealWindow();
     });
   }, [hasLoaded]);
