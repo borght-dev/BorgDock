@@ -186,6 +186,11 @@ export const commands = {
 	 */
 	openActivityHistoryWindow: (entryId: string | null) => typedError<null, string>(__TAURI_INVOKE("open_activity_history_window", { entryId })),
 	/**
+	 *  A plan in a window of its own. Every plan has its own window, however many
+	 *  are open; asking for one that is open brings it to the front.
+	 */
+	openPlanWindow: (shown: PlanWindow_Deserialize) => typedError<null, string>(__TAURI_INVOKE("open_plan_window", { shown })),
+	/**
 	 *  Resize the flyout and reposition so the correct corner stays anchored to
 	 *  the tray/indicator area. On Windows (BottomRight anchor) the flyout's
 	 *  bottom edge stays fixed relative to the taskbar; on macOS/Linux
@@ -357,6 +362,11 @@ export const commands = {
 	filePreviewPublish: (entry: string, files: PreviewFile[]) => typedError<string, string>(__TAURI_INVOKE("file_preview_publish", { entry, files })),
 	/**  Takes a preview off offer once its frame is gone. */
 	filePreviewRelease: (url: string) => typedError<null, string>(__TAURI_INVOKE("file_preview_release", { url })),
+	/**
+	 *  A plan as Markdown or HTML. One read earlier this session comes back at
+	 *  once with its age; `fresh` asks the hub again.
+	 */
+	planRead: (plan: PlanRef_Deserialize, format: PlanFormat, fresh: boolean) => typedError<PlanText, PlanProblem>(__TAURI_INVOKE("plan_read", { plan, format, fresh })),
 	activityOpenSource: (source: ActivitySourceRequest) => typedError<ActivitySourceState_Serialize, string>(__TAURI_INVOKE("activity_open_source", { source })),
 	activitySources: () => typedError<ActivitySourceState_Serialize[], string>(__TAURI_INVOKE("activity_sources")),
 	/**
@@ -2650,6 +2660,66 @@ export type PhoneSavedPrView = {
 	filter: string,
 	query: string,
 	display: Value,
+};
+
+export type PlanFormat = "md" | "html";
+
+export type PlanProblem = {
+	kind: PlanProblemKind,
+	message: string,
+};
+
+export type PlanProblemKind = "signedOut" | "notInstalled" | "otherHub" | "notFound" | "failed";
+
+/**  Which plan: where the link points, its name there and its version (the current one without). */
+export type PlanRef = PlanRef_Serialize | PlanRef_Deserialize;
+
+/**  Which plan: where the link points, its name there and its version (the current one without). */
+export type PlanRef_Deserialize = {
+	origin: string,
+	slug: string,
+	version?: number | null,
+};
+
+/**  Which plan: where the link points, its name there and its version (the current one without). */
+export type PlanRef_Serialize = {
+	origin: string,
+	slug: string,
+	version: number | null,
+};
+
+export type PlanText = {
+	text: string,
+	/**  How long ago the hub sent it: 0 for one read just now. */
+	ageSeconds: number,
+};
+
+/**
+ *  What a plan window shows. `url` is the link as the pull request has it, for
+ *  the browser; `context` names the pull request ("acme/shop #482").
+ */
+export type PlanWindow = PlanWindow_Serialize | PlanWindow_Deserialize;
+
+/**
+ *  What a plan window shows. `url` is the link as the pull request has it, for
+ *  the browser; `context` names the pull request ("acme/shop #482").
+ */
+export type PlanWindow_Deserialize = {
+	plan: PlanRef_Deserialize,
+	title: string,
+	url: string,
+	context: string,
+};
+
+/**
+ *  What a plan window shows. `url` is the link as the pull request has it, for
+ *  the browser; `context` names the pull request ("acme/shop #482").
+ */
+export type PlanWindow_Serialize = {
+	plan: PlanRef_Serialize,
+	title: string,
+	url: string,
+	context: string,
 };
 
 export type PrDetailSettings = Record<string, never>;

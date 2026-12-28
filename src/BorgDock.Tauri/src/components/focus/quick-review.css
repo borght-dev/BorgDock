@@ -668,7 +668,7 @@
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-columns: var(--qr-tree-width, 262px) minmax(0, 1fr) var(--qr-side-width, clamp(280px, 26vw, 340px));
+  grid-template-columns: var(--qr-tree-width, 262px) minmax(0, 1fr) var(--qr-side-width, var(--qr-side-default, clamp(280px, 26vw, 340px)));
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas:
     "head head head"
@@ -680,6 +680,22 @@
 }
 .qr-walk[data-context="rail"] {
   grid-template-columns: var(--qr-tree-width, 262px) minmax(0, 1fr) 48px;
+}
+
+/* A plan needs more room than a list of checks, until the user sets a width. */
+.qr-walk[data-panel="plan"] {
+  --qr-side-default: clamp(320px, 38vw, 620px);
+}
+/* Expand: the plan takes the diff's place, beside the file list. */
+.qr-walk[data-context="wide"] {
+  grid-template-columns: var(--qr-tree-width, 262px) minmax(0, 1fr);
+  grid-template-areas:
+    "head head"
+    "tree side"
+    "foot foot";
+}
+.qr-walk[data-context="wide"] :is(.qr-pane, .qr-side-divider) {
+  display: none;
 }
 
 /* Drag the tree's right edge to widen the files and the guide, and the
@@ -920,6 +936,7 @@ button.qr-cb:disabled {
 }
 
 .qr-pane {
+  container: qr-pane / inline-size;
   grid-area: pane;
   display: flex;
   flex-direction: column;
@@ -1329,14 +1346,6 @@ button.qr-cb:disabled {
 }
 .qr-discussion .markdown-body :is(p, li) {
   max-width: 90ch;
-}
-.qr-comment-table {
-  overflow-x: auto;
-  margin-bottom: 12px;
-}
-.markdown-body .qr-comment-table table {
-  overflow-wrap: normal;
-  margin-bottom: 0;
 }
 .qr-discussion .markdown-body > :last-child {
   margin-bottom: 0;
@@ -2067,6 +2076,15 @@ button.qr-cb:disabled {
   background: var(--color-surface-hover);
   color: var(--color-text-primary);
 }
+/* The Plan chip: the walk's Plan panel. */
+.qr-prhead__plan,
+.qr-prhead__plan:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+.qr-prhead__plan[aria-pressed="true"] {
+  background: var(--color-accent-subtle);
+}
 /* The CI chip: the checks card on hover, the walk's Checks panel on click. */
 .qr-prhead__ci-trigger {
   display: inline-flex;
@@ -2345,6 +2363,12 @@ button.qr-prhead__ci {
   padding: 12px 14px 16px;
   font-size: 12.5px;
   scrollbar-gutter: stable;
+}
+/* The plan brings its own bar and scrolls inside itself. */
+.qr-side__body[data-tab="plan"] {
+  display: flex;
+  padding: 0;
+  overflow: hidden;
 }
 .qr-side__body .qr-discussion {
   padding: 0;
@@ -2644,28 +2668,40 @@ body:has(.qr-overlay) .bd-toasts {
   align-items: flex-start;
 }
 
-/* Narrow windows (the walk also opens with the panel folded to its rail,
-   NARROW_WALK in QuickReviewOverlay.tsx): the file name stays whole; the
-   position ("2 of 10"), the folder, Mark reviewed (V and the tree's
-   checkbox) and the tab counts (on the rail) give way. */
-@media (max-width: 1280px) {
-  .qr-walk {
-    grid-template-columns: var(--qr-tree-width, 220px) minmax(0, 1fr) var(--qr-side-width, 270px);
-  }
-  .qr-walk[data-context="rail"] {
-    grid-template-columns: var(--qr-tree-width, 220px) minmax(0, 1fr) 48px;
-  }
+/* A narrow diff, in a narrow window or beside a wide panel: the file name stays
+   whole; the position ("2 of 10"), the folder and Mark reviewed (V and the
+   tree's checkbox) give way, then the line counts (in the tree) and Wrap (W). */
+@container qr-pane (max-width: 760px) {
   .qr-pane__head {
     gap: 6px;
     padding: 6px 10px;
   }
-  .qr-pane__head > .qr-pane__path {
-    flex: 0 0 auto;
+  .qr-pane__path b {
+    flex: 0 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .qr-pane__count,
   .qr-pane__dir,
   .qr-pane__check {
     display: none;
+  }
+}
+@container qr-pane (max-width: 520px) {
+  .qr-pane__head .qr-pane__delta,
+  .qr-wrap-lines {
+    display: none;
+  }
+}
+
+/* Narrow windows (the walk also opens with the panel folded to its rail,
+   NARROW_WALK in QuickReviewOverlay.tsx): the tab counts (on the rail) give way. */
+@media (max-width: 1280px) {
+  .qr-walk {
+    grid-template-columns: var(--qr-tree-width, 220px) minmax(0, 1fr) var(--qr-side-width, var(--qr-side-default, 270px));
+  }
+  .qr-walk[data-context="rail"] {
+    grid-template-columns: var(--qr-tree-width, 220px) minmax(0, 1fr) 48px;
   }
   .qr-side__tabs > :first-child {
     gap: 8px;

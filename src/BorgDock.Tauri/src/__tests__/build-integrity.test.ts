@@ -36,6 +36,7 @@ const ENTRY_POINTS = [
     html: 'activity-history.html',
     script: '/src/activity-history-main.tsx',
   },
+  { key: 'plan', html: 'plan.html', script: '/src/plan-main.tsx' },
 ];
 
 // Rust-side window URLs → expected HTML file (must be a valid entry point)
@@ -53,6 +54,7 @@ const RUST_WINDOW_URLS: Record<string, string> = {
   'workitem-detail': 'workitem-detail.html',
   'whats-new': 'whats-new.html',
   'activity-history': 'activity-history.html',
+  plan: 'plan.html',
   // settings/window.rs
   settings: 'settings.html',
 };

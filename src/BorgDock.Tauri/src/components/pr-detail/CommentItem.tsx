@@ -1,20 +1,11 @@
 import { ArrowUpRight, Check, CircleAlert, MessageSquare } from 'lucide-react';
 import type { ReactNode } from 'react';
-import type { Components } from 'react-markdown';
 import { Markdown } from '@/components/shared/Markdown';
 import { Avatar, Button, Card, Pill, type PillTone } from '@/components/shared/primitives';
+import { wideTables } from '@/components/shared/wide-tables';
 import type { ConversationEntry } from '@/hooks/usePrConversation';
 import type { ReviewVerdict } from '@/types';
 import { formatAgo } from '@/utils/relative-time';
-
-// A wide CI report scrolls independently of the surrounding comment.
-export const commentMarkdown: Components = {
-  table: ({ node: _node, ...props }) => (
-    <div className="qr-comment-table">
-      <table {...props} />
-    </div>
-  ),
-};
 
 function VerdictPill({ v }: { v: ReviewVerdict }) {
   const map: Record<ReviewVerdict, { tone: PillTone; icon: ReactNode; label: string }> = {
@@ -77,7 +68,7 @@ export function CommentItem({
       </div>
       {item.body && (
         <div className="markdown-body">
-          <Markdown previewImages components={commentMarkdown}>
+          <Markdown previewImages components={wideTables}>
             {item.body}
           </Markdown>
         </div>

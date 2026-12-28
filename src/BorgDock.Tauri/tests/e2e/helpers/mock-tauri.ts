@@ -271,6 +271,15 @@ export const DEFAULT_HANDLERS: MockHandlers = {
     return URL.createObjectURL(new Blob([bytes], { type: 'text/html' }));
   },
   file_preview_release: null,
+  // A plan a pull request links to, as the vera command would give it.
+  plan_read: (args: Record<string, unknown>) => ({
+    text:
+      args.format === 'md'
+        ? '# Order plan\n\n## Decisions\n\nThe handler validates the request.\n\n| File | Change |\n| --- | --- |\n| `src/storefront/checkout/discounts/__tests__/DiscountRefusalReasonMessage.integration.test.tsx` | One case per reason |'
+        : '<!doctype html><html><head></head><body><h1>Order plan</h1><a href="https://example.com">Board</a></body></html>',
+    ageSeconds: 0,
+  }),
+  open_plan_window: null,
   // Notes: an in-page vault (window.__notes) with the same write rule as the
   // Rust storage: a write over text the writer didn't read is a conflict.
   notes_folder_path: 'C:/Vault/BorgDock Notes',

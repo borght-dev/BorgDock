@@ -278,7 +278,7 @@ test('Discussion and Quick Review share comment filters and keep wide tables ins
   await expect(page.getByText(/dragging across/)).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('discussion.png') });
   await page.setViewportSize({ width: 700, height: 900 });
-  const table = page.locator('.qr-comment-table');
+  const table = page.locator('.bd-wide-table');
   expect(await table.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
   await page.screenshot({ path: test.info().outputPath('discussion-narrow.png') });
   await page.setViewportSize({ width: 1440, height: 900 });

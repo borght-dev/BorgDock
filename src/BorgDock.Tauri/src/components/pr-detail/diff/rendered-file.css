@@ -239,22 +239,3 @@ div.bd-rendered-markdown.markdown-body .bd-rendered-removed pre {
   font-size: 11px;
   color: var(--color-text-secondary);
 }
-/* A page without a background of its own expects the browser's white. */
-.bd-rendered-frame {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-  border: 1px solid var(--color-strong-border);
-  border-bottom: 0;
-  border-radius: 8px 8px 0 0;
-  background: #fff;
-}
-.bd-rendered-frame iframe {
-  position: absolute;
-  top: 0;
-  left: 0;
-  border: 0;
-  background: #fff;
-  transform-origin: 0 0;
-}

@@ -188,6 +188,7 @@ export default defineConfig({
         'note-capture': path.resolve(__dirname, "note-capture.html"),
         settings: path.resolve(__dirname, "settings.html"),
         'activity-history': path.resolve(__dirname, "activity-history.html"),
+        plan: path.resolve(__dirname, "plan.html"),
       },
     },
   },

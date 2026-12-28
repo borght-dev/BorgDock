@@ -1,118 +1,11 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { PreviewFrame, type PreviewFrameHandle } from '@/components/shared/PreviewFrame';
 import { type Loaded, useFilePreview, useMergeBase } from '@/hooks/useRenderedFile';
-import { PREVIEW_MESSAGE, type PreviewOrder, readPreviewReport } from '@/services/file-preview';
 import type { DiffFile } from '@/types';
 import './rendered-file.css';
 
 /** Which version of a changed page is on screen. */
 export type HtmlView = 'after' | 'before' | 'both';
-
-/** A page wider than this is not scaled down further; it scrolls sideways. */
-const MAX_PAGE_WIDTH = 2400;
-
-interface FrameHandle {
-  order: (order: PreviewOrder) => void;
-}
-
-interface FrameProps {
-  url: string;
-  title: string;
-  /** Scale a page wider than the pane down to fit it. */
-  fit: boolean;
-  onScroll: (y: number) => void;
-  /** The pointer left a page that held the keyboard. */
-  onLeave?: () => void;
-}
-
-/**
- * One page in a sandboxed frame. `sandbox="allow-scripts"` without
- * `allow-same-origin` runs the page's scripts in an origin of their own:
- * no storage, no cookies, no way to read this window. Everything the frame
- * posts back is read as numbers (`readPreviewReport`).
- */
-const PreviewFrame = forwardRef<FrameHandle, FrameProps>(function PreviewFrame(
-  { url, title, fit, onScroll, onLeave },
-  ref,
-) {
-  const boxRef = useRef<HTMLDivElement>(null);
-  const frameRef = useRef<HTMLIFrameElement>(null);
-  const [box, setBox] = useState({ width: 0, height: 0 });
-  /** The page's own width, measured while the frame was as wide as the pane; null when it fits. */
-  const [pageWidth, setPageWidth] = useState<number | null>(null);
-  const boxWidth = useRef(0);
-  const scrolled = useRef(onScroll);
-  scrolled.current = onScroll;
-
-  useEffect(() => {
-    const node = boxRef.current;
-    if (!node) return;
-    const measure = () => {
-      const { width, height } = node.getBoundingClientRect();
-      // A new pane width starts the measuring over, with the frame back at that width.
-      if (Math.abs(width - boxWidth.current) >= 1) setPageWidth(null);
-      boxWidth.current = width;
-      setBox({ width, height });
-    };
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const onMessage = (event: MessageEvent) => {
-      if (!frameRef.current || event.source !== frameRef.current.contentWindow) return;
-      const report = readPreviewReport(event.data);
-      if (!report) return;
-      if (report.kind === 'scroll') {
-        scrolled.current(report.y);
-        return;
-      }
-      if (Math.abs(report.viewport - boxWidth.current) >= 2) return;
-      setPageWidth(
-        report.width > report.viewport + 1 ? Math.min(report.width, MAX_PAGE_WIDTH) : null,
-      );
-    };
-    window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
-  }, []);
-
-  useImperativeHandle(ref, () => ({
-    order: (order) =>
-      // An opaque origin has no address: `*` is the only target that reaches it.
-      frameRef.current?.contentWindow?.postMessage({ [PREVIEW_MESSAGE]: order }, '*'),
-  }));
-
-  const scaled = fit && pageWidth !== null && box.width > 0;
-  const scale = scaled ? box.width / pageWidth : 1;
-  return (
-    <div
-      ref={boxRef}
-      className="bd-rendered-frame"
-      onMouseLeave={() => {
-        if (document.activeElement !== frameRef.current) return;
-        frameRef.current?.blur();
-        onLeave?.();
-      }}
-    >
-      {box.width > 0 && (
-        <iframe
-          ref={frameRef}
-          src={url}
-          title={title}
-          sandbox="allow-scripts"
-          referrerPolicy="no-referrer"
-          style={{
-            width: scaled ? pageWidth : box.width,
-            height: box.height / scale,
-            transform: scaled ? `scale(${scale})` : undefined,
-          }}
-        />
-      )}
-    </div>
-  );
-});
 
 export interface RenderedHtmlHandle {
   /** Scrolls the page: the frame has its own scroll position. */
@@ -167,8 +60,8 @@ export const RenderedHtml = forwardRef<RenderedHtmlHandle, RenderedHtmlProps>(fu
   const after = pages?.after ?? readAfter;
   const before: Loaded<string> =
     pages?.before ?? (mergeBase.status === 'unavailable' ? mergeBase : readBefore);
-  const afterFrame = useRef<FrameHandle>(null);
-  const beforeFrame = useRef<FrameHandle>(null);
+  const afterFrame = useRef<PreviewFrameHandle>(null);
+  const beforeFrame = useRef<PreviewFrameHandle>(null);
 
   useImperativeHandle(ref, () => ({
     scrollBy: (x, y) => {
@@ -188,8 +81,8 @@ export const RenderedHtml = forwardRef<RenderedHtmlHandle, RenderedHtmlProps>(fu
     label: 'Before' | 'After',
     page: Loaded<string>,
     sha: string | null,
-    frame: React.RefObject<FrameHandle | null>,
-    other: React.RefObject<FrameHandle | null>,
+    frame: React.RefObject<PreviewFrameHandle | null>,
+    other: React.RefObject<PreviewFrameHandle | null>,
   ) {
     return (
       <figure className="bd-rendered-side" aria-label={`${label}: ${file.filename}`}>

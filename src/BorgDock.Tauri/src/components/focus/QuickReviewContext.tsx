@@ -8,13 +8,16 @@ import {
   Files,
   Image,
   MessageSquare,
+  NotebookText,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { type CheckBarState, IconButton, Tabs } from '@/components/shared/primitives';
 
-export type ContextTab = 'proof' | 'checks' | 'work' | 'comments' | 'files';
+export type ContextTab = 'proof' | 'checks' | 'work' | 'comments' | 'files' | 'plan';
 /** The walk's tabs, in order: keys 1–4 pick them. The walk shows the files in its tree. */
 export const CONTEXT_TABS: readonly ContextTab[] = ['proof', 'checks', 'work', 'comments'];
+/** The same with Plan, key 5, for a PR that links to one. */
+export const PLAN_TABS: readonly ContextTab[] = [...CONTEXT_TABS, 'plan'];
 /** The card's tabs, in order: keys 1–5 pick them. */
 export const CARD_TABS: readonly ContextTab[] = [...CONTEXT_TABS, 'files'];
 
@@ -24,6 +27,7 @@ const LABEL: Record<ContextTab, string> = {
   work: 'Work item',
   comments: 'Comments',
   files: 'Files',
+  plan: 'Plan',
 };
 
 const RAIL_ICON = { size: 16, strokeWidth: 2, 'aria-hidden': true } as const;
@@ -40,6 +44,7 @@ const ICON: Record<ContextTab, (state: CheckBarState) => ReactNode> = {
   work: () => <ClipboardList {...RAIL_ICON} />,
   comments: () => <MessageSquare {...RAIL_ICON} />,
   files: () => <Files {...RAIL_ICON} />,
+  plan: () => <NotebookText {...RAIL_ICON} />,
 };
 
 interface Props {
@@ -61,8 +66,8 @@ interface Props {
 /**
  * The file walk's right-hand panel: Proof, Checks, Work item and Comments
  * beside the diff. `]` folds it into a rail of icons that keeps the counts
- * in view; a rail icon opens the panel on its tab. The card shows the same
- * panel with a Files tab, under its "Before you approve" list, and never folds.
+ * in view; a rail icon opens the panel on its tab. A PR that links to a plan
+ * has a Plan tab as well. The card shows the same panel with a Files tab, under its "Before you approve" list, and never folds.
  */
 export function QuickReviewContext({
   open,
@@ -128,7 +133,7 @@ export function QuickReviewContext({
           />
         )}
       </div>
-      <div className="qr-side__body" role="tabpanel" aria-label={LABEL[tab]}>
+      <div className="qr-side__body" data-tab={tab} role="tabpanel" aria-label={LABEL[tab]}>
         {children}
       </div>
     </aside>

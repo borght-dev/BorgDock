@@ -22,11 +22,18 @@ export type PreviewOrder =
   | { kind: 'scrollTo'; y: number };
 
 /**
+ * A link to another page would replace this one in the frame, and the app's CSP
+ * leaves that blank. Such a click stays put and the link says why; a jump to a
+ * heading still works.
+ */
+const STAY_ON_PAGE = `const leaves=(e)=>{const a=e.target instanceof Element&&e.target.closest("a[href]");return a&&!/^(#|javascript:)/i.test(a.getAttribute("href").trim())?a:null};addEventListener("click",(e)=>{if(leaves(e))e.preventDefault()},true);addEventListener("pointerover",(e)=>{const a=leaves(e);if(a&&!a.title)a.title="Links to other pages do not open in this preview"},{passive:true});`;
+
+/**
  * Runs inside the previewed page, which is someone else's code: it only
  * reports sizes and scroll positions and takes scroll orders. BorgDock treats
  * whatever comes back as numbers to clamp, never as an instruction.
  */
-const BRIDGE = `<script>(()=>{const K=${JSON.stringify(PREVIEW_MESSAGE)};const say=(m)=>{try{parent.postMessage({[K]:m},"*")}catch{}};const size=()=>say({kind:"size",width:document.documentElement.scrollWidth,viewport:innerWidth});addEventListener("load",size);addEventListener("DOMContentLoaded",()=>{size();try{new ResizeObserver(size).observe(document.documentElement)}catch{}});addEventListener("scroll",()=>say({kind:"scroll",y:scrollY}),{passive:true});addEventListener("message",(e)=>{if(e.source!==parent)return;const m=e.data&&e.data[K];if(!m)return;if(m.kind==="scrollBy")scrollBy(m.x||0,m.y||0);if(m.kind==="scrollTo")scrollTo(scrollX,m.y||0)})})()</script>`;
+const BRIDGE = `<script>(()=>{${STAY_ON_PAGE}const K=${JSON.stringify(PREVIEW_MESSAGE)};const say=(m)=>{try{parent.postMessage({[K]:m},"*")}catch{}};const size=()=>say({kind:"size",width:document.documentElement.scrollWidth,viewport:innerWidth});addEventListener("load",size);addEventListener("DOMContentLoaded",()=>{size();try{new ResizeObserver(size).observe(document.documentElement)}catch{}});addEventListener("scroll",()=>say({kind:"scroll",y:scrollY}),{passive:true});addEventListener("message",(e)=>{if(e.source!==parent)return;const m=e.data&&e.data[K];if(!m)return;if(m.kind==="scrollBy")scrollBy(m.x||0,m.y||0);if(m.kind==="scrollTo")scrollTo(scrollX,m.y||0)})})()</script>`;
 
 /** `html` with the bridge as its first script, after the doctype so the page keeps its rendering mode. */
 export function withPreviewBridge(html: string): string {

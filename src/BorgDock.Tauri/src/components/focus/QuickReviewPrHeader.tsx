@@ -6,6 +6,7 @@ import {
   History,
   Loader,
   MessageSquare,
+  NotebookText,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ChecksHoverCard } from '@/components/pr/ChecksHoverCard';
@@ -127,6 +128,10 @@ interface Props {
   onOpenGitHub?: () => void;
   /** Click on the CI chip: show the PR's checks. Without it the chip only hovers. */
   onOpenChecks?: () => void;
+  /** Shows or hides the plan the PR links to; without it there is no Plan chip. */
+  onTogglePlan?: () => void;
+  /** The plan is on screen. */
+  planOpen?: boolean;
   /** Under the header: the re-review banner. */
   children?: ReactNode;
   now?: number;
@@ -153,6 +158,8 @@ export function QuickReviewPrHeader({
   onOpenComments,
   onOpenGitHub,
   onOpenChecks,
+  onTogglePlan,
+  planOpen = false,
   children,
   now,
 }: Props) {
@@ -193,6 +200,18 @@ export function QuickReviewPrHeader({
         </code>
         <span className="qr-prhead__chips">
           {statusChips}
+          {onTogglePlan && (
+            <button
+              type="button"
+              className="bd-pill bd-pill--ghost qr-prhead__chip-btn qr-prhead__plan"
+              aria-pressed={planOpen}
+              title={planOpen ? 'Hide the plan' : 'Read the plan of this pull request'}
+              onClick={onTogglePlan}
+            >
+              <NotebookText {...ICON} />
+              Plan
+            </button>
+          )}
           {signals}
           <CiChip pr={pr} onOpen={onOpenChecks} />
           {p.mergeable === false ? (
