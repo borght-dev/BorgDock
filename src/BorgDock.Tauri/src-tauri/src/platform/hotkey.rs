@@ -266,6 +266,10 @@ pub fn register_user_hotkeys(
 
     #[cfg(target_os = "linux")]
     if super::gnome_hotkeys::is_active() {
+        if !crate::app_data::may_change_desktop_integration() {
+            log::info!("GNOME shortcuts left alone: this BorgDock runs on a profile of its own");
+            return Ok(());
+        }
         return super::gnome_hotkeys::update_user_shortcuts(&sidebar_shortcut, &flyout_shortcut);
     }
 

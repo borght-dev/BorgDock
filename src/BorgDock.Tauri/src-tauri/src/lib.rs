@@ -387,10 +387,6 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_autostart::init(
-            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
-            None,
-        ))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(tauri_plugin_clipboard_manager::init())
@@ -413,6 +409,15 @@ pub fn run() {
             data: Mutex::new(None),
         })
         .manage(git::worktree_cache::WorktreeCache::default());
+
+    let builder = if app_data::may_change_desktop_integration() {
+        builder.plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            None,
+        ))
+    } else {
+        builder
+    };
 
     builder
         .setup(move |app| {
