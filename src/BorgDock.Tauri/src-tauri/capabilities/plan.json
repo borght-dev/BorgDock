@@ -1,0 +1,20 @@
+{
+  "identifier": "plan-capability",
+  "description": "Permissions for a plan in a window of its own",
+  "windows": ["plan-*"],
+  "permissions": [
+    "core:default",
+    "core:event:default",
+    "core:window:allow-close",
+    "core:window:allow-minimize",
+    "core:window:allow-maximize",
+    "core:window:allow-unmaximize",
+    "core:window:allow-is-maximized",
+    "core:window:allow-start-dragging",
+    "core:window:allow-set-focus",
+    "core:window:allow-is-visible",
+    "clipboard-manager:allow-write-text",
+    "opener:default",
+    "log:default"
+  ]
+}

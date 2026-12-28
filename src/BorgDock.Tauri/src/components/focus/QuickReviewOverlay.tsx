@@ -27,6 +27,9 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import { PlanAction } from '@/components/plan/PlanAction';
+import { PlanReader } from '@/components/plan/PlanReader';
+import type { PlanScroller } from '@/components/plan/plan-place';
 import { checkCountsFor, prRowKey } from '@/components/pr/pr-card-data';
 import { DiffFileSection } from '@/components/pr-detail/diff/DiffFileSection';
 import { ImageDiff } from '@/components/pr-detail/diff/ImageDiff';
@@ -62,6 +65,8 @@ import { isImagePath } from '@/services/github/images';
 import { postComment } from '@/services/github/mutations';
 import { getClientForRepo } from '@/services/github/singleton';
 import { showSection } from '@/services/navigation';
+import { type PlanLink, planLinksOf } from '@/services/plans/links';
+import { openPlanWindow } from '@/services/plans/read';
 import { isWalkThrough } from '@/services/pr-grouping';
 import type { ApprovalMerge } from '@/services/pr-review';
 import {
@@ -116,7 +121,13 @@ import { ApproveButton, QuickReviewCard } from './QuickReviewCard';
 import { QuickReviewChecks } from './QuickReviewChecks';
 import { QuickReviewComment } from './QuickReviewComment';
 import { CommitDiff, CommitHead, QuickReviewCommitList } from './QuickReviewCommits';
-import { CARD_TABS, type ContextTab, QuickReviewContext } from './QuickReviewContext';
+import {
+  CARD_TABS,
+  CONTEXT_TABS,
+  type ContextTab,
+  PLAN_TABS,
+  QuickReviewContext,
+} from './QuickReviewContext';
 import { QuickReviewDecisionBar } from './QuickReviewDecisionBar';
 import { QuickReviewDiscussion } from './QuickReviewDiscussion';
 import { QuickReviewFinish } from './QuickReviewFinish';
@@ -787,6 +798,9 @@ function QuickReviewWorkspace({
     () => !narrowWindow() && readReviewPreference(CONTEXT_OPEN_KEY, true),
   );
   const [contextTab, setContextTab] = useState<ContextTab>('proof');
+  /** The plan has the diff's place as well as its own. */
+  const [planExpanded, setPlanExpanded] = useState(false);
+  const planRef = useRef<PlanScroller>(null);
   /** The card panel's tab once chosen; until then the worst row of "Before you approve" picks it. */
   const [cardTab, setCardTab] = useState<ContextTab | null>(null);
   const [describing, setDescribing] = useState(false);
@@ -857,6 +871,12 @@ function QuickReviewWorkspace({
   const [threadFocus, setThreadFocus] = useState<{ id: string; at: number } | null>(null);
   const commentAuthors = useSettingsStore((s) => s.settings.commentAuthors);
   const proofs = proofsFor(detail);
+  const plans = planLinksOf(detail.body ?? '');
+  const walkTabs = plans.length ? PLAN_TABS : CONTEXT_TABS;
+  /** The panel's tab; Plan only while the description still links to one. */
+  const shownTab = walkTabs.includes(contextTab) ? contextTab : 'proof';
+  const planOpen = contextOpen && shownTab === 'plan';
+  const planWide = planOpen && planExpanded;
   const links = useWorkItemLinks(detail);
   const workItems = new Map(links.workItems.map((item) => [item.id, item]));
   const since = useReviewSince(snapshot);
@@ -1141,6 +1161,8 @@ function QuickReviewWorkspace({
 
   function go(path: string | null) {
     update((d) => ({ ...d, step: path }));
+    // Going to a file is asking to see it.
+    setPlanExpanded(false);
     mainRef.current?.scrollTo?.(0, 0);
   }
   /** A file named in the context panel (a comment, a failing test); ignored when the PR doesn't change it. */
@@ -1199,6 +1221,19 @@ function QuickReviewWorkspace({
     openContext('checks');
     openWalk();
   }
+  function openPlanInWalk() {
+    openContext('plan');
+    openWalk();
+  }
+  function togglePlan() {
+    if (planOpen) toggleContext();
+    else openContext('plan');
+  }
+  function popOutPlan(link: PlanLink) {
+    openPlanWindow(link, `${detail.repoOwner}/${detail.repoName} #${detail.number}`).catch(
+      (error) => toastError('Could not open the plan in a window', error),
+    );
+  }
   /** A file named on the card (its panel, a folder): the walk opens on it. */
   function openFileFromCard(path: string) {
     if (!ready || !paths.includes(path)) return;
@@ -1226,6 +1261,11 @@ function QuickReviewWorkspace({
     if (target) go(target.filename);
   }
   function scrollFile(delta: number) {
+    // Expanded, the plan is what is on screen.
+    if (planWide) {
+      planRef.current?.scrollBy(delta * 72);
+      return;
+    }
     // A rendered page scrolls inside its own frame.
     if (htmlVisible) htmlRef.current?.scrollBy(0, delta * 72);
     else mainRef.current?.scrollBy?.(0, delta * 72);
@@ -1482,6 +1522,7 @@ function QuickReviewWorkspace({
           '2': () => openContext('checks'),
           '3': () => openContext('work'),
           '4': () => openContext('comments'),
+          ...(plans.length ? { '5': () => openContext('plan') } : {}),
           ...(commitsView ? {} : { t: () => stepThreads(1), T: () => stepThreads(-1) }),
           z: undoHeldApproval,
           ...(changed ? { s: () => chooseScope(scope === 'since' ? 'all' : 'since') } : {}),
@@ -1493,7 +1534,7 @@ function QuickReviewWorkspace({
             : own || approveIssue
               ? {}
               : { a: () => approve(false), ...(allReviewed ? { Enter: () => approve() } : {}) }),
-          Escape: toCard,
+          Escape: planWide ? () => setPlanExpanded(false) : toCard,
         }
       : mode === 'compose'
         ? { Escape: toCard }
@@ -1746,6 +1787,7 @@ function QuickReviewWorkspace({
             ['D', 'description'],
             [']', 'context panel'],
             ['1–4', 'panel tab'],
+            ...(plans.length ? [['5', 'plan'] as const] : []),
             ...(threadCounts.open > 0 && !commitsView ? [['T', 'next thread'] as const] : []),
             ...(proofMedia ? [['I', 'first proof'] as const] : []),
             ...(renderKind ? [['E', renderedVisible ? 'diff' : 'rendered'] as const] : []),
@@ -1798,6 +1840,21 @@ function QuickReviewWorkspace({
   ];
 
   const contextContent: Record<ContextTab, ReactNode> = {
+    plan: plans.length ? (
+      <PlanReader
+        ref={planRef}
+        plans={plans}
+        onPopOut={popOutPlan}
+        actions={
+          <PlanAction
+            icon={planExpanded ? Minimize2 : Maximize2}
+            label={planExpanded ? 'Show the diff' : 'Expand'}
+            hint={planExpanded ? 'Show the diff beside the plan' : "Give the plan the diff's space"}
+            onClick={() => setPlanExpanded(!planExpanded)}
+          />
+        }
+      />
+    ) : null,
     proof: (
       <QuickReviewProof
         pr={detail}
@@ -1853,6 +1910,7 @@ function QuickReviewWorkspace({
     proof: proofCount(proofs),
     work: links.workItemIds.length,
     comments: commentTabCount(conversation, loadedThreads),
+    plan: plans.length > 1 ? plans.length : undefined,
   };
   const gate = gateRows({
     checks: {
@@ -2001,6 +2059,7 @@ function QuickReviewWorkspace({
               onOpenComments={() => setCommentsPopup(true)}
               onOpenGitHub={() => void openGitHub()}
               onOpenChecks={ready && files.length > 0 ? openChecksInWalk : undefined}
+              onOpenPlan={plans.length && ready && files.length > 0 ? openPlanInWalk : undefined}
             />
             {leaving && <GhostCard key={leaving.id} pr={leaving.pr} gone={leaving.dir} />}
           </div>
@@ -2010,7 +2069,8 @@ function QuickReviewWorkspace({
             ref={walkRef}
             className="qr-walk"
             data-state={walkPhase}
-            data-context={contextOpen ? 'open' : 'rail'}
+            data-context={planWide ? 'wide' : contextOpen ? 'open' : 'rail'}
+            data-panel={contextOpen ? shownTab : undefined}
             data-resizing={treeWidth.resizing || sideWidth.resizing || undefined}
             style={
               {
@@ -2035,6 +2095,8 @@ function QuickReviewWorkspace({
               onOpenComments={() => openContext('comments')}
               onOpenGitHub={() => void openGitHub()}
               onOpenChecks={() => openContext('checks')}
+              onTogglePlan={plans.length ? togglePlan : undefined}
+              planOpen={planOpen}
             >
               {since && (
                 <div className="qr-rereview">
@@ -2486,13 +2548,14 @@ function QuickReviewWorkspace({
             {contextOpen && <div className="qr-side-divider" {...sideWidth.separatorProps} />}
             <QuickReviewContext
               open={contextOpen}
-              tab={contextTab}
+              tab={shownTab}
+              tabs={walkTabs}
               onTab={openContext}
               onToggle={toggleContext}
               checks={checks}
               counts={contextCounts}
             >
-              {contextContent[contextTab]}
+              {contextContent[shownTab]}
             </QuickReviewContext>
             <QuickReviewDecisionBar
               progress={progress}

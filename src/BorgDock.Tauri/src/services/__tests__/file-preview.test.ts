@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { GitHubClient } from '@/services/github/client';
 import {
   loadPreviewFiles,
@@ -36,6 +36,38 @@ describe('withPreviewBridge', () => {
 
   it('does not take <header> for the head', () => {
     expect(withPreviewBridge('<header>Top</header>')).toMatch(/^<script>/);
+  });
+});
+
+describe('a click on a link in a previewed page', () => {
+  /** The bridge at work: whether the frame would follow a click on `link`. */
+  function follows(link: string): boolean {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    onTestFinished(() => frame.remove());
+    const window = frame.contentWindow as Window & typeof globalThis;
+    const page = window.document;
+    page.open();
+    page.write(withPreviewBridge(`<html><head></head><body>${link}</body></html>`));
+    page.close();
+    const click = new window.MouseEvent('click', { bubbles: true, cancelable: true });
+    // Nothing follows here: jsdom has no navigation, so only the verdict counts.
+    let kept = false;
+    window.addEventListener('click', (event) => {
+      kept = event.defaultPrevented;
+      event.preventDefault();
+    });
+    page.querySelector('a b')!.dispatchEvent(click);
+    return !kept;
+  }
+
+  it('never takes the reader off the page', () => {
+    expect(follows('<a href="https://example.com/orders"><b>Orders</b></a>')).toBe(false);
+    expect(follows('<a href="refund-window.html"><b>Refunds</b></a>')).toBe(false);
+  });
+
+  it('still jumps to a heading on the page', () => {
+    expect(follows('<a href="#risks"><b>Risks</b></a>')).toBe(true);
   });
 });
 

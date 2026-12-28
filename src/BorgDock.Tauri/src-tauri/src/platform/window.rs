@@ -702,6 +702,66 @@ pub async fn open_activity_history_window(
     main_thread_result(rx).await
 }
 
+/// What a plan window shows. `url` is the link as the pull request has it, for
+/// the browser; `context` names the pull request ("acme/shop #482").
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(test, derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct PlanWindow {
+    pub plan: crate::plans::PlanRef,
+    pub title: String,
+    pub url: String,
+    pub context: String,
+}
+
+fn plan_window_label(plan: &crate::plans::PlanRef) -> String {
+    let version = plan.version.map(|v| v.to_string()).unwrap_or_default();
+    let name = format!("{}\n{}\n{version}", plan.origin, plan.slug);
+    format!("plan-{}", &blake3::hash(name.as_bytes()).to_hex()[..16])
+}
+
+/// A plan in a window of its own. Every plan has its own window, however many
+/// are open; asking for one that is open brings it to the front.
+#[tauri::command]
+#[cfg_attr(test, specta::specta)]
+pub async fn open_plan_window(app: tauri::AppHandle, shown: PlanWindow) -> Result<(), String> {
+    let label = plan_window_label(&shown.plan);
+    let shown_json = serde_json::to_string(&shown).map_err(|e| e.to_string())?;
+    let (tx, rx) = tokio::sync::oneshot::channel::<Result<(), String>>();
+    let app_for_run = app.clone();
+    app.run_on_main_thread(move || {
+        let app = app_for_run;
+        let result = (|| -> Result<(), String> {
+            if let Some(existing) = app.get_webview_window(&label) {
+                existing.unminimize().map_err(|e| e.to_string())?;
+                existing.show().map_err(|e| e.to_string())?;
+                existing.set_focus().map_err(|e| e.to_string())?;
+                return Ok(());
+            }
+            let win =
+                WebviewWindowBuilder::new(&app, &label, WebviewUrl::App("plan.html".into()))
+                    .title(format!("Plan: {}", shown.title))
+                    .inner_size(900.0, 820.0)
+                    .min_inner_size(420.0, 360.0)
+                    .decorations(false)
+                    .resizable(true)
+                    .skip_taskbar(false)
+                    .shadow(true)
+                    .center()
+                    // Built invisible: `window_ready` from React reveals it once painted.
+                    .visible(false)
+                    .initialization_script(format!("window.__BORGDOCK_PLAN__ = {shown_json};"))
+                    .build()
+                    .map_err(|e| e.to_string())?;
+            crate::platform::window_geometry::persist_window_geometry(&app, &win, &label);
+            Ok(())
+        })();
+        let _ = tx.send(result);
+    })
+    .map_err(|e| e.to_string())?;
+    main_thread_result(rx).await
+}
+
 /// Show the main window if hidden, focus it if shown-but-unfocused, or hide it
 /// if it's the foreground window. Replaces the old `toggle_sidebar`.
 #[tauri::command]
@@ -780,8 +840,23 @@ fn get_main_window(app: &tauri::AppHandle) -> Result<WebviewWindow, String> {
 mod tests {
     use super::{
         claim_first_reveal, hides_when_closed, keep_hidden_when_ready, mark_window_destroyed,
-        pr_detail_window_label,
+        plan_window_label, pr_detail_window_label,
     };
+    use crate::plans::PlanRef;
+
+    #[test]
+    fn every_plan_and_version_has_a_window_of_its_own() {
+        let plan = |slug: &str, version| PlanRef {
+            origin: "https://plans.example.com".into(),
+            slug: slug.into(),
+            version,
+        };
+        let label = plan_window_label(&plan("discounts-plan", None));
+        assert_eq!(label, plan_window_label(&plan("discounts-plan", None)));
+        assert_ne!(label, plan_window_label(&plan("discounts-plan", Some(2))));
+        assert_ne!(label, plan_window_label(&plan("refunds-plan", None)));
+        assert!(!hides_when_closed(&label));
+    }
 
     #[test]
     fn pr_windows_share_case_variants_but_keep_distinct_names_separate() {

@@ -73,6 +73,8 @@ export interface QuickReviewCardProps {
   onOpenGitHub?: () => void;
   /** Click on the CI chip. */
   onOpenChecks?: () => void;
+  /** Click on the Plan chip; without it there is no plan. */
+  onOpenPlan?: () => void;
   now?: number;
 }
 
@@ -92,6 +94,7 @@ export function QuickReviewCard({
   onOpenComments,
   onOpenGitHub,
   onOpenChecks,
+  onOpenPlan,
   now,
 }: QuickReviewCardProps) {
   const p = detail ?? pr.pullRequest;
@@ -115,6 +118,7 @@ export function QuickReviewCard({
         onOpenComments={onOpenComments}
         onOpenGitHub={onOpenGitHub}
         onOpenChecks={onOpenChecks}
+        onTogglePlan={onOpenPlan}
         now={now}
       />
       {alert}

@@ -12,8 +12,9 @@ import { useQuickReviewStore } from '@/stores/quick-review-store';
  *   `j` / `k` scroll vertically, `h` / `l` scroll horizontally, `w` wraps
  *   lines, `e` switches a Markdown, HTML or SVG file between its rendered
  *   page and its diff, `f` between the diff and the full file, `d` opens the
- *   description, `]` folds the context panel, `1`–`4` pick its tab, `s` switches between changes since the last
- *   review and all files, `r` request changes, `c` comment, `t` / `Shift+T`
+ *   description, `]` folds the context panel, `1`–`4` pick its tab, `5` the
+ *   plan of a PR that links to one, `s` switches between changes since the
+ *   last review and all files, `r` request changes, `c` comment, `t` / `Shift+T`
  *   the next / previous open review thread, `Escape` back to the card. Once
  *   every file is reviewed: `Enter` / `a` approve.
  * - Anywhere: `i` opens the first proof image or recording, `z` takes back
@@ -42,6 +43,7 @@ export type QuickReviewKey =
   | '2'
   | '3'
   | '4'
+  | '5'
   | 's'
   | 'r'
   | 'c'

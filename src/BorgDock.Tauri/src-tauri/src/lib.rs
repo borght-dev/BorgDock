@@ -16,6 +16,7 @@ pub mod keychain;
 pub mod maintenance;
 pub mod notes;
 pub mod phone_link;
+pub mod plans;
 mod runtime;
 mod sqlite_store;
 use tauri::{generate_handler, Emitter, Listener, Manager};
@@ -147,6 +148,7 @@ macro_rules! app_commands {
             platform::window::open_pr_detail_window,
             platform::window::open_whats_new_window,
             platform::window::open_activity_history_window,
+            platform::window::open_plan_window,
             platform::window::resize_flyout,
             flyout::toast::show_flyout_toast,
             // Process
@@ -242,6 +244,7 @@ macro_rules! app_commands {
             content_search::search_content,
             file_preview::file_preview_publish,
             file_preview::file_preview_release,
+            plans::plan_read,
             // Activity journal
             activity::commands::activity_open_source,
             activity::commands::activity_sources,
@@ -404,6 +407,7 @@ pub fn run() {
         .manage(activity::ActivityDb::default())
         .manage(sql::SqlQueries::default())
         .manage(file_preview::FilePreviews::default())
+        .manage(plans::Plans::default())
         .manage(t3::commands::T3Sessions::default())
         .manage(platform::flyout_cache::FlyoutCache {
             data: Mutex::new(None),

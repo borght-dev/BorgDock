@@ -65,6 +65,9 @@ pub fn kind_of(label: &str) -> &str {
     if label.starts_with("workitem-detail-") {
         return "workitem-detail";
     }
+    if label.starts_with("plan-") {
+        return "plan";
+    }
     label
 }
 
@@ -290,6 +293,11 @@ fn capture(win: &WebviewWindow) -> Option<Geometry> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn kind_of_plan_windows_share_one_slot() {
+        assert_eq!(kind_of("plan-0123456789abcdef"), "plan");
+    }
 
     #[test]
     fn kind_of_static_labels_pass_through() {

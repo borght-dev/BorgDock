@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import type { PullRequestWithChecks } from '../../src/types';
+import { getInvokeLog } from './helpers/mock-tauri';
 import { SAMPLE_PRS } from './helpers/seed';
 import { bootApp, seedMainWindow } from './helpers/test-utils';
 
@@ -127,6 +128,38 @@ test('reviews every file in the walk, then approves from the card', async ({ pag
   await expect
     .poll(() => reviews, { timeout: 10_000 })
     .toEqual([{ event: 'APPROVE', body: '', commit_id: 'sha42', comments: [] }]);
+});
+
+test('reads the plan a description links to beside the diff, and pops it out', async ({ page }) => {
+  await setup(page, 'open', false);
+  const plan = 'https://plans.example.com/plan-documents/orders';
+  const links = `**[HTML](${plan})** - **[PDF](${plan}.pdf)** - **[MARKDOWN](${plan}.md)**`;
+  await page.route('https://api.github.com/repos/test-org/borgdock/pulls/42', (route) =>
+    route.fulfill({ json: { ...detail, body: `## Plan: *Order plan*\n${links}` } }),
+  );
+  await openReview(page);
+  await openWalk(page);
+  await page.keyboard.press('5');
+  const reader = page.getByRole('region', { name: 'Plan: Order plan' });
+  await expect(reader.getByRole('heading', { name: 'Decisions' })).toBeVisible();
+  await expect(page.locator('.qr-pane')).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('plan-beside-diff.png') });
+
+  // The plan's own page. A link in it never takes the reader off the plan.
+  await reader.getByRole('button', { name: 'HTML' }).click();
+  const planPage = page.frameLocator('iframe[title="Plan: Order plan"]');
+  await planPage.getByRole('link', { name: 'Board' }).click();
+  await expect(planPage.getByRole('heading', { name: 'Order plan' })).toBeVisible();
+
+  await reader.getByRole('button', { name: 'Expand' }).click();
+  await expect(page.locator('.qr-pane')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.qr-pane')).toBeVisible();
+
+  await reader.getByRole('button', { name: 'Pop out' }).click();
+  await expect
+    .poll(async () => (await getInvokeLog(page)).filter((call) => call.cmd === 'open_plan_window'))
+    .toHaveLength(1);
 });
 
 test('can approve with unread files by default', async ({ page }) => {

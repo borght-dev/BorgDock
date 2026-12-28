@@ -198,6 +198,8 @@ Ties break on oldest update, then smallest PR. The weights are fixed in code.
   - **Re-review**: back at a PR you reviewed, only files changed since your review (`S` shows all)
   - Image files as Before / After with zoom and pan; Markdown, HTML and SVG render as the page (`E` switches to the diff), with change marks and comments on changed text in Markdown, and before / after side by side for HTML
   - Context panel beside the diff: Proof, Checks, Work items, Comments (`1`–`4`, `]` folds it); its left edge resizes it
+  - **Plan beside the diff**: when the description links to a plan (`## Plan:` with HTML and Markdown links), a **Plan** chip on the card and in the header, or `5`, opens it in the context panel, as Markdown or as its own HTML page, read with your `vera` sign-in; **Expand** gives it the diff's space, **Pop out** opens it in a window of its own (as many plans at once as you like), and it keeps your place
+  - **More of the file**: open 20 lines or all hidden lines above, between and below the changes, or the **Full file** (`f`)
   - Review threads under the lines they are about, in Unified and Split view: open threads in full, resolved ones folded to one line, comments on code that has since changed in a strip above the file; reply, resolve or open on GitHub; `T` / `Shift+T` next and previous open thread, across files
   - **Skip generated** (lockfiles, `*.generated.*`, `*.g.*`, `generated/`, snapshots, minified files, source maps, root `dist/` / `obj/`), **Previous**, **Next file**, **Mark reviewed & next**
   - Footer decision bar from the first file: overall comment, **Request changes** (`R`), **Comment** (`C`), **Approve** (`A`, or `Enter` once every file is reviewed), **Approve & auto-merge** when auto-merge is off, **Approve & merge** when the PR is red only from failures that are not its doing (admin merge pinned to the reviewed head)
@@ -610,7 +612,7 @@ Tool-window hotkeys hide a focused window, raise a buried one without losing inp
   - Dispatch: `A` the selected item's first action, `S` start an agent on it, `M` move its state, `O` open its thread in T3, `Esc` close the drawer, then clear the briefing filter
 - **Notes**: `Ctrl+O` open a note, `Ctrl+Shift+F` search all notes, `Ctrl+N` new note, `Ctrl+Enter` tick a task
 - **Detail views**: `Esc`, `Alt+←` or mouse back to go back, `J`/`K` switch tabs; PR detail `R` rerun failed and `F` fix when checks fail
-- **Quick Review**: card `→` approve, `←` review later, `Enter` review files, `W` write review, `Z` undo approval, `Esc` close; file walk `v` mark reviewed and next, `n`/`p` next / previous file, `j`/`k` scroll, `h`/`l` scroll sideways, `w` wrap, `e` rendered / diff, `o` reading order, `s` changed / all files, `i` proof, `d` description, `1`–`4` context panel, `]` fold it, `r` request changes, `c` comment, `a` approve, `z` undo, `Esc` back to the card
+- **Quick Review**: card `→` approve, `←` review later, `Enter` review files, `W` write review, `Z` undo approval, `Esc` close; file walk `v` mark reviewed and next, `n`/`p` next / previous file, `j`/`k` scroll, `h`/`l` scroll sideways, `w` wrap, `e` rendered / diff, `f` full file, `o` reading order, `s` changed / all files, `i` proof, `d` description, `1`–`4` context panel, `5` plan, `]` fold it, `r` request changes, `c` comment, `a` approve, `z` undo, `Esc` back to the card
 - **PR Files tab**: `Ctrl+Shift+M` unified / split, `[` / `]` previous / next file, `p` / `n` previous / next hunk
 
 ### Tool Windows
