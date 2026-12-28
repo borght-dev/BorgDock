@@ -22,6 +22,7 @@
 @import "./hover-cards.css";
 @import "./rail-blocks.css";
 @import "./ai-usage.css";
+@import "./window-frame.css";
 
 /*
  * @theme inline — promote every runtime CSS custom property into a Tailwind
@@ -446,6 +447,9 @@
   --color-review-go-fg: #ffffff;
   --color-modal-border: #e5e6ea;
 
+  /* A window's edge on Linux, against whatever is behind the window. */
+  --color-window-frame: #b4b7c0;
+
   /* Title bar */
   --color-title-bar-bg: rgba(255, 255, 255, 0.88);
 
@@ -757,6 +761,7 @@
   --color-review-go: #238636;
   --color-review-go-fg: #ffffff;
   --color-modal-border: rgba(255, 255, 255, 0.08);
+  --color-window-frame: #4a4c55;
 
   --color-title-bar-bg: rgba(27, 28, 31, 0.85);
 

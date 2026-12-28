@@ -8,7 +8,9 @@ import { attachConsoleBridge, createLogger } from './services/logger';
 import './styles/index.css';
 import { startResponsivenessMonitor } from './services/responsiveness';
 import { disableDefaultContextMenu } from './utils/disable-default-context-menu';
+import { startWindowFrame } from './utils/window-frame';
 
+startWindowFrame();
 disableDefaultContextMenu();
 
 // Route all console.* calls into the tauri-plugin-log backend so they land

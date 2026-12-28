@@ -1,4 +1,13 @@
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Copy, ExternalLink } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  ExternalLink,
+  FoldVertical,
+  UnfoldVertical,
+} from 'lucide-react';
 import {
   Fragment,
   forwardRef,
@@ -11,7 +20,10 @@ import {
   useState,
 } from 'react';
 import { IconButton, Pill, type PillTone } from '@/components/shared/primitives';
+import { useDiffContext } from '@/hooks/useDiffContext';
+import type { FileAtRef } from '@/hooks/useRenderedFile';
 import { useSyntaxHighlight } from '@/hooks/useSyntaxHighlight';
+import { hasHiddenLines } from '@/services/diff-context';
 import { parsePatch } from '@/services/diff-parser';
 import type {
   DiffFile,
@@ -21,6 +33,7 @@ import type {
   HighlightSpan,
   ReviewThread,
 } from '@/types';
+import { GapActionsContext } from './HunkHeader';
 import { SplitDiffView } from './SplitDiffView';
 import { UnifiedDiffView } from './UnifiedDiffView';
 
@@ -110,7 +123,14 @@ interface DiffFileSectionProps {
   header?: boolean;
   /** Hunks Quick Review folds to one line (whitespace, imports, moved code). */
   hunkFolds?: HunkFolds;
+  /** The file on the diff's new side. With it, the reader can open the unchanged lines around the changes. */
+  source?: FileAtRef;
+  /** Show the whole file with its changes in place. The header has its own button for this. */
+  wholeFile?: boolean;
 }
+
+/** Where N and P stop: a hunk's header, or its first line once the lines before it are open. */
+const HUNK_STARTS = '[data-hunk-header], [data-revealed] + [data-place]';
 
 function statusPillTone(status: DiffFile['status']): PillTone {
   if (status === 'added') return 'success';
@@ -151,6 +171,8 @@ export const DiffFileSection = forwardRef<HTMLDivElement, DiffFileSectionProps>(
       richContent,
       header = true,
       hunkFolds,
+      source,
+      wholeFile = false,
     },
     ref,
   ) {
@@ -160,14 +182,23 @@ export const DiffFileSection = forwardRef<HTMLDivElement, DiffFileSectionProps>(
     // Forward our internal ref to the consumer's ref so FilesTab still gets the DOM node.
     useImperativeHandle(ref, () => sectionRef.current as HTMLDivElement, []);
 
-    const hunks = useMemo(() => {
+    const patchHunks = useMemo(() => {
       if (file.hunks && file.hunks.length > 0) return file.hunks;
       if (!file.patch) return [];
       return parsePatch(file.patch);
     }, [file.hunks, file.patch]);
 
+    const [wholeHere, setWholeHere] = useState(false);
+    const context = useDiffContext(
+      patchHunks,
+      source ?? null,
+      (wholeFile || wholeHere) && !collapsed && !richContent,
+      sectionRef,
+    );
+    const { hunks } = context;
     const syntaxHighlights = useSyntaxHighlight(file.filename, hunks);
-    const foldState = foldStateOf(hunkFolds);
+    // The whole file has no hunks to fold.
+    const foldState = context.whole ? '' : foldStateOf(hunkFolds);
     const segments = useMemo(() => segmentsOf(hunks, foldState), [hunks, foldState]);
     const segmentHighlights = useMemo(
       () =>
@@ -194,8 +225,10 @@ export const DiffFileSection = forwardRef<HTMLDivElement, DiffFileSectionProps>(
         ? `${file.previousFilename} \u2192 ${file.filename}`
         : file.filename;
 
+    const gapActions = source ? { open: context.open, reading: context.reading } : null;
+
     const handleNextHunk = useCallback(() => {
-      const headers = sectionRef.current?.querySelectorAll('[data-hunk-header]');
+      const headers = sectionRef.current?.querySelectorAll(HUNK_STARTS);
       if (!headers || headers.length === 0) return;
       // Find the first hunk-header below the current viewport top (relative to the diff pane).
       const target = Array.from(headers).find((h) => {
@@ -207,7 +240,7 @@ export const DiffFileSection = forwardRef<HTMLDivElement, DiffFileSectionProps>(
     }, []);
 
     const handlePrevHunk = useCallback(() => {
-      const headers = sectionRef.current?.querySelectorAll('[data-hunk-header]');
+      const headers = sectionRef.current?.querySelectorAll(HUNK_STARTS);
       if (!headers || headers.length === 0) return;
       const target = Array.from(headers)
         .reverse()
@@ -308,6 +341,27 @@ export const DiffFileSection = forwardRef<HTMLDivElement, DiffFileSectionProps>(
               data-action="next-hunk"
             />
 
+            {source && !richContent && hasHiddenLines(patchHunks) && (
+              <IconButton
+                icon={
+                  wholeHere ? (
+                    <FoldVertical size={12} strokeWidth={2.25} aria-hidden="true" />
+                  ) : (
+                    <UnfoldVertical size={12} strokeWidth={2.25} aria-hidden="true" />
+                  )
+                }
+                tooltip={wholeHere ? 'Show only the changes' : 'Show the full file'}
+                aria-label="Full file"
+                aria-pressed={wholeHere}
+                size={22}
+                onClick={() => {
+                  setWholeHere((v) => !v);
+                  setCollapsed(false);
+                }}
+                data-action="full-file"
+              />
+            )}
+
             <IconButton
               icon={<Copy size={12} strokeWidth={2.25} aria-hidden="true" />}
               tooltip="Copy file path"
@@ -329,6 +383,11 @@ export const DiffFileSection = forwardRef<HTMLDivElement, DiffFileSectionProps>(
         )}
 
         {/* Diff content */}
+        {!collapsed && context.problem && !richContent && (
+          <p className="bd-diff-problem" role="status">
+            {context.problem}
+          </p>
+        )}
         {!collapsed && (
           <div className="overflow-x-auto select-text" data-diff-scroll>
             {richContent ??
@@ -347,45 +406,47 @@ export const DiffFileSection = forwardRef<HTMLDivElement, DiffFileSectionProps>(
                     : 'No changes to display'}
                 </div>
               ) : (
-                segments.map((segment, i) => {
-                  if (segment.kind === 'fold')
-                    return (
-                      <Fragment key={`fold-${segment.index}`}>
-                        {hunkFolds?.get(segment.index)?.row}
-                      </Fragment>
+                <GapActionsContext.Provider value={gapActions}>
+                  {segments.map((segment, i) => {
+                    if (segment.kind === 'fold')
+                      return (
+                        <Fragment key={`fold-${segment.index}`}>
+                          {hunkFolds?.get(segment.index)?.row}
+                        </Fragment>
+                      );
+                    const highlights = segmentHighlights[i] ?? null;
+                    return viewMode === 'unified' ? (
+                      <UnifiedDiffView
+                        key={`hunks-${segment.offset}`}
+                        onAddComment={onAddComment}
+                        renderLineAttachment={renderLineAttachment}
+                        hunks={segment.hunks}
+                        syntaxHighlights={highlights}
+                        threadsByLine={threadsByLine}
+                        openThreadIds={openThreadIds}
+                        onToggleThread={onToggleThread}
+                        onResolve={onResolve}
+                        onUnresolve={onUnresolve}
+                        onReply={onReply}
+                        highlightLine={highlightLine ?? null}
+                      />
+                    ) : (
+                      <SplitDiffView
+                        key={`hunks-${segment.offset}`}
+                        hunks={segment.hunks}
+                        syntaxHighlights={highlights}
+                        threadsByLine={threadsByLine}
+                        openThreadIds={openThreadIds}
+                        onToggleThread={onToggleThread}
+                        onResolve={onResolve}
+                        onUnresolve={onUnresolve}
+                        onReply={onReply}
+                        highlightLine={highlightLine ?? null}
+                        renderLineAttachment={renderLineAttachment}
+                      />
                     );
-                  const highlights = segmentHighlights[i] ?? null;
-                  return viewMode === 'unified' ? (
-                    <UnifiedDiffView
-                      key={`hunks-${segment.offset}`}
-                      onAddComment={onAddComment}
-                      renderLineAttachment={renderLineAttachment}
-                      hunks={segment.hunks}
-                      syntaxHighlights={highlights}
-                      threadsByLine={threadsByLine}
-                      openThreadIds={openThreadIds}
-                      onToggleThread={onToggleThread}
-                      onResolve={onResolve}
-                      onUnresolve={onUnresolve}
-                      onReply={onReply}
-                      highlightLine={highlightLine ?? null}
-                    />
-                  ) : (
-                    <SplitDiffView
-                      key={`hunks-${segment.offset}`}
-                      hunks={segment.hunks}
-                      syntaxHighlights={highlights}
-                      threadsByLine={threadsByLine}
-                      openThreadIds={openThreadIds}
-                      onToggleThread={onToggleThread}
-                      onResolve={onResolve}
-                      onUnresolve={onUnresolve}
-                      onReply={onReply}
-                      highlightLine={highlightLine ?? null}
-                      renderLineAttachment={renderLineAttachment}
-                    />
-                  );
-                })
+                  })}
+                </GapActionsContext.Provider>
               ))}
           </div>
         )}

@@ -8,10 +8,12 @@ import { attachConsoleBridge, createLogger } from './services/logger';
 import { startResponsivenessMonitor } from './services/responsiveness';
 import { disableDefaultContextMenu } from './utils/disable-default-context-menu';
 import { startWindowTheme } from './utils/theme';
+import { startWindowFrame } from './utils/window-frame';
 
 // Theme and reduced motion follow the saved settings (and later changes from
 // any window); public/theme-boot.js already set them before first paint.
 startWindowTheme();
+startWindowFrame();
 
 // The review queue lives in the main window; this window shows it and sends its changes there.
 followReviewQueue();

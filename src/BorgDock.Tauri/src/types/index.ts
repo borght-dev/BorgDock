@@ -16,6 +16,7 @@ export type {
   DiffViewMode,
   FileStatus,
   FileStatusFilter,
+  HiddenLines,
   HighlightCategory,
   HighlightSpan,
   InlineChange,

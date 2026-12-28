@@ -25,6 +25,8 @@ interface FilesTabProps {
   prNumber: number;
   repoOwner: string;
   repoName: string;
+  /** The PR's head commit, where the lines around a change are read. */
+  headSha?: string;
   htmlUrl?: string;
   onFileContextChange?: (context: { openFile: string | null; fileOrder: string[] }) => void;
   prUpdatedAt: string;
@@ -59,6 +61,7 @@ export function FilesTab({
   prNumber,
   repoOwner,
   repoName,
+  headSha,
   htmlUrl,
   prUpdatedAt,
   onFileContextChange,
@@ -199,6 +202,7 @@ export function FilesTab({
     );
   }, [selectedCommit, commitFiles, cachedFiles]);
   const loading = selectedCommit ? commitFilesLoading : prFilesLoading;
+  const shownCommit = selectedCommit ?? headSha;
 
   useEffect(() => {
     onFileContextChange?.({ openFile: activeFile, fileOrder: files.map((file) => file.filename) });
@@ -511,6 +515,11 @@ export function FilesTab({
                   else fileSectionRefs.current.delete(file.filename);
                 }}
                 file={file}
+                source={
+                  shownCommit
+                    ? { owner: repoOwner, repo: repoName, path: file.filename, ref: shownCommit }
+                    : undefined
+                }
                 viewMode={viewMode}
                 defaultCollapsed={!allExpanded}
                 onCopyPath={handleCopyPath}

@@ -6,6 +6,20 @@ export interface DiffLine {
   oldLineNumber?: number;
   newLineNumber?: number;
   noNewline?: boolean;
+  /** An unchanged line the diff leaves out, read from the file. GitHub takes no comments on it. */
+  revealed?: boolean;
+  /** On a hunk header: the lines still left out there. */
+  gap?: HiddenLines;
+}
+
+/** Unchanged lines a diff leaves out in one place. */
+export interface HiddenLines {
+  /** The hunk they come before; the number of hunks for the end of the file. */
+  index: number;
+  /** How many; null while only the file itself can say. */
+  hidden: number | null;
+  /** They are the end of the file: no hunk follows. */
+  last?: boolean;
 }
 
 export interface DiffHunk {

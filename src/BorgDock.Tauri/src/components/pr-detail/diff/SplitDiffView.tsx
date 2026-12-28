@@ -1,8 +1,10 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Fragment, type ReactNode, useMemo, useRef } from 'react';
+import { lineKey, placeOf } from '@/services/diff-context';
 import { computeInlineChanges, findLinePairs } from '@/services/diff-parser';
 import type { DiffHunk, DiffLine, HighlightSpan, InlineChange, ReviewThread } from '@/types';
 import { DiffLineContent } from './DiffLineContent';
+import { HunkHeader } from './HunkHeader';
 
 const VIRTUALIZE_THRESHOLD = 500;
 const GUTTER_PX = 40;
@@ -26,8 +28,8 @@ interface SplitDiffViewProps {
 interface SplitRow {
   left: DiffLine | null;
   right: DiffLine | null;
-  isHunkHeader?: boolean;
-  hunkContent?: string;
+  /** Set on a row that spans both sides. */
+  header?: DiffLine;
   leftInline?: InlineChange[];
   rightInline?: InlineChange[];
   leftOrigIdx?: number;
@@ -50,7 +52,8 @@ export function SplitDiffView({
   const rows = useMemo(() => buildSplitRows(hunks), [hunks]);
 
   // Attachments sit between rows, which the virtual list can't measure.
-  if (rows.length > VIRTUALIZE_THRESHOLD && !renderLineAttachment) {
+  const ownCount = rows.filter((row) => !row.right?.revealed).length;
+  if (ownCount > VIRTUALIZE_THRESHOLD && !renderLineAttachment) {
     return <VirtualSplitDiff rows={rows} syntaxHighlights={syntaxHighlights} />;
   }
 
@@ -81,12 +84,12 @@ export function SplitDiffView({
       </colgroup>
       <tbody>
         {rows.map((row, i) => {
-          if (row.isHunkHeader) {
+          if (row.header) {
             // style: hunk-header bg token + exact 28px height for diff row alignment
             return (
               <tr
-                key={i}
-                data-hunk-header=""
+                key={lineKey(row.header, i)}
+                data-hunk-header={row.header.gap?.last ? undefined : ''}
                 style={{ backgroundColor: 'var(--color-diff-hunk-header-bg)' }}
               >
                 <td
@@ -95,7 +98,7 @@ export function SplitDiffView({
                   // style: exact 28px height matches diff line height
                   style={{ height: '28px' }}
                 >
-                  {row.hunkContent}
+                  <HunkHeader line={row.header} />
                 </td>
               </tr>
             );
@@ -146,8 +149,11 @@ export function SplitDiffView({
             : [];
 
           return (
-            <Fragment key={i}>
-              <tr>
+            <Fragment key={lineKey(row.right ?? row.left, i)}>
+              <tr
+                data-place={placeOf(row.right ?? row.left)}
+                data-revealed={row.right?.revealed || undefined}
+              >
                 {/* Left side */}
                 {/* style: line-type-driven gutter bg + userSelect CSS property */}
                 <td
@@ -242,7 +248,7 @@ function buildSplitRows(hunks: DiffHunk[]): SplitRow[] {
       const line = lines[i]!;
 
       if (line.type === 'hunk-header') {
-        rows.push({ left: null, right: null, isHunkHeader: true, hunkContent: line.content });
+        rows.push({ left: null, right: null, header: line });
         i++;
         continue;
       }
@@ -338,12 +344,12 @@ function VirtualSplitDiff({
           const i = virtualRow.index;
           const row = rows[i]!;
 
-          if (row.isHunkHeader) {
+          if (row.header) {
             return (
               <div
                 key={i}
                 data-index={i}
-                data-hunk-header=""
+                data-hunk-header={row.header.gap?.last ? undefined : ''}
                 ref={virtualizer.measureElement}
                 // style: virtualizer absolute positioning + translateY offset computed per row
                 style={{
@@ -363,7 +369,7 @@ function VirtualSplitDiff({
                     lineHeight: '28px',
                   }}
                 >
-                  {row.hunkContent}
+                  <HunkHeader line={row.header} />
                 </div>
               </div>
             );
@@ -407,6 +413,8 @@ function VirtualSplitDiff({
             <div
               key={i}
               data-index={i}
+              data-place={placeOf(row.right ?? row.left)}
+              data-revealed={row.right?.revealed || undefined}
               ref={virtualizer.measureElement}
               // style: virtualizer absolute positioning + translateY offset computed per row
               style={{
