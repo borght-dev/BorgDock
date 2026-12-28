@@ -1,0 +1,10 @@
+/* The edge of a window on Linux (utils/window-frame.ts). Drawn over the
+   content, so it takes no room and no layout has to know about it. */
+html[data-window-frame]::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  border: 1px solid var(--color-window-frame);
+  pointer-events: none;
+}

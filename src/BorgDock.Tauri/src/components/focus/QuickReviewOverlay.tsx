@@ -55,6 +55,7 @@ import { useWorkItemLinks } from '@/hooks/useWorkItemLinks';
 import { authorCandidates, type RunFit } from '@/services/author-run';
 import { nextFromAuthor, readRunReports, startAuthorRun } from '@/services/author-run-session';
 import { authorKindOf } from '@/services/comment-authors';
+import { hasHiddenLines } from '@/services/diff-context';
 import { parsePatch } from '@/services/diff-parser';
 import { useE2eStore } from '@/services/e2e/load';
 import { isImagePath } from '@/services/github/images';
@@ -150,6 +151,8 @@ const FLING_MS = 420;
 /** How many cards peek behind the top one. */
 const PEEKS = 2;
 const FULLSCREEN_KEY = 'borgdock-quick-review-fullscreen';
+/** How the walk shows a file: its changes, all of it with the changes marked, or as the page it is. */
+type FileView = 'diff' | 'full' | 'rendered';
 const WRAP_LINES_KEY = 'borgdock-quick-review-wrap-lines';
 const RENDERED_KEY = 'borgdock-quick-review-rendered';
 const HTML_FIT_KEY = 'borgdock-quick-review-html-fit';
@@ -773,6 +776,8 @@ function QuickReviewWorkspace({
   const [unrenderable, setUnrenderable] = useState<Record<string, string>>({});
   /** A file a draft was jumped to: its diff shows once, whatever the preference. */
   const [diffOnce, setDiffOnce] = useState<string | null>(null);
+  /** The file shown whole, its changes in place. The next file opens as its diff again. */
+  const [fullFile, setFullFile] = useState<string | null>(null);
   /** The changes a rendered Markdown file marks, and the one last stepped to. */
   const [stops, setStops] = useState<{ key: string; count: number; at: number } | null>(null);
   const [proofViewer, setProofViewer] = useState<ProofImage[] | null>(null);
@@ -915,11 +920,26 @@ function QuickReviewWorkspace({
   const rasterImage = !!file && !commitsView && isImagePath(file.filename) && renderKind !== 'svg';
   const renderKey = file ? `${file.filename}:${doc.headSha}` : '';
   const renderFailure = renderKind ? unrenderable[renderKey] : undefined;
-  const renderedVisible =
+  /** The file shows as its page, unless the full file is on top of it. */
+  const opensRendered =
     !!renderKind && rendered && !renderFailure && !!doc.headSha && diffOnce !== file?.filename;
+  const renderedVisible = opensRendered && fullFile !== file?.filename;
   /** Something other than the text diff is on screen: no lines to wrap, split or comment on. */
   const richDiffVisible = rasterImage || renderedVisible;
   const htmlVisible = renderedVisible && renderKind === 'html';
+  const fileHunks = file?.hunks?.length ? file.hunks : parsePatch(file?.patch ?? '');
+  /** The diff leaves some of the file out; a new or deleted file is already whole. */
+  const hasFullFile = !!file && !commitsView && !rasterImage && hasHiddenLines(fileHunks);
+  const fileView: FileView = renderedVisible
+    ? 'rendered'
+    : hasFullFile && fullFile === file.filename
+      ? 'full'
+      : 'diff';
+  const fileViews: Array<{ value: FileView; label: string }> = [
+    { value: 'diff', label: 'Diff' },
+    ...(hasFullFile ? [{ value: 'full' as const, label: 'Full file' }] : []),
+    ...(renderKind ? [{ value: 'rendered' as const, label: 'Rendered' }] : []),
+  ];
   const proofMedia = firstProofMedia(proofs);
   /** The breaks that cite the shown file. */
   const fileBreaks = prFile ? breaks.filter((item) => item.at?.path === prFile.filename) : [];
@@ -954,11 +974,7 @@ function QuickReviewWorkspace({
     file && !commitsView ? reviewThreads.threads.filter((t) => t.filePath === file.filename) : [];
   const fileThreads = placeThreads(
     fileThreadList,
-    file && !richDiffVisible
-      ? shownAnchors(
-          (file.hunks?.length ? file.hunks : parsePatch(file.patch ?? '')).flatMap((h) => h.lines),
-        )
-      : null,
+    file && !richDiffVisible ? shownAnchors(fileHunks.flatMap((h) => h.lines)) : null,
     !!sinceFile,
   );
   const fileThreadCounts = countThreads(fileThreadList);
@@ -1230,6 +1246,11 @@ function QuickReviewWorkspace({
     // Asking again is how a file that failed to render gets another try.
     if (next) setUnrenderable(({ [renderKey]: _failed, ...rest }) => rest);
   }
+  function chooseFileView(next: FileView) {
+    // The full file covers this file's diff or page only: how the next one opens stays as it was.
+    setFullFile(next === 'full' ? (file?.filename ?? null) : null);
+    if (next !== 'full') chooseRendered(next === 'rendered');
+  }
   function chooseHtmlFit(next: boolean) {
     setHtmlFit(next);
     writeReviewPreference(HTML_FIT_KEY, next);
@@ -1450,7 +1471,10 @@ function QuickReviewWorkspace({
           h: () => scrollFileHorizontally(-1),
           l: () => scrollFileHorizontally(1),
           w: toggleWrapLines,
-          ...(renderKind ? { e: () => chooseRendered(!renderedVisible) } : {}),
+          ...(renderKind ? { e: () => chooseFileView(renderedVisible ? 'diff' : 'rendered') } : {}),
+          ...(hasFullFile
+            ? { f: () => (fileView === 'full' ? setFullFile(null) : chooseFileView('full')) }
+            : {}),
           i: openFirstProof,
           d: () => setDescribing((v) => !v),
           ']': toggleContext,
@@ -1725,6 +1749,14 @@ function QuickReviewWorkspace({
             ...(threadCounts.open > 0 && !commitsView ? [['T', 'next thread'] as const] : []),
             ...(proofMedia ? [['I', 'first proof'] as const] : []),
             ...(renderKind ? [['E', renderedVisible ? 'diff' : 'rendered'] as const] : []),
+            ...(hasFullFile
+              ? [
+                  [
+                    'F',
+                    fileView !== 'full' ? 'full file' : opensRendered ? 'rendered' : 'diff',
+                  ] as const,
+                ]
+              : []),
             ...(richDiffVisible ? [] : [['W', 'wrap lines'] as const]),
             ...(changed ? [['S', 'since my review / all'] as const] : []),
             ...(!own && !approveIssue ? [['A', 'approve'] as const] : []),
@@ -2153,16 +2185,13 @@ function QuickReviewWorkspace({
                   </span>
                 )}
                 <span className="qr-spacer" />
-                {renderKind && (
+                {fileViews.length > 1 && (
                   <Seg2
                     size="sm"
                     ariaLabel="File view"
-                    value={renderedVisible ? 'rendered' : 'diff'}
-                    onChange={(value) => chooseRendered(value === 'rendered')}
-                    options={[
-                      { value: 'diff', label: 'Diff' },
-                      { value: 'rendered', label: 'Rendered' },
-                    ]}
+                    value={fileView}
+                    onChange={chooseFileView}
+                    options={fileViews}
                   />
                 )}
                 {!richDiffVisible && (
@@ -2280,6 +2309,7 @@ function QuickReviewWorkspace({
               >
                 {commitsView ? (
                   <CommitDiff
+                    repository={{ owner: detail.repoOwner, repo: detail.repoName }}
                     load={reviewCommits.files}
                     commitSha={commit?.sha ?? null}
                     splitDiff={splitDiff}
@@ -2313,6 +2343,17 @@ function QuickReviewWorkspace({
                         key={`${file.filename}:${doc.headSha}:${doc.baseSha}:${sinceFile ? 'since' : 'all'}`}
                         file={file}
                         header={false}
+                        source={
+                          doc.headSha
+                            ? {
+                                owner: detail.repoOwner,
+                                repo: detail.repoName,
+                                path: file.filename,
+                                ref: doc.headSha,
+                              }
+                            : undefined
+                        }
+                        wholeFile={fileView === 'full'}
                         viewMode={splitDiff && !richDiffVisible ? 'split' : 'unified'}
                         richContent={
                           renderedVisible && renderKind === 'markdown' ? (
@@ -2430,9 +2471,11 @@ function QuickReviewWorkspace({
                               ? 'Check both image revisions, then mark the file reviewed.'
                               : sinceFile
                                 ? 'End of the changes since your review. Press S for the whole PR to comment on a line.'
-                                : splitDiff
-                                  ? 'End of file. Switch to Unified to comment on a line.'
-                                  : 'End of file. Use + beside a line to add a draft comment.'}
+                                : `End of the ${fileView === 'full' ? 'file' : 'diff'}. ${
+                                    splitDiff
+                                      ? 'Switch to Unified to comment on a line.'
+                                      : 'Use + beside a line of the diff to add a draft comment.'
+                                  }`}
                         </p>
                       )}
                     </div>

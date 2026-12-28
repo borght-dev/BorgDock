@@ -396,6 +396,43 @@ test('long diff lines scroll with H/L and wrap without changing review or draft 
   await expect(line).toBeVisible();
 });
 
+test('Full file puts the file around the change and leaves the change where it was', async ({ page }) => {
+  const lines = Array.from({ length: 200 }, (_, i) => `line${i + 1}();`);
+  const patch = '@@ -100,3 +100,3 @@\n line100();\n-old();\n+line101();\n line102();';
+  await bootList(page, patch);
+  await page.route(/api\.github\.com\/repos\/test-org\/borgdock\/contents\//, (route) => {
+    expect(new URL(route.request().url()).searchParams.get('ref')).toBe('sha3');
+    const text = `${lines.join('\n')}\n`;
+    return route.fulfill({
+      json: { type: 'file', encoding: 'base64', content: Buffer.from(text).toString('base64'), size: text.length },
+    });
+  });
+  const row = page.locator('.bd-wb-rowwrap[data-key="test-org/borgdock#3"]');
+  await row.hover();
+  await row.getByRole('button', { name: 'Review #3' }).click();
+  const review = page.getByRole('dialog', { name: 'Quick Review' });
+  await review.getByRole('button', { name: 'Review files', exact: true }).click();
+  const view = review.getByRole('group', { name: 'File view' });
+  const change = review.locator('[data-place="new:101"]');
+  const top = () => change.evaluate((line) => Math.round(line.getBoundingClientRect().top));
+  await expect(change).toBeVisible();
+  const before = await top();
+
+  await page.keyboard.press('f');
+  await expect(view.getByRole('button', { name: 'Full file' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(review.getByText('line1();', { exact: true })).toBeAttached();
+  await expect(review.getByText('line200();', { exact: true })).toBeAttached();
+  await expect(change).toBeInViewport();
+  expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(40);
+
+  await page.keyboard.press('f');
+  await expect(review.getByText('line1();', { exact: true })).toHaveCount(0);
+  await expect(change).toBeInViewport();
+  await review.getByRole('button', { name: 'Show 20 lines before the code below' }).click();
+  await expect(review.getByText('line80();', { exact: true })).toBeAttached();
+  await expect(review.getByText('line79();', { exact: true })).toHaveCount(0);
+});
+
 test('rich image diffs show exact revisions, file lifecycle changes, and SVG text fallback', async ({ page }) => {
   await bootList(page);
   const before = readFileSync('../../docs/whats-new/4.0.0/dispatch.png');

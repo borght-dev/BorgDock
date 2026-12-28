@@ -1,6 +1,8 @@
 import { MessageSquare, Plus } from 'lucide-react';
+import { placeOf } from '@/services/diff-context';
 import type { DiffLine, HighlightSpan, InlineChange } from '@/types';
 import { DiffLineContent } from './DiffLineContent';
+import { HunkHeader } from './HunkHeader';
 
 interface DiffLineRowProps {
   line: DiffLine;
@@ -38,7 +40,7 @@ export function DiffLineRow({
   if (line.type === 'hunk-header') {
     return (
       <tr
-        data-hunk-header=""
+        data-hunk-header={line.gap?.last ? undefined : ''}
         // style: hunk-header bg token + 28px height for diff row alignment
         style={{ backgroundColor: 'var(--color-diff-hunk-header-bg)' }}
       >
@@ -47,7 +49,7 @@ export function DiffLineRow({
           className="px-2 text-[11px] text-[var(--color-diff-hunk-header-text)] select-none"
           style={{ height: '28px' }}
         >
-          {line.content}
+          <HunkHeader line={line} />
         </td>
       </tr>
     );
@@ -74,6 +76,8 @@ export function DiffLineRow({
       className="group/line"
       data-line-kind={lineKind}
       data-line-no={line.newLineNumber ?? line.oldLineNumber ?? ''}
+      data-place={placeOf(line)}
+      data-revealed={line.revealed || undefined}
       onClick={hasThread ? onToggleThread : undefined}
       style={{
         backgroundColor: highlight ? 'var(--color-warning-badge-bg)' : bgColor,
@@ -86,7 +90,7 @@ export function DiffLineRow({
         style={{ backgroundColor: gutterBg, userSelect: 'none' }}
       >
         {/* Over the line numbers, shown on hover or focus: beside the code it read as a diff marker. */}
-        {onAddComment && (
+        {onAddComment && !line.revealed && (
           <button
             type="button"
             onClick={(event) => {

@@ -71,7 +71,8 @@ function useLoaded<T>(
   return state && state.key === key ? state.loaded : LOADING;
 }
 
-function readText(file: FileAtRef): Promise<string | null> | null {
+/** The text of `file`, null when it is too large, not text or not there. Without an account for its repository, null itself. */
+export function readFileText(file: FileAtRef): Promise<string | null> | null {
   const key = keyOf(file);
   const kept = texts.get(key);
   if (kept) return kept;
@@ -95,7 +96,7 @@ function readText(file: FileAtRef): Promise<string | null> | null {
 /** The text of `file`, or why it cannot be shown: too large, not text, or not there. */
 export function useFileText(file: FileAtRef | null): Loaded<string> {
   return useLoaded<string>(file ? keyOf(file) : null, (settle) => {
-    const reading = file && readText(file);
+    const reading = file && readFileText(file);
     if (!reading) {
       settle({ status: 'unavailable', reason: NO_ACCOUNT });
       return;

@@ -143,6 +143,103 @@ function walk() {
   return within(screen.getByRole('region', { name: 'File walk' }));
 }
 
+describe('the full file', () => {
+  const SERVICE = [
+    ...Array.from({ length: 9 }, (_, i) => `before${i + 1}();`),
+    'first();',
+    'second();',
+    'context();',
+    'after();',
+  ].join('\n');
+  const GUIDE_BEFORE = Array.from({ length: 12 }, (_, i) => `Paragraph ${i + 1}.`);
+
+  beforeEach(() => {
+    vi.mocked(getPRFiles).mockResolvedValue(
+      files.map((file) =>
+        file.filename === 'docs/guide.md'
+          ? {
+              ...file,
+              patch:
+                '@@ -10,3 +10,4 @@\n Paragraph 10.\n+A new line.\n Paragraph 11.\n Paragraph 12.',
+            }
+          : file,
+      ),
+    );
+    client.get.mockImplementation(async (url: string) => {
+      if (url.includes('/contents/src/Service.cs')) return content(SERVICE);
+      if (url.includes('/contents/docs/guide.md'))
+        return content(
+          [...GUIDE_BEFORE.slice(0, 10), 'A new line.', ...GUIDE_BEFORE.slice(10)].join('\n'),
+        );
+      throw new Error('Unavailable');
+    });
+  });
+
+  it('shows the file around the change with F, for that file only', async () => {
+    await openWalk();
+    open('src/Service.cs');
+    expect(fileView().getByRole('button', { name: 'Diff' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(fileView().queryByRole('button', { name: 'Rendered' })).toBeNull();
+    press('f');
+    expect(await walk().findByText('before1();')).toBeInTheDocument();
+    expect(fileView().getByRole('button', { name: 'Full file' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    // GitHub takes comments on the diff's own lines only.
+    expect(walk().getByLabelText('Comment on new line 11')).toBeInTheDocument();
+    expect(walk().queryByLabelText('Comment on new line 9')).toBeNull();
+
+    open('docs/guide.md');
+    open('src/Service.cs');
+    press('f');
+    await waitFor(() => expect(walk().queryByText('before1();')).toBeNull());
+  });
+
+  it('goes from the rendered page to the full text and back', async () => {
+    await openWalk();
+    open('docs/guide.md');
+    expect(fileView().getByRole('button', { name: 'Rendered' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    fireEvent.click(fileView().getByRole('button', { name: 'Full file' }));
+    expect(await walk().findByLabelText('Comment on new line 11')).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelectorAll('[data-revealed]')).toHaveLength(9));
+    press('e');
+    await waitFor(() =>
+      expect(fileView().getByRole('button', { name: 'Rendered' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      ),
+    );
+  });
+
+  it('goes back to the page it came from with a second F, and changes no preference', async () => {
+    await openWalk();
+    open('docs/guide.md');
+    press('f');
+    await waitFor(() => expect(document.querySelectorAll('[data-revealed]')).toHaveLength(9));
+    press('f');
+    await waitFor(() =>
+      expect(fileView().getByRole('button', { name: 'Rendered' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      ),
+    );
+    expect(localStorage.getItem('borgdock-quick-review-rendered')).not.toBe('false');
+  });
+
+  it('is not offered for a new file: its diff is the whole file', async () => {
+    await openWalk();
+    open('docs/plan.html');
+    expect(fileView().queryByRole('button', { name: 'Full file' })).toBeNull();
+  });
+});
+
 describe('the overall comment while files are left', () => {
   it('offers the comment, Request changes and Comment from the first file', async () => {
     await openWalk();
@@ -350,10 +447,10 @@ describe('rendered files', () => {
     expect(screen.getByText('Say which line closes.')).toBeInTheDocument();
   });
 
-  it('offers no switch on a source file', async () => {
+  it('offers no rendered page for a source file', async () => {
     await openWalk();
     open('src/Service.cs');
-    expect(screen.queryByRole('group', { name: 'File view' })).toBeNull();
+    expect(fileView().queryByRole('button', { name: 'Rendered' })).toBeNull();
     expect(screen.getByRole('group', { name: 'Diff layout' })).toBeInTheDocument();
   });
 

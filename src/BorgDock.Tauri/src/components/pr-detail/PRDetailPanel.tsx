@@ -554,6 +554,7 @@ export function PrDetailPanel({
               prNumber={pr.pullRequest.number}
               repoOwner={pr.pullRequest.repoOwner}
               repoName={pr.pullRequest.repoName}
+              headSha={pr.pullRequest.headSha}
               htmlUrl={pr.pullRequest.htmlUrl}
               prUpdatedAt={pr.pullRequest.updatedAt}
             />

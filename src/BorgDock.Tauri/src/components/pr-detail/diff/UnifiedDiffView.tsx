@@ -1,13 +1,22 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Fragment, type ReactNode, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/shared/primitives';
+import { lineKey, placeOf } from '@/services/diff-context';
 import { computeInlineChanges, findLinePairs } from '@/services/diff-parser';
 import type { DiffHunk, DiffLine, HighlightSpan, InlineChange, ReviewThread } from '@/types';
 import { InlineThread } from '../InlineThread';
 import { DiffLineContent } from './DiffLineContent';
 import { DiffLineRow } from './DiffLineRow';
+import { HunkHeader } from './HunkHeader';
 
 const VIRTUALIZE_THRESHOLD = 500;
+
+/** Where the first `count` lines of the diff itself end; opened lines around them come on top. */
+function endOfFirst(lines: readonly DiffLine[], count: number): number {
+  let own = 0;
+  for (const [i, line] of lines.entries()) if (!line.revealed && ++own > count) return i;
+  return lines.length;
+}
 
 interface UnifiedDiffViewProps {
   hunks: DiffHunk[];
@@ -55,7 +64,10 @@ export function UnifiedDiffView({
     return map;
   }, [allLines]);
 
-  if (allLines.length > VIRTUALIZE_THRESHOLD && !onAddComment && !renderLineAttachment) {
+  const ownCount = useMemo(() => allLines.filter((line) => !line.revealed).length, [allLines]);
+  const end = onAddComment ? endOfFirst(allLines, visibleCount) : allLines.length;
+
+  if (ownCount > VIRTUALIZE_THRESHOLD && !onAddComment && !renderLineAttachment) {
     return (
       <VirtualUnifiedDiff
         allLines={allLines}
@@ -78,7 +90,7 @@ export function UnifiedDiffView({
         <col />
       </colgroup>
       <tbody>
-        {allLines.slice(0, onAddComment ? visibleCount : allLines.length).map((line, i) => {
+        {allLines.slice(0, end).map((line, i) => {
           const inlineData = inlineMap.get(i);
           const inlineChanges: InlineChange[] | undefined = inlineData
             ? line.type === 'delete'
@@ -96,7 +108,7 @@ export function UnifiedDiffView({
           const attachment = renderLineAttachment?.(line);
 
           return (
-            <Fragment key={i}>
+            <Fragment key={lineKey(line, i)}>
               <DiffLineRow
                 line={line}
                 inlineChanges={inlineChanges}
@@ -131,11 +143,11 @@ export function UnifiedDiffView({
             </Fragment>
           );
         })}
-        {onAddComment && allLines.length > visibleCount && (
+        {end < allLines.length && (
           <tr>
             <td colSpan={3} className="p-3">
               <Button variant="secondary" size="md" onClick={() => setVisibleCount((n) => n + 500)}>
-                Show next {Math.min(500, allLines.length - visibleCount)} lines
+                Show next {Math.min(500, ownCount - visibleCount)} lines
               </Button>
             </td>
           </tr>
@@ -182,7 +194,7 @@ function VirtualUnifiedDiff({
               <div
                 key={i}
                 data-index={i}
-                data-hunk-header=""
+                data-hunk-header={line.gap?.last ? undefined : ''}
                 ref={virtualizer.measureElement}
                 // style: virtualizer absolute positioning + translateY offset computed per row
                 style={{
@@ -199,7 +211,7 @@ function VirtualUnifiedDiff({
                   style={{ backgroundColor: 'var(--color-diff-hunk-header-bg)', height: '28px' }}
                 >
                   <div className="px-2 text-[11px] text-[var(--color-diff-hunk-header-text)] select-none leading-[28px]">
-                    {line.content}
+                    <HunkHeader line={line} />
                   </div>
                 </div>
               </div>
@@ -237,6 +249,8 @@ function VirtualUnifiedDiff({
               key={i}
               data-index={i}
               data-line-kind={lineKind}
+              data-place={placeOf(line)}
+              data-revealed={line.revealed || undefined}
               ref={virtualizer.measureElement}
               // style: virtualizer absolute positioning + line-type-driven bg — both computed per row
               style={{

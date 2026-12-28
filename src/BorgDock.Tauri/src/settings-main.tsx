@@ -6,10 +6,12 @@ import { SettingsApp } from '@/components/settings/SettingsApp';
 import { followUpdateStatus } from '@/runtime/update-status';
 import { startResponsivenessMonitor } from '@/services/responsiveness';
 import { startWindowTheme } from '@/utils/theme';
+import { startWindowFrame } from '@/utils/window-frame';
 
 // Theme and reduced motion follow the saved settings (and later changes from
 // any window); public/theme-boot.js already set them before first paint.
 startWindowTheme();
+startWindowFrame();
 startResponsivenessMonitor();
 // The main window sends the update notifications; this one only shows the status.
 followUpdateStatus();

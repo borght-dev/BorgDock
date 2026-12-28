@@ -175,6 +175,7 @@ export function CommitHead({
  * a commit's.
  */
 export function CommitDiff({
+  repository,
   load,
   commitSha,
   splitDiff,
@@ -183,6 +184,7 @@ export function CommitDiff({
   onRetry,
   onCopyPath,
 }: {
+  repository: { owner: string; repo: string };
   load: Load<DiffFile[]> | null;
   commitSha: string | null;
   splitDiff: boolean;
@@ -231,6 +233,7 @@ export function CommitDiff({
             </header>
             <DiffFileSection
               file={file}
+              source={{ ...repository, path: file.filename, ref: commitSha }}
               header={false}
               viewMode={splitDiff ? 'split' : 'unified'}
               onCopyPath={onCopyPath}

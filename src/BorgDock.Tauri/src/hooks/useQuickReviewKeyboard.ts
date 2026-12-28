@@ -11,8 +11,8 @@ import { useQuickReviewStore } from '@/stores/quick-review-store';
  * - In the file walk: `v` mark reviewed and next, `n` / `p` change files,
  *   `j` / `k` scroll vertically, `h` / `l` scroll horizontally, `w` wraps
  *   lines, `e` switches a Markdown, HTML or SVG file between its rendered
- *   page and its diff, `d` opens the description, `]` folds the context
- *   panel, `1`–`4` pick its tab, `s` switches between changes since the last
+ *   page and its diff, `f` between the diff and the full file, `d` opens the
+ *   description, `]` folds the context panel, `1`–`4` pick its tab, `s` switches between changes since the last
  *   review and all files, `r` request changes, `c` comment, `t` / `Shift+T`
  *   the next / previous open review thread, `Escape` back to the card. Once
  *   every file is reviewed: `Enter` / `a` approve.
@@ -34,6 +34,7 @@ export type QuickReviewKey =
   | 'a'
   | 'w'
   | 'e'
+  | 'f'
   | 'i'
   | 'd'
   | ']'
