@@ -1,7 +1,11 @@
 import { forwardRef, useImperativeHandle, useLayoutEffect, useMemo, useRef } from 'react';
 import { Markdown } from '@/components/shared/Markdown';
+import { wideTables } from '@/components/shared/wide-tables';
+import { rehypeBreakableWords } from '@/services/plans/breakable-words';
 import { remarkPlanLinks } from '@/services/plans/relative-links';
 import { keepPlace, type PlanScroller, placeIn } from './plan-place';
+
+const REHYPE_PLUGINS = [rehypeBreakableWords];
 
 interface Props {
   text: string;
@@ -24,7 +28,15 @@ export const PlanMarkdown = forwardRef<PlanScroller, Props>(function PlanMarkdow
     if (box.current) box.current.scrollTop = placeIn(place);
   }, [place]);
   const page = useMemo(
-    () => <Markdown remarkPlugins={[[remarkPlanLinks, { base: address }]]}>{text}</Markdown>,
+    () => (
+      <Markdown
+        components={wideTables}
+        rehypePlugins={REHYPE_PLUGINS}
+        remarkPlugins={[[remarkPlanLinks, { base: address }]]}
+      >
+        {text}
+      </Markdown>
+    ),
     [text, address],
   );
   return (

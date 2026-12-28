@@ -9,9 +9,9 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useState } from 'react';
-import { commentMarkdown } from '@/components/pr-detail/CommentItem';
 import { Markdown } from '@/components/shared/Markdown';
 import { Button } from '@/components/shared/primitives';
+import { wideTables } from '@/components/shared/wide-tables';
 import type { AuthorKind } from '@/services/comment-authors';
 import { type ThreadStatus, threadStatus } from '@/services/review-threads';
 import { toastError } from '@/stores/toast-store';
@@ -124,7 +124,7 @@ function ThreadComment({
           <time dateTime={comment.createdAt}>{formatAgo(comment.createdAt)}</time>
         </div>
         <div className="markdown-body">
-          <Markdown previewImages components={commentMarkdown}>
+          <Markdown previewImages components={wideTables}>
             {comment.bodyHtml ?? comment.body}
           </Markdown>
         </div>

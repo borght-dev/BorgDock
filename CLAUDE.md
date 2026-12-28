@@ -597,6 +597,7 @@ A pull request description that links to a plan (`## Plan: *title*` with `…/pl
 - **One `vera` at a time.** Several at once make some answer 78 (signed out) while the sign-in is fine. 66 is not found, 78 signed out; the reason is JSON on stderr, sometimes after a GLib warning.
 - `services/plans/links.ts` (`planLinksOf`) finds the plans. The PDF link opens in the browser like any other link.
 - **The HTML page runs in the same sandboxed preview frame as rendered files** (`components/shared/PreviewFrame`). A link to another page would replace the plan in the frame and the CSP leaves that blank, so the bridge script stops the click; the Markdown view opens links.
+- **A plan's tables are full of whole paths and test names, in code and in plain text.** One that cannot break sets its column's width, and the last column falls outside the panel. `rehypeBreakableWords` gives long words `<wbr>`s after separators and at capitals; a table that is still too wide scrolls by itself (`components/shared/wide-tables`, shared with PR comments). Try a layout change on a real plan: made-up ones have short words.
 - A plan window is labelled `plan-<hash>` per plan and version (`open_plan_window`): any number side by side, and opening the same plan again brings its window to the front. They share one saved size and position (`window_geometry`).
 - The diff's header follows the diff's own width (`@container qr-pane`), not the window's: with the plan open it is narrow in a wide window.
 

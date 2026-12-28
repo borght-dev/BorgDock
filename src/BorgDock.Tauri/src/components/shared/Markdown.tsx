@@ -95,6 +95,8 @@ interface MarkdownProps {
   onImagePreview?: (src: string) => void;
   /** Remark plugins run after GFM, on the markdown tree, where every node has its source lines. */
   remarkPlugins?: Options['remarkPlugins'];
+  /** Rehype plugins run last, on the sanitized HTML tree. */
+  rehypePlugins?: NonNullable<Options['rehypePlugins']>;
   /** Renderers that replace or add to the standard ones. Keep the object's identity stable. */
   components?: Components;
   /**
@@ -116,6 +118,7 @@ export function Markdown({
   previewImages = false,
   onImagePreview,
   remarkPlugins,
+  rehypePlugins = [],
   components,
   dataAttributes,
 }: MarkdownProps) {
@@ -141,9 +144,12 @@ export function Markdown({
   return (
     <ReactMarkdown
       remarkPlugins={remarkPlugins ? [remarkGfm, ...remarkPlugins] : [remarkGfm]}
-      rehypePlugins={
-        allowRawHtml ? [rehypeRaw, rehypeWorkItemRefs, sanitize] : [rehypeWorkItemRefs, sanitize]
-      }
+      rehypePlugins={[
+        ...(allowRawHtml ? [rehypeRaw] : []),
+        rehypeWorkItemRefs,
+        sanitize,
+        ...rehypePlugins,
+      ]}
       components={components ? { ...standard, ...components } : standard}
     >
       {children}

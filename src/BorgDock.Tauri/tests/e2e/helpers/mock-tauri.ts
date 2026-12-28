@@ -275,7 +275,7 @@ export const DEFAULT_HANDLERS: MockHandlers = {
   plan_read: (args: Record<string, unknown>) => ({
     text:
       args.format === 'md'
-        ? '# Order plan\n\n## Decisions\n\nThe handler validates the request.'
+        ? '# Order plan\n\n## Decisions\n\nThe handler validates the request.\n\n| File | Change |\n| --- | --- |\n| `src/storefront/checkout/discounts/__tests__/DiscountRefusalReasonMessage.integration.test.tsx` | One case per reason |'
         : '<!doctype html><html><head></head><body><h1>Order plan</h1><a href="https://example.com">Board</a></body></html>',
     ageSeconds: 0,
   }),

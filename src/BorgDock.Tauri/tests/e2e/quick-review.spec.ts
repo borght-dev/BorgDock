@@ -144,6 +144,11 @@ test('reads the plan a description links to beside the diff, and pops it out', a
   await expect(reader.getByRole('heading', { name: 'Decisions' })).toBeVisible();
   await expect(page.locator('.qr-pane')).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('plan-beside-diff.png') });
+  // A long path in a table wraps or scrolls there; the plan itself never scrolls sideways.
+  const sideways = await reader
+    .locator('.bd-plan__scroll')
+    .evaluate((box) => box.scrollWidth - box.clientWidth);
+  expect(sideways).toBe(0);
 
   // The plan's own page. A link in it never takes the reader off the plan.
   await reader.getByRole('button', { name: 'HTML' }).click();

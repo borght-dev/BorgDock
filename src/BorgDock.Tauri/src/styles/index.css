@@ -1448,6 +1448,15 @@ select.field-input option {
 .markdown-body tr:last-child td {
   border-bottom: none;
 }
+/* components/shared/wide-tables.tsx */
+.markdown-body .bd-wide-table {
+  overflow-x: auto;
+  margin-bottom: 12px;
+}
+.markdown-body .bd-wide-table table {
+  overflow-wrap: normal;
+  margin-bottom: 0;
+}
 .markdown-body td:first-child {
   font-weight: 500;
   white-space: nowrap;

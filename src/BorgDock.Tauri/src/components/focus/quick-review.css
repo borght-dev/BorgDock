@@ -1347,14 +1347,6 @@ button.qr-cb:disabled {
 .qr-discussion .markdown-body :is(p, li) {
   max-width: 90ch;
 }
-.qr-comment-table {
-  overflow-x: auto;
-  margin-bottom: 12px;
-}
-.markdown-body .qr-comment-table table {
-  overflow-wrap: normal;
-  margin-bottom: 0;
-}
 .qr-discussion .markdown-body > :last-child {
   margin-bottom: 0;
 }

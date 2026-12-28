@@ -58,6 +58,14 @@ export function refusalFor(campaign: Campaign | null, basket: Basket, now: Date)
 
 A code can fail more than one check. The first one in the table wins, so a shopper is never told to add to the basket for a campaign that has ended.
 
+## Files
+
+| File | Change |
+| --- | --- |
+| \`storefront/src/checkout/discounts/DiscountRefusalReasonMessage.tsx\` | One sentence per reason |
+| \`storefront/src/checkout/discounts/__tests__/DiscountRefusalReasonMessage.integration.test.tsx\` | One case per reason |
+| \`checkout/basket-totals.ts\` | \`refusalFor\` |
+
 ## Tests
 
 - One case per reason in \`basket-totals.test.ts\`.
