@@ -201,8 +201,10 @@ async fn run_vera(args: &[String]) -> Result<String, PlanProblem> {
     }
 }
 
+/// Without `--no-remote`, `whoami` also asks GitHub, Azure DevOps and the proof
+/// store who you are: seconds of waiting on a busy machine for nothing used here.
 async fn signed_in_hub() -> Result<String, PlanProblem> {
-    let identity = run_vera(&["whoami".to_owned()]).await?;
+    let identity = run_vera(&["whoami".to_owned(), "--no-remote".to_owned()]).await?;
     serde_json::from_str::<serde_json::Value>(&identity)
         .ok()
         .and_then(|identity| identity["hub"].as_str().map(str::to_owned))
