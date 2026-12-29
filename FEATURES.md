@@ -194,6 +194,7 @@ Ties break on oldest update, then smallest PR. The weights are fixed in code.
 - File walk:
   - Reading orders **Guide** (default), **Folders** and **Commits**, cycled with `O`; Commits walks the commits in order, tracks which you read and offers to mark their files reviewed
   - Tree marks reviewed files, drafts, what could break and each file's open threads; mechanical files muted; resizable, width remembered
+  - **Search** above the tree (`/` or `Ctrl+F`): filters the files by name and folder and lists the lines that contain the text, in the diff and in the unchanged rest of each changed file; matches are marked in the code, `Enter` / `Shift+Enter` step through them, a line outside the diff opens in **Full file**, `Esc` ends the search; generated files are searched by name and diff only
   - Folds whitespace-only, import-only and moved hunks
   - **Re-review**: back at a PR you reviewed, only files changed since your review (`S` shows all)
   - Image files as Before / After with zoom and pan; Markdown, HTML and SVG render as the page (`E` switches to the diff), with change marks and comments on changed text in Markdown, and before / after side by side for HTML
@@ -203,7 +204,7 @@ Ties break on oldest update, then smallest PR. The weights are fixed in code.
   - Review threads under the lines they are about, in Unified and Split view: open threads in full, resolved ones folded to one line, comments on code that has since changed in a strip above the file; reply, resolve or open on GitHub; `T` / `Shift+T` next and previous open thread, across files
   - **Skip generated** (lockfiles, `*.generated.*`, `*.g.*`, `generated/`, snapshots, minified files, source maps, root `dist/` / `obj/`), **Previous**, **Next file**, **Mark reviewed & next**
   - Footer decision bar from the first file: overall comment, **Request changes** (`R`), **Comment** (`C`), **Approve** (`A`, or `Enter` once every file is reviewed), **Approve & auto-merge** when auto-merge is off, **Approve & merge** when the PR is red only from failures that are not its doing (admin merge pinned to the reviewed head)
-  - Keys: `v` mark reviewed and next, `n`/`p` next / previous file, `j`/`k` scroll, `h`/`l` scroll sideways, `w` wrap lines, `i` first proof, `d` description, `Esc` back to the card
+  - Keys: `v` mark reviewed and next, `n`/`p` next / previous file, `j`/`k` scroll, `h`/`l` scroll sideways, `w` wrap lines, `i` first proof, `d` description, `/` search, `Esc` back to the card
 - Approvals post after a few seconds' Undo toast ("Approving…", `Z` takes it back); Request changes and Comment post at once
 - **Author run**: "Review <author>'s PRs, oldest first" (context menu) or **Next from <author>** at the end: that author's open PRs, oldest first, leaving out conflicts and PRs failing their own checks, with the reasons at the end
 - **E2E verdict**: reads the repository's E2E report comment and says per failed test whether the PR caused it (a spec it changed, a test tagged with its work item) or not (the same test fails on other PRs too)

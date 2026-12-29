@@ -71,6 +71,16 @@ function useLoaded<T>(
   return state && state.key === key ? state.loaded : LOADING;
 }
 
+function keep(key: string, reading: Promise<string | null>) {
+  texts.set(key, reading);
+  if (texts.size > KEPT_TEXTS) texts.delete(texts.keys().next().value!);
+}
+
+/** Keeps a text that was read another way, so opening the file does not ask GitHub for it. */
+export function keepFileText(file: FileAtRef, text: string) {
+  if (!texts.has(keyOf(file))) keep(keyOf(file), Promise.resolve(text));
+}
+
 /** The text of `file`, null when it is too large, not text or not there. Without an account for its repository, null itself. */
 export function readFileText(file: FileAtRef): Promise<string | null> | null {
   const key = keyOf(file);
@@ -86,10 +96,9 @@ export function readFileText(file: FileAtRef): Promise<string | null> | null {
     file.ref,
     MAX_PAGE_BYTES,
   );
-  texts.set(key, reading);
+  keep(key, reading);
   // A failed read is asked again next time.
   reading.catch(() => texts.delete(key));
-  if (texts.size > KEPT_TEXTS) texts.delete(texts.keys().next().value!);
   return reading;
 }
 

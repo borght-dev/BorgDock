@@ -758,8 +758,121 @@
   }
 }
 
-.qr-tree {
+/* The search stays in place above the list; the list scrolls. */
+.qr-files-column {
   grid-area: tree;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--color-review-rail-bg);
+}
+.qr-search {
+  flex: none;
+  padding: 10px 10px 8px;
+  border-right: 1px solid var(--color-separator);
+  border-bottom: 1px solid var(--color-separator);
+}
+.qr-search__found {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 6px 0 -2px 2px;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+}
+.qr-search__found > span {
+  flex: 1;
+  min-width: 0;
+}
+.qr-search__note {
+  margin: 4px 2px 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--color-text-tertiary);
+}
+.qr-tree__none {
+  margin: 0;
+  padding: 14px 8px;
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+  overflow-wrap: anywhere;
+}
+/* The lines a search found in a file, under its name. */
+.qr-hits {
+  margin: 0 0 6px;
+}
+.qr-hit {
+  display: grid;
+  grid-template-columns: 34px 8px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 5px;
+  width: 100%;
+  padding: 2px 6px 2px 4px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 18px;
+  text-align: left;
+  cursor: pointer;
+}
+.qr-hit:hover {
+  background: var(--color-surface-hover);
+}
+.qr-hit[aria-current] {
+  background: var(--color-accent-subtle);
+  color: var(--color-text-primary);
+}
+.qr-hit:focus-visible,
+.qr-hits__more:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+.qr-hit code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-code);
+  font-size: 11px;
+}
+.qr-hit__no {
+  text-align: right;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary);
+}
+.qr-hit[data-kind="add"] .qr-hit__sign {
+  color: var(--color-status-green);
+}
+.qr-hit[data-kind="delete"] .qr-hit__sign {
+  color: var(--color-status-red);
+}
+/* Unchanged and outside the diff: there, but not what the PR is about. */
+.qr-hit[data-kind="outside"]:not([aria-current]) code {
+  color: var(--color-text-tertiary);
+}
+.qr-hits__more {
+  margin-left: 47px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--color-text-tertiary);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.qr-hits__more:hover {
+  color: var(--color-text-primary);
+}
+
+.qr-tree {
+  flex: 1;
+  min-height: 0;
   overflow: auto;
   padding: 12px 10px;
   border-right: 1px solid var(--color-separator);
@@ -850,6 +963,16 @@
 /* A long name gives way in the middle: its end tells similar names apart. */
 .qr-file .qr-path--split {
   display: flex;
+}
+/* While searching a name is shown whole, so its match is in view. */
+.qr-file .qr-path--searched {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.qr-path--searched small {
+  display: block;
+  font-size: 11px;
+  color: var(--color-text-tertiary);
 }
 .qr-path__head {
   min-width: 0;

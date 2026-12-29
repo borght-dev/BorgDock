@@ -91,8 +91,13 @@ export function hasHiddenLines(hunks: readonly DiffHunk[]): boolean {
   return mayGoOn(hunks) || hunks.some((_, index) => linesBefore(hunks, index) > 0);
 }
 
+/** A patch keeps a file's byte order mark, a file read as text may not. */
+function withoutMark(line: string): string {
+  return line.startsWith('\ufeff') ? line.slice(1) : line;
+}
+
 function fileLines(text: string): string[] {
-  const lines = text.split('\n');
+  const lines = withoutMark(text).split('\n');
   if (lines.at(-1) === '') lines.pop();
   return lines;
 }
@@ -105,7 +110,10 @@ export function readGaps(hunks: readonly DiffHunk[], text: string): DiffLine[][]
   const lines = fileLines(text);
   const sameFile = hunks.every((hunk) =>
     hunk.lines.every(
-      (line) => line.newLineNumber === undefined || lines[line.newLineNumber - 1] === line.content,
+      (line) =>
+        line.newLineNumber === undefined ||
+        lines[line.newLineNumber - 1] ===
+          (line.newLineNumber === 1 ? withoutMark(line.content) : line.content),
     ),
   );
   if (!sameFile) return null;

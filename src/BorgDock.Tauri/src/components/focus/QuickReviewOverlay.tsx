@@ -32,6 +32,7 @@ import { PlanReader } from '@/components/plan/PlanReader';
 import type { PlanScroller } from '@/components/plan/plan-place';
 import { checkCountsFor, prRowKey } from '@/components/pr/pr-card-data';
 import { DiffFileSection } from '@/components/pr-detail/diff/DiffFileSection';
+import { DiffSearchContext } from '@/components/pr-detail/diff/diff-search';
 import { ImageDiff } from '@/components/pr-detail/diff/ImageDiff';
 import {
   type HtmlView,
@@ -49,9 +50,11 @@ import { usePrefetchReviewSnapshot } from '@/hooks/usePrefetchReviewSnapshot';
 import { usePrReviewThreads } from '@/hooks/usePrReviewThreads';
 import { useQuickReviewDocument } from '@/hooks/useQuickReviewDocument';
 import { type QuickReviewKeymap, useQuickReviewKeyboard } from '@/hooks/useQuickReviewKeyboard';
+import { keepFileText } from '@/hooks/useRenderedFile';
 import { useResizableWidth } from '@/hooks/useResizableWidth';
 import { useReviewCommits } from '@/hooks/useReviewCommits';
 import { useReviewReadiness } from '@/hooks/useReviewReadiness';
+import { useReviewSearch } from '@/hooks/useReviewSearch';
 import { useReviewSince } from '@/hooks/useReviewSince';
 import { useRunFit } from '@/hooks/useRunFit';
 import { useWorkItemLinks } from '@/hooks/useWorkItemLinks';
@@ -59,7 +62,6 @@ import { authorCandidates, type RunFit } from '@/services/author-run';
 import { nextFromAuthor, readRunReports, startAuthorRun } from '@/services/author-run-session';
 import { authorKindOf } from '@/services/comment-authors';
 import { hasHiddenLines } from '@/services/diff-context';
-import { parsePatch } from '@/services/diff-parser';
 import { useE2eStore } from '@/services/e2e/load';
 import { isImagePath } from '@/services/github/images';
 import { postComment } from '@/services/github/mutations';
@@ -90,6 +92,7 @@ import {
 import { classifyNoise } from '@/services/review-noise';
 import { firstProofMedia, type ProofImage } from '@/services/review-proof';
 import { queuedOpenPrs } from '@/services/review-queue';
+import { hunkOfHit, hunksOf, type SearchHit } from '@/services/review-search';
 import { reviewSignals } from '@/services/review-signals';
 import { reviewVerb } from '@/services/review-since';
 import {
@@ -142,11 +145,12 @@ import {
   ReadingOrderSwitch,
 } from './QuickReviewGuide';
 import { QuickReviewNavigation } from './QuickReviewNavigation';
-import { noiseFolds } from './QuickReviewNoise';
+import { foldKey, noiseFolds } from './QuickReviewNoise';
 import { QuickReviewFiles } from './QuickReviewOverview';
 import { QuickReviewPrHeader } from './QuickReviewPrHeader';
 import { proofCount, proofsFor, QuickReviewProof } from './QuickReviewProof';
 import { RenderedHtmlStrip, RenderedMarkdownStrip } from './QuickReviewRendered';
+import { QuickReviewSearchField } from './QuickReviewSearch';
 import { ReviewSignalChips } from './QuickReviewSignals';
 import { QuickReviewSummary } from './QuickReviewSummary';
 import {
@@ -820,6 +824,7 @@ function QuickReviewWorkspace({
   const threadsStripRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const walkRef = useRef<HTMLElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   // The context panel's left edge widens it; the file list gives way to it.
   const sideWidth = useResizableWidth(walkRef, {
     storageKey: SIDE_WIDTH_KEY,
@@ -912,6 +917,14 @@ function QuickReviewWorkspace({
     )
     .filter((group) => group.files.length > 0);
   const walkFiles = walkGroups.flatMap((group) => group.files);
+  /** On a re-review limited to changes since: the file with just those, when they have a patch. */
+  function sinceVersionOf(path: string | undefined) {
+    return sinceScoped ? since?.files?.find((f) => f.filename === path && f.patch) : undefined;
+  }
+  const search = useReviewSearch(
+    walkFiles.map((f) => sinceVersionOf(f.filename) ?? f),
+    { owner: detail.repoOwner, repo: detail.repoName, sha: snapshot?.pr.headSha ?? '' },
+  );
   const noise = classifyNoise(files);
   const commitsView = order === 'commits';
   const reviewCommits = useReviewCommits(detail, commitsView, commitSha);
@@ -928,9 +941,7 @@ function QuickReviewWorkspace({
   const reviewed = new Set(doc.reviewed);
   const fileIndex = walkFiles.findIndex((f) => f.filename === doc.step);
   const prFile = walkFiles[fileIndex];
-  const sinceFile = sinceScoped
-    ? since?.files?.find((f) => f.filename === prFile?.filename && f.patch)
-    : undefined;
+  const sinceFile = sinceVersionOf(prFile?.filename);
   const file = sinceFile ?? prFile;
   const fileNoise = file
     ? (sinceFile && since?.files ? classifyNoise(since.files) : noise).get(file.filename)
@@ -948,7 +959,7 @@ function QuickReviewWorkspace({
   /** Something other than the text diff is on screen: no lines to wrap, split or comment on. */
   const richDiffVisible = rasterImage || renderedVisible;
   const htmlVisible = renderedVisible && renderKind === 'html';
-  const fileHunks = file?.hunks?.length ? file.hunks : parsePatch(file?.patch ?? '');
+  const fileHunks = file ? hunksOf(file) : [];
   /** The diff leaves some of the file out; a new or deleted file is already whole. */
   const hasFullFile = !!file && !commitsView && !rasterImage && hasHiddenLines(fileHunks);
   const fileView: FileView = renderedVisible
@@ -1363,6 +1374,46 @@ function QuickReviewWorkspace({
     update((d) => ({ ...d, walked: true }));
     setBreakTarget((before) => ({ ...at, at: (before?.at ?? 0) + 1 }));
   }
+  function focusSearch() {
+    searchRef.current?.focus();
+    searchRef.current?.select();
+  }
+  function endSearch() {
+    search.setQuery('');
+    focusCurrentFile(walkRef.current);
+  }
+  /** Opens the walk's file at a place the search found, in the view that shows its line. */
+  function openHit(hit: SearchHit) {
+    if (!ready) return;
+    const { path, line } = hit;
+    // Commits order shows commits, not the file.
+    if (order === 'commits') setOrder('folders');
+    if (path !== prFile?.filename || !line) go(path);
+    setPlanExpanded(false);
+    // A break or thread jumped to earlier would scroll the diff to itself.
+    setBreakTarget(null);
+    setThreadFocus(null);
+    if (line?.revealed) {
+      const text = search.textOf(path);
+      if (text !== null)
+        keepFileText(
+          { owner: detail.repoOwner, repo: detail.repoName, path, ref: doc.headSha },
+          text,
+        );
+      setFullFile(path);
+    } else if (line) {
+      setDiffOnce(path);
+      const version = sinceVersionOf(path);
+      const shown = version ?? files.find((f) => f.filename === path);
+      const key = foldKey(version ? 'since' : 'pr', path, shown ? hunkOfHit(shown, hit) : -1);
+      setOpenedFolds((before) => new Set(before).add(key));
+    }
+    search.aim(hit);
+  }
+  function stepSearch(delta: 1 | -1) {
+    const hit = search.next(prFile?.filename ?? null, delta);
+    if (hit) openHit(hit);
+  }
   function toggleFold(key: string) {
     setOpenedFolds((before) => {
       const next = new Set(before);
@@ -1525,6 +1576,8 @@ function QuickReviewWorkspace({
           '4': () => openContext('comments'),
           ...(plans.length ? { '5': () => openContext('plan') } : {}),
           ...(commitsView ? {} : { t: () => stepThreads(1), T: () => stepThreads(-1) }),
+          '/': focusSearch,
+          'Mod+F': focusSearch,
           z: undoHeldApproval,
           ...(changed ? { s: () => chooseScope(scope === 'since' ? 'all' : 'since') } : {}),
           // Commenting and asking for changes need no file marked.
@@ -1535,7 +1588,7 @@ function QuickReviewWorkspace({
             : own || approveIssue
               ? {}
               : { a: () => approve(false), ...(allReviewed ? { Enter: () => approve() } : {}) }),
-          Escape: planWide ? () => setPlanExpanded(false) : toCard,
+          Escape: planWide ? () => setPlanExpanded(false) : search.pattern ? endSearch : toCard,
         }
       : mode === 'compose'
         ? { Escape: toCard }
@@ -1762,13 +1815,14 @@ function QuickReviewWorkspace({
    */
   const inlineDrafts = !splitDiff && !sinceFile;
   const autoMergeLabel = mergeOffer ? mergeOffer.label.toLowerCase() : 'approve';
+  const escapeLabel = search.pattern ? 'end search' : 'overview';
   const walkShortcuts: Array<readonly [string, string]> =
     allReviewed && own
       ? [
           ['Enter', 'done'],
           ['C', 'comment'],
           ['N/P', commitsView ? 'commit' : 'file'],
-          ['Esc', 'overview'],
+          ['Esc', escapeLabel],
         ]
       : allReviewed
         ? [
@@ -1777,7 +1831,7 @@ function QuickReviewWorkspace({
             ['R', 'request changes'],
             ['C', 'comment'],
             ['N/P', commitsView ? 'commit' : 'file'],
-            ['Esc', 'overview'],
+            ['Esc', escapeLabel],
           ]
         : [
             ...(wrapLines || richDiffVisible ? [] : [['H/L', 'scroll horizontally'] as const]),
@@ -1785,6 +1839,7 @@ function QuickReviewWorkspace({
             ['N/P', commitsView ? 'commit' : 'file'],
             ['V', commitsView || own ? 'read & next' : 'mark & next'],
             ['O', 'reading order'],
+            ['/', 'search'],
             ['D', 'description'],
             [']', 'context panel'],
             ['1–4', 'panel tab'],
@@ -1803,7 +1858,7 @@ function QuickReviewWorkspace({
             ...(richDiffVisible ? [] : [['W', 'wrap lines'] as const]),
             ...(changed ? [['S', 'since my review / all'] as const] : []),
             ...(!own && !approveIssue ? [['A', 'approve'] as const] : []),
-            ['Esc', 'overview'],
+            ['Esc', escapeLabel],
           ];
   const shortcuts: Array<readonly [string, string]> = [
     ...(walking
@@ -2136,43 +2191,53 @@ function QuickReviewWorkspace({
               )}
             </QuickReviewPrHeader>
             <div className="qr-tree-divider" {...treeWidth.separatorProps} />
-            {commitsView ? (
-              <QuickReviewCommitList
-                header={orderSwitch}
-                commits={reviewCommits.commits}
-                currentSha={commitSha}
-                read={commitsRead}
-                onNavigate={goCommit}
-                onToggleRead={toggleCommitRead}
-                onRetry={reviewCommits.retry}
-                filesLeft={progress.left}
-                onMarkFiles={markAllFilesReviewed}
+            <div className="qr-files-column">
+              <QuickReviewSearchField
+                search={search}
+                inputRef={searchRef}
+                onStep={stepSearch}
+                onLeave={endSearch}
               />
-            ) : (
-              <QuickReviewNavigation
-                header={orderSwitch}
-                noise={noise}
-                document={doc}
-                groups={walkGroups}
-                currentPath={prFile?.filename ?? null}
-                onNavigate={go}
-                onToggleReviewed={toggleReviewed}
-                doneWord={own ? 'read' : 'reviewed'}
-                progress={walkProgress}
-                breakCounts={breakCounts}
-                threads={countsByFile(reviewThreads.threads)}
-                changed={changed ?? undefined}
-                unchanged={
-                  sinceScoped && since
-                    ? {
-                        count: files.length - walkFiles.length,
-                        reviewedAgo: formatAgo(since.review.submittedAt),
-                        onShowAll: () => chooseScope('all'),
-                      }
-                    : undefined
-                }
-              />
-            )}
+              {commitsView && !search.pattern ? (
+                <QuickReviewCommitList
+                  header={orderSwitch}
+                  commits={reviewCommits.commits}
+                  currentSha={commitSha}
+                  read={commitsRead}
+                  onNavigate={goCommit}
+                  onToggleRead={toggleCommitRead}
+                  onRetry={reviewCommits.retry}
+                  filesLeft={progress.left}
+                  onMarkFiles={markAllFilesReviewed}
+                />
+              ) : (
+                <QuickReviewNavigation
+                  header={orderSwitch}
+                  noise={noise}
+                  document={doc}
+                  groups={walkGroups}
+                  currentPath={commitsView ? null : (prFile?.filename ?? null)}
+                  onNavigate={go}
+                  search={search}
+                  onOpenHit={openHit}
+                  onToggleReviewed={toggleReviewed}
+                  doneWord={own ? 'read' : 'reviewed'}
+                  progress={walkProgress}
+                  breakCounts={breakCounts}
+                  threads={countsByFile(reviewThreads.threads)}
+                  changed={changed ?? undefined}
+                  unchanged={
+                    sinceScoped && since
+                      ? {
+                          count: files.length - walkFiles.length,
+                          reviewedAgo: formatAgo(since.review.submittedAt),
+                          onShowAll: () => chooseScope('all'),
+                        }
+                      : undefined
+                  }
+                />
+              )}
+            </div>
             <div className="qr-pane">
               {alert}
               {reattachId && (
@@ -2370,180 +2435,188 @@ function QuickReviewWorkspace({
                 data-wrap-lines={wrapLines}
                 data-rendered={renderedVisible ? (renderKind ?? undefined) : undefined}
               >
-                {commitsView ? (
-                  <CommitDiff
-                    repository={{ owner: detail.repoOwner, repo: detail.repoName }}
-                    load={reviewCommits.files}
-                    commitSha={commit?.sha ?? null}
-                    splitDiff={splitDiff}
-                    openedFolds={openedFolds}
-                    onToggleFold={toggleFold}
-                    onRetry={reviewCommits.retry}
-                    onCopyPath={(path) =>
-                      void writeText(path).catch(() => setNotice('Could not copy file path.'))
-                    }
-                  />
-                ) : htmlVisible && prFile ? (
-                  <RenderedHtml
-                    key={renderKey}
-                    ref={htmlRef}
-                    owner={detail.repoOwner}
-                    repo={detail.repoName}
-                    file={prFile}
-                    baseSha={doc.baseSha}
-                    headSha={doc.headSha}
-                    view={htmlView}
-                    fit={htmlFit}
-                    onUnavailable={(reason) =>
-                      setUnrenderable((before) => ({ ...before, [renderKey]: reason }))
-                    }
-                    onLeave={() => focusCurrentFile(walkRef.current)}
-                  />
-                ) : (
-                  file && (
-                    <div key={file.filename} className="qr-diff">
-                      <DiffFileSection
-                        key={`${file.filename}:${doc.headSha}:${doc.baseSha}:${sinceFile ? 'since' : 'all'}`}
-                        file={file}
-                        header={false}
-                        source={
-                          doc.headSha
-                            ? {
-                                owner: detail.repoOwner,
-                                repo: detail.repoName,
-                                path: file.filename,
-                                ref: doc.headSha,
-                              }
-                            : undefined
-                        }
-                        wholeFile={fileView === 'full'}
-                        viewMode={splitDiff && !richDiffVisible ? 'split' : 'unified'}
-                        richContent={
-                          renderedVisible && renderKind === 'markdown' ? (
-                            <RenderedMarkdown
-                              key={renderKey}
-                              file={{
-                                owner: detail.repoOwner,
-                                repo: detail.repoName,
-                                path: file.filename,
-                                ref: doc.headSha,
-                              }}
-                              diff={file}
-                              newFile={file.status === 'added'}
-                              drafts={fileDrafts}
-                              renderDraft={commentView}
-                              onAddComment={
-                                ready && !sinceFile
-                                  ? (line) =>
-                                      addComment({ type: 'add', content: '', newLineNumber: line })
-                                  : undefined
-                              }
-                              onStops={(count) => setStops({ key: renderKey, count, at: 0 })}
-                              onUnavailable={(reason) =>
-                                setUnrenderable((before) => ({ ...before, [renderKey]: reason }))
-                              }
-                            />
-                          ) : richDiffVisible ? (
-                            <ImageDiff
-                              key={`${file.filename}:${doc.headSha}:${doc.baseSha}`}
-                              file={file}
-                              owner={detail.repoOwner}
-                              repo={detail.repoName}
-                              baseSha={doc.baseSha}
-                              headSha={doc.headSha}
-                            />
-                          ) : undefined
-                        }
-                        onCopyPath={(path) =>
-                          void writeText(path).catch(() => setNotice('Could not copy file path.'))
-                        }
-                        onOpenInGitHub={() => void openGitHub()}
-                        onAddComment={inlineDrafts && ready ? addComment : undefined}
-                        hunkFolds={noiseFolds(
-                          file,
-                          fileNoise,
-                          sinceFile ? 'since' : 'pr',
-                          openedFolds,
-                          toggleFold,
-                          (hunk) =>
-                            hunk.lines.some((line) => {
-                              const key = lineAnchor(line);
-                              return (
-                                !!key &&
-                                (fileThreads.byLine.has(key) ||
-                                  (inlineDrafts && commentsByLine.has(key)))
-                              );
-                            }),
+                <DiffSearchContext.Provider
+                  value={search.inDiffOf(commitsView ? null : (file?.filename ?? null))}
+                >
+                  {commitsView ? (
+                    <CommitDiff
+                      repository={{ owner: detail.repoOwner, repo: detail.repoName }}
+                      load={reviewCommits.files}
+                      commitSha={commit?.sha ?? null}
+                      splitDiff={splitDiff}
+                      openedFolds={openedFolds}
+                      onToggleFold={toggleFold}
+                      onRetry={reviewCommits.retry}
+                      onCopyPath={(path) =>
+                        void writeText(path).catch(() => setNotice('Could not copy file path.'))
+                      }
+                    />
+                  ) : htmlVisible && prFile ? (
+                    <RenderedHtml
+                      key={renderKey}
+                      ref={htmlRef}
+                      owner={detail.repoOwner}
+                      repo={detail.repoName}
+                      file={prFile}
+                      baseSha={doc.baseSha}
+                      headSha={doc.headSha}
+                      view={htmlView}
+                      fit={htmlFit}
+                      onUnavailable={(reason) =>
+                        setUnrenderable((before) => ({ ...before, [renderKey]: reason }))
+                      }
+                      onLeave={() => focusCurrentFile(walkRef.current)}
+                    />
+                  ) : (
+                    file && (
+                      <div key={file.filename} className="qr-diff">
+                        <DiffFileSection
+                          key={`${file.filename}:${doc.headSha}:${doc.baseSha}:${sinceFile ? 'since' : 'all'}`}
+                          file={file}
+                          header={false}
+                          source={
+                            doc.headSha
+                              ? {
+                                  owner: detail.repoOwner,
+                                  repo: detail.repoName,
+                                  path: file.filename,
+                                  ref: doc.headSha,
+                                }
+                              : undefined
+                          }
+                          wholeFile={fileView === 'full'}
+                          viewMode={splitDiff && !richDiffVisible ? 'split' : 'unified'}
+                          richContent={
+                            renderedVisible && renderKind === 'markdown' ? (
+                              <RenderedMarkdown
+                                key={renderKey}
+                                file={{
+                                  owner: detail.repoOwner,
+                                  repo: detail.repoName,
+                                  path: file.filename,
+                                  ref: doc.headSha,
+                                }}
+                                diff={file}
+                                newFile={file.status === 'added'}
+                                drafts={fileDrafts}
+                                renderDraft={commentView}
+                                onAddComment={
+                                  ready && !sinceFile
+                                    ? (line) =>
+                                        addComment({
+                                          type: 'add',
+                                          content: '',
+                                          newLineNumber: line,
+                                        })
+                                    : undefined
+                                }
+                                onStops={(count) => setStops({ key: renderKey, count, at: 0 })}
+                                onUnavailable={(reason) =>
+                                  setUnrenderable((before) => ({ ...before, [renderKey]: reason }))
+                                }
+                              />
+                            ) : richDiffVisible ? (
+                              <ImageDiff
+                                key={`${file.filename}:${doc.headSha}:${doc.baseSha}`}
+                                file={file}
+                                owner={detail.repoOwner}
+                                repo={detail.repoName}
+                                baseSha={doc.baseSha}
+                                headSha={doc.headSha}
+                              />
+                            ) : undefined
+                          }
+                          onCopyPath={(path) =>
+                            void writeText(path).catch(() => setNotice('Could not copy file path.'))
+                          }
+                          onOpenInGitHub={() => void openGitHub()}
+                          onAddComment={inlineDrafts && ready ? addComment : undefined}
+                          hunkFolds={noiseFolds(
+                            file,
+                            fileNoise,
+                            sinceFile ? 'since' : 'pr',
+                            openedFolds,
+                            toggleFold,
+                            (hunk) =>
+                              hunk.lines.some((line) => {
+                                const key = lineAnchor(line);
+                                return (
+                                  !!key &&
+                                  (fileThreads.byLine.has(key) ||
+                                    (inlineDrafts && commentsByLine.has(key)))
+                                );
+                              }),
+                          )}
+                          highlightLine={
+                            breakTarget &&
+                            !sinceFile &&
+                            breakTarget.side === 'new' &&
+                            breakTarget.path === file.filename
+                              ? breakTarget.line
+                              : null
+                          }
+                          renderLineAttachment={(line) => {
+                            const anchor = inlineDrafts ? reviewLineAnchor(line) : null;
+                            const drafts = anchor
+                              ? commentsByLine.get(`${anchor.side}:${anchor.line}`)
+                              : undefined;
+                            const marks = breakMarksFor(line);
+                            const key = lineAnchor(line);
+                            const threads = key ? fileThreads.byLine.get(key) : undefined;
+                            if (!marks && !drafts?.length && !threads?.length) return null;
+                            return (
+                              <>
+                                {marks && <GuideBreakMark breaks={marks} />}
+                                {threads?.map((thread) => (
+                                  <QuickReviewThread
+                                    key={thread.id}
+                                    thread={thread}
+                                    context={threadContext}
+                                    variant="diff"
+                                    focused={thread.id === threadFocus?.id}
+                                  />
+                                ))}
+                                {drafts?.map(commentView)}
+                              </>
+                            );
+                          }}
+                        />
+                        {!inlineDrafts && !richDiffVisible && fileDrafts.map(commentView)}
+                        {allReviewed ? (
+                          <p className="qr-notice qr-notice--done">
+                            <CircleCheck size={16} strokeWidth={2.25} aria-hidden="true" />
+                            {fileIndex === walkFiles.length - 1
+                              ? 'That was the last file.'
+                              : own
+                                ? 'Every file is read.'
+                                : 'Every file is reviewed.'}{' '}
+                            <span className="qr-muted">
+                              {own
+                                ? 'Leave a comment if you like, then press Done.'
+                                : 'Add an overall comment and decide below.'}
+                            </span>
+                          </p>
+                        ) : (
+                          <p className="qr-notice qr-muted">
+                            {renderedVisible && renderKind === 'markdown'
+                              ? sinceFile
+                                ? 'End of file. Press S for the whole PR to comment on a block.'
+                                : 'End of file. Use + beside a changed block to add a draft comment.'
+                              : richDiffVisible
+                                ? 'Check both image revisions, then mark the file reviewed.'
+                                : sinceFile
+                                  ? 'End of the changes since your review. Press S for the whole PR to comment on a line.'
+                                  : `End of the ${fileView === 'full' ? 'file' : 'diff'}. ${
+                                      splitDiff
+                                        ? 'Switch to Unified to comment on a line.'
+                                        : 'Use + beside a line of the diff to add a draft comment.'
+                                    }`}
+                          </p>
                         )}
-                        highlightLine={
-                          breakTarget &&
-                          !sinceFile &&
-                          breakTarget.side === 'new' &&
-                          breakTarget.path === file.filename
-                            ? breakTarget.line
-                            : null
-                        }
-                        renderLineAttachment={(line) => {
-                          const anchor = inlineDrafts ? reviewLineAnchor(line) : null;
-                          const drafts = anchor
-                            ? commentsByLine.get(`${anchor.side}:${anchor.line}`)
-                            : undefined;
-                          const marks = breakMarksFor(line);
-                          const key = lineAnchor(line);
-                          const threads = key ? fileThreads.byLine.get(key) : undefined;
-                          if (!marks && !drafts?.length && !threads?.length) return null;
-                          return (
-                            <>
-                              {marks && <GuideBreakMark breaks={marks} />}
-                              {threads?.map((thread) => (
-                                <QuickReviewThread
-                                  key={thread.id}
-                                  thread={thread}
-                                  context={threadContext}
-                                  variant="diff"
-                                  focused={thread.id === threadFocus?.id}
-                                />
-                              ))}
-                              {drafts?.map(commentView)}
-                            </>
-                          );
-                        }}
-                      />
-                      {!inlineDrafts && !richDiffVisible && fileDrafts.map(commentView)}
-                      {allReviewed ? (
-                        <p className="qr-notice qr-notice--done">
-                          <CircleCheck size={16} strokeWidth={2.25} aria-hidden="true" />
-                          {fileIndex === walkFiles.length - 1
-                            ? 'That was the last file.'
-                            : own
-                              ? 'Every file is read.'
-                              : 'Every file is reviewed.'}{' '}
-                          <span className="qr-muted">
-                            {own
-                              ? 'Leave a comment if you like, then press Done.'
-                              : 'Add an overall comment and decide below.'}
-                          </span>
-                        </p>
-                      ) : (
-                        <p className="qr-notice qr-muted">
-                          {renderedVisible && renderKind === 'markdown'
-                            ? sinceFile
-                              ? 'End of file. Press S for the whole PR to comment on a block.'
-                              : 'End of file. Use + beside a changed block to add a draft comment.'
-                            : richDiffVisible
-                              ? 'Check both image revisions, then mark the file reviewed.'
-                              : sinceFile
-                                ? 'End of the changes since your review. Press S for the whole PR to comment on a line.'
-                                : `End of the ${fileView === 'full' ? 'file' : 'diff'}. ${
-                                    splitDiff
-                                      ? 'Switch to Unified to comment on a line.'
-                                      : 'Use + beside a line of the diff to add a draft comment.'
-                                  }`}
-                        </p>
-                      )}
-                    </div>
-                  )
-                )}
+                      </div>
+                    )
+                  )}
+                </DiffSearchContext.Provider>
               </div>
             </div>
             {contextOpen && <div className="qr-side-divider" {...sideWidth.separatorProps} />}

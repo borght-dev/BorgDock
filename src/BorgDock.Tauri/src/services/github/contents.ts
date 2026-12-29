@@ -53,6 +53,51 @@ export async function getTextFileAtRef(
   }
 }
 
+/** Files one request asks for: GitHub answers a larger one slowly. */
+export const TEXT_FILES_PER_REQUEST = 20;
+
+interface GitHubBlob {
+  text?: string | null;
+  isTruncated?: boolean;
+}
+
+/**
+ * Up to `TEXT_FILES_PER_REQUEST` text files as they are at `ref`, in one
+ * request. A file that is not there, is not text or is over GitHub's 512 KB
+ * is null.
+ */
+export async function getTextFilesAtRef(
+  client: Pick<GitHubClient, 'graphql'>,
+  owner: string,
+  repo: string,
+  paths: readonly string[],
+  ref: string,
+): Promise<Map<string, string | null>> {
+  const declared = paths.map((_, i) => `, $f${i}: String!`).join('');
+  const fields = paths
+    .map((_, i) => `f${i}: object(expression: $f${i}) { ... on Blob { text isTruncated } }`)
+    .join(' ');
+  const data = await client.graphql<{
+    repository: Record<string, GitHubBlob | null> | null;
+  }>(
+    `query FileTexts($owner: String!, $repo: String!${declared}) {
+      repository(owner: $owner, name: $repo) { ${fields} }
+      rateLimit { cost remaining limit resetAt }
+    }`,
+    {
+      owner,
+      repo,
+      ...Object.fromEntries(paths.map((path, i) => [`f${i}`, `${ref}:${path}`])),
+    },
+  );
+  return new Map(
+    paths.map((path, i) => {
+      const blob = data.repository?.[`f${i}`];
+      return [path, blob && !blob.isTruncated ? (blob.text ?? null) : null];
+    }),
+  );
+}
+
 /**
  * Any file as it is at `ref`, base64-encoded, or null when it is not there or
  * is larger than `maxBytes`. The contents API leaves out the content of a

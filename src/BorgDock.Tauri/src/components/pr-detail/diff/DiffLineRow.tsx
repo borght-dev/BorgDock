@@ -1,5 +1,5 @@
 import { MessageSquare, Plus } from 'lucide-react';
-import { placeOf } from '@/services/diff-context';
+import { lineKey, placeOf } from '@/services/diff-context';
 import type { DiffLine, HighlightSpan, InlineChange } from '@/types';
 import { DiffLineContent } from './DiffLineContent';
 import { HunkHeader } from './HunkHeader';
@@ -116,6 +116,7 @@ export function DiffLineRow({
         <span className="select-none text-[var(--color-diff-line-number)] mr-1">{prefix}</span>
         <DiffLineContent
           content={line.content}
+          place={lineKey(line, 0)}
           inlineChanges={inlineChanges}
           syntaxSpans={syntaxSpans}
         />

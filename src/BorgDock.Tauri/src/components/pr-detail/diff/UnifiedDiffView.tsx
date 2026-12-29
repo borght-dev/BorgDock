@@ -1,5 +1,5 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { Fragment, type ReactNode, useMemo, useRef, useState } from 'react';
+import { Fragment, type ReactNode, useContext, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/shared/primitives';
 import { lineKey, placeOf } from '@/services/diff-context';
 import { computeInlineChanges, findLinePairs } from '@/services/diff-parser';
@@ -7,6 +7,7 @@ import type { DiffHunk, DiffLine, HighlightSpan, InlineChange, ReviewThread } fr
 import { InlineThread } from '../InlineThread';
 import { DiffLineContent } from './DiffLineContent';
 import { DiffLineRow } from './DiffLineRow';
+import { DiffSearchContext } from './diff-search';
 import { HunkHeader } from './HunkHeader';
 
 const VIRTUALIZE_THRESHOLD = 500;
@@ -65,6 +66,13 @@ export function UnifiedDiffView({
   }, [allLines]);
 
   const ownCount = useMemo(() => allLines.filter((line) => !line.revealed).length, [allLines]);
+  // A search that goes to a line further down shows the lines up to it.
+  const searchedLine = useContext(DiffSearchContext)?.current;
+  const ownUpToSearched = useMemo(() => {
+    const at = searchedLine ? allLines.findIndex((l) => lineKey(l, -1) === searchedLine) : -1;
+    return allLines.slice(0, at + 1).filter((line) => !line.revealed).length;
+  }, [allLines, searchedLine]);
+  if (ownUpToSearched > visibleCount) setVisibleCount(ownUpToSearched);
   const end = onAddComment ? endOfFirst(allLines, visibleCount) : allLines.length;
 
   if (ownCount > VIRTUALIZE_THRESHOLD && !onAddComment && !renderLineAttachment) {
@@ -283,6 +291,7 @@ function VirtualUnifiedDiff({
                   </span>
                   <DiffLineContent
                     content={line.content}
+                    place={lineKey(line, 0)}
                     inlineChanges={inlineChanges}
                     syntaxSpans={syntaxSpans}
                   />
