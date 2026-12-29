@@ -12,6 +12,7 @@ const WorkItemDetailView = lazy(() =>
   })),
 );
 
+import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 import { isOverlayOpen, popView } from '@/services/navigation';
 import { type MainView, useUiStore } from '@/stores/ui-store';
 import { motionMs, motionOK, supportsViewTransitions } from '@/utils/motion';
@@ -25,6 +26,10 @@ const MOUSE_BACK_BUTTON = 3;
 function viewKey(view: DetailView): string {
   if (view.kind === 'pr-detail') return `pr:${view.owner}/${view.repo}#${view.number}`;
   return `wi:${view.id}`;
+}
+
+function detailLabel(view: DetailView): string {
+  return view.kind === 'pr-detail' ? 'The pull request' : 'The work item';
 }
 
 function DetailBody({ view }: { view: DetailView }) {
@@ -183,15 +188,17 @@ export function ViewStack() {
             if (e.target === e.currentTarget) setLeaving(null);
           }}
         >
-          <Suspense
-            fallback={
-              <div role="status" className="bd-detail__state">
-                Loading detail…
-              </div>
-            }
-          >
-            <DetailBody view={exiting} />
-          </Suspense>
+          <ErrorBoundary area={detailLabel(exiting)}>
+            <Suspense
+              fallback={
+                <div role="status" className="bd-detail__state">
+                  Loading detail…
+                </div>
+              }
+            >
+              <DetailBody view={exiting} />
+            </Suspense>
+          </ErrorBoundary>
         </div>
       )}
       {detail !== null && detailKey !== null && (
@@ -206,15 +213,17 @@ export function ViewStack() {
           data-view-key={detailKey}
           tabIndex={-1}
         >
-          <Suspense
-            fallback={
-              <div role="status" className="bd-detail__state">
-                Loading detail…
-              </div>
-            }
-          >
-            <DetailBody view={detail} />
-          </Suspense>
+          <ErrorBoundary area={detailLabel(detail)}>
+            <Suspense
+              fallback={
+                <div role="status" className="bd-detail__state">
+                  Loading detail…
+                </div>
+              }
+            >
+              <DetailBody view={detail} />
+            </Suspense>
+          </ErrorBoundary>
         </div>
       )}
     </div>

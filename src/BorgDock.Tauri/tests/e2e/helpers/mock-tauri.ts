@@ -261,6 +261,7 @@ export const DEFAULT_HANDLERS: MockHandlers = {
     unreadCapacity: 5000,
   },
   set_taskbar_badge: null,
+  autostart_use_launcher: null,
   // File previews: the app hands a page to its sandboxed frame from a loopback
   // server. Here the page becomes a blob, which runs because the dev server
   // sends no CSP.

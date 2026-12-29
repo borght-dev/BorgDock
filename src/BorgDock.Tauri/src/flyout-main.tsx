@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom/client';
 import './styles/index.css';
 import { FlyoutApp } from './components/flyout/FlyoutApp';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
-import { attachConsoleBridge, createLogger } from './services/logger';
+import { startWindowLog } from './services/logger';
 import { startResponsivenessMonitor } from './services/responsiveness';
 import { disableDefaultContextMenu } from './utils/disable-default-context-menu';
 import { startWindowTheme } from './utils/theme';
@@ -16,21 +16,8 @@ disableDefaultContextMenu();
 
 // Route console.* into tauri-plugin-log so logs from the flyout reach
 // %APPDATA%/BorgDock/logs/borgdock.log alongside main-window logs.
-attachConsoleBridge();
+const bootLog = startWindowLog('flyout');
 startResponsivenessMonitor();
-
-const bootLog = createLogger('flyout-boot');
-
-window.addEventListener('error', (e) => {
-  bootLog.error('window error', e.error ?? e.message, {
-    filename: e.filename,
-    lineno: e.lineno,
-    colno: e.colno,
-  });
-});
-window.addEventListener('unhandledrejection', (e) => {
-  bootLog.error('unhandled promise rejection', e.reason);
-});
 
 bootLog.info('bootstrap start', {
   href: window.location.href,

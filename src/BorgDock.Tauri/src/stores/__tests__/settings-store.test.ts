@@ -230,6 +230,59 @@ describe('settings-store', () => {
       expect(useSettingsStore.getState().isLoading).toBe(false);
     });
 
+    it('keeps the settings it read when the keyring is locked', async () => {
+      const { invoke } = await import('@tauri-apps/api/core');
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const repos = [
+        {
+          owner: 'acme',
+          name: 'api',
+          enabled: true,
+          worktreeBasePath: '',
+          worktreeSubfolder: '',
+        },
+      ];
+      const stored = makeSettings({ setupComplete: true, repos });
+      stored.ui.runAtStartup = true;
+      vi.mocked(invoke).mockImplementation(async (command) => {
+        if (command === 'load_settings') return stored;
+        throw 'The system keyring is locked.';
+      });
+
+      await useSettingsStore.getState().loadSettings();
+
+      const { settings, hasLoaded } = useSettingsStore.getState();
+      expect(hasLoaded).toBe(true);
+      expect(settings.setupComplete).toBe(true);
+      expect(settings.repos).toEqual(repos);
+      expect(settings.ui.runAtStartup).toBe(true);
+      expect(warn).toHaveBeenCalledOnce();
+      warn.mockRestore();
+    });
+
+    it('keeps the tokens it has when the keyring locks during a session', async () => {
+      const { invoke } = await import('@tauri-apps/api/core');
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const known = makeSettings({ setupComplete: true });
+      known.gitHub.personalAccessToken = 'known-github';
+      known.azureDevOps.personalAccessToken = 'known-ado';
+      useSettingsStore.setState({ settings: known });
+      const stored = makeSettings({ setupComplete: true });
+      stored.ui.theme = 'light';
+      vi.mocked(invoke).mockImplementation(async (command) => {
+        if (command === 'load_settings') return stored;
+        throw 'The system keyring is locked.';
+      });
+
+      await useSettingsStore.getState().loadSettings();
+
+      const { settings } = useSettingsStore.getState();
+      expect(settings.ui.theme).toBe('light');
+      expect(settings.gitHub.personalAccessToken).toBe('known-github');
+      expect(settings.azureDevOps.personalAccessToken).toBe('known-ado');
+      warn.mockRestore();
+    });
+
     it('logs error on failure', async () => {
       const { invoke } = await import('@tauri-apps/api/core');
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});

@@ -1,5 +1,6 @@
 import { error, info } from '@tauri-apps/plugin-log';
 import { useEffect } from 'react';
+import { commands } from '@/generated/commands';
 import type { AppSettings } from '@/types';
 
 /**
@@ -23,6 +24,10 @@ export function useRunAtStartup(settings: AppSettings, settingsLoaded: boolean) 
         } else if (!settings.ui.runAtStartup && currentlyEnabled) {
           await disable();
           info('[autostart] disabled successfully');
+        }
+        if (settings.ui.runAtStartup) {
+          const launcher = await commands.autostartUseLauncher();
+          if (launcher.status === 'error') error(`[autostart] ${launcher.error}`);
         }
       } catch (err) {
         error(`[autostart] failed to sync: ${err}`);

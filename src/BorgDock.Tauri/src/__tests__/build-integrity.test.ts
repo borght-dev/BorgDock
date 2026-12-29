@@ -103,6 +103,11 @@ describe('Build integrity — HTML entry points', () => {
         const src = readFile(entry.script.replace(/^\//, ''));
         expect(src).toMatch(/ErrorBoundary/);
       });
+
+      it('entry module sends its console and uncaught errors to borgdock.log', () => {
+        const src = readFile(entry.script.replace(/^\//, ''));
+        expect(src).toMatch(/startWindowLog\('[a-z-]+'\)/);
+      });
     });
   }
 });

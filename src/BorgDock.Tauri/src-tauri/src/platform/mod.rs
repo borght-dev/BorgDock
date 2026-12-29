@@ -1,3 +1,4 @@
+pub mod autostart;
 pub mod browser_shortcuts;
 #[cfg(target_os = "windows")]
 pub mod click_outside;
@@ -11,6 +12,7 @@ pub mod idle;
 #[cfg(target_os = "linux")]
 mod linux_tray;
 pub mod logs;
+pub mod process_failures;
 pub mod responsiveness;
 pub mod taskbar;
 pub mod theme;

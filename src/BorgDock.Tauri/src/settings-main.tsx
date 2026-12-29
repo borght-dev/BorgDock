@@ -4,6 +4,7 @@ import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 import './styles/index.css';
 import { SettingsApp } from '@/components/settings/SettingsApp';
 import { followUpdateStatus } from '@/runtime/update-status';
+import { startWindowLog } from '@/services/logger';
 import { startResponsivenessMonitor } from '@/services/responsiveness';
 import { startWindowTheme } from '@/utils/theme';
 import { startWindowFrame } from '@/utils/window-frame';
@@ -12,6 +13,7 @@ import { startWindowFrame } from '@/utils/window-frame';
 // any window); public/theme-boot.js already set them before first paint.
 startWindowTheme();
 startWindowFrame();
+startWindowLog('settings');
 startResponsivenessMonitor();
 // The main window sends the update notifications; this one only shows the status.
 followUpdateStatus();

@@ -9,6 +9,7 @@ const DispatchSection = lazy(() =>
 
 import { FocusList } from '@/components/focus';
 import { PrList } from '@/components/pr/PrList';
+import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 
 const WorkItemsSection = lazy(() =>
   import('@/components/work-items/WorkItemsSection').then((module) => ({
@@ -23,6 +24,7 @@ const NotesSection = lazy(() =>
 
 import { type ActiveSection, useUiStore } from '@/stores/ui-store';
 import { motionMs, motionOK } from '@/utils/motion';
+import { SECTION_LABELS } from './Rail';
 
 function SectionBody({ section }: { section: ActiveSection }) {
   switch (section) {
@@ -88,9 +90,11 @@ export const SectionView = memo(function SectionView() {
           aria-hidden="true"
           inert
         >
-          <Suspense fallback={null}>
-            <SectionBody section={outgoing} />
-          </Suspense>
+          <ErrorBoundary area={SECTION_LABELS[outgoing]}>
+            <Suspense fallback={null}>
+              <SectionBody section={outgoing} />
+            </Suspense>
+          </ErrorBoundary>
         </div>
       )}
       <div
@@ -101,9 +105,11 @@ export const SectionView = memo(function SectionView() {
           if (e.target === e.currentTarget) setLeaving(null);
         }}
       >
-        <Suspense fallback={<div role="status">Loading…</div>}>
-          <SectionBody section={active} />
-        </Suspense>
+        <ErrorBoundary area={SECTION_LABELS[active]}>
+          <Suspense fallback={<div role="status">Loading…</div>}>
+            <SectionBody section={active} />
+          </Suspense>
+        </ErrorBoundary>
       </div>
     </div>
   );

@@ -140,6 +140,42 @@ function reuseUnchangedValues<T>(previous: T, next: T): T {
   return changed ? (result as T) : previous;
 }
 
+/** Fills in the secrets from the OS keychain. */
+async function readCredentials(settings: AppSettings): Promise<void> {
+  const ghPat = await invoke<string | null>('get_credential', { service: 'borgdock:github' });
+  if (ghPat) settings.gitHub.personalAccessToken = ghPat;
+
+  const adoPat = await invoke<string | null>('get_credential', {
+    service: 'borgdock:azure_devops',
+  });
+  if (adoPat) {
+    settings.azureDevOps.personalAccessToken = adoPat;
+    // Migration: existing users with a stored PAT but no prior
+    // auto-detect run — pin to PAT mode and mark as detected so
+    // AdoSection's first-mount hook doesn't clobber their choice.
+    if (!settings.azureDevOps.authAutoDetected) {
+      settings.azureDevOps.authMethod = 'pat';
+      settings.azureDevOps.authAutoDetected = true;
+    }
+  }
+
+  for (const conn of settings.sql?.connections ?? []) {
+    const pw = await invoke<string | null>('get_credential', {
+      service: `borgdock:sql:${conn.name}`,
+    });
+    if (pw) conn.password = pw;
+  }
+}
+
+/** Carries over the secrets an earlier read found. */
+function keepCredentials(settings: AppSettings, known: AppSettings): void {
+  settings.gitHub.personalAccessToken ??= known.gitHub.personalAccessToken;
+  settings.azureDevOps.personalAccessToken ??= known.azureDevOps.personalAccessToken;
+  for (const conn of settings.sql?.connections ?? []) {
+    conn.password ??= known.sql.connections.find((c) => c.name === conn.name)?.password;
+  }
+}
+
 let _saveTimer: ReturnType<typeof setTimeout> | undefined;
 let loadRevision = 0;
 
@@ -164,31 +200,14 @@ export const useSettingsStore = create<SettingsState>()((set, get) => ({
     try {
       const settings = await invoke<AppSettings>('load_settings');
 
-      // Hydrate credentials from OS keychain
-      const ghPat = await invoke<string | null>('get_credential', { service: 'borgdock:github' });
-      if (ghPat) settings.gitHub.personalAccessToken = ghPat;
-
-      const adoPat = await invoke<string | null>('get_credential', {
-        service: 'borgdock:azure_devops',
-      });
-      if (adoPat) {
-        settings.azureDevOps.personalAccessToken = adoPat;
-        // Migration: existing users with a stored PAT but no prior
-        // auto-detect run — pin to PAT mode and mark as detected so
-        // AdoSection's first-mount hook doesn't clobber their choice.
-        if (!settings.azureDevOps.authAutoDetected) {
-          settings.azureDevOps.authMethod = 'pat';
-          settings.azureDevOps.authAutoDetected = true;
-        }
-      }
-
-      if (settings.sql?.connections) {
-        for (const conn of settings.sql.connections) {
-          const pw = await invoke<string | null>('get_credential', {
-            service: `borgdock:sql:${conn.name}`,
-          });
-          if (pw) conn.password = pw;
-        }
+      try {
+        await readCredentials(settings);
+      } catch (error) {
+        // A locked keyring says nothing about the settings themselves. Running
+        // on the defaults instead showed the setup wizard and switched off
+        // "Run at startup".
+        console.warn('Settings loaded without their credentials:', error);
+        keepCredentials(settings, get().settings);
       }
 
       if (revision !== loadRevision) return;

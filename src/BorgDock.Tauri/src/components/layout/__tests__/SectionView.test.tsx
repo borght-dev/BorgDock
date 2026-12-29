@@ -7,7 +7,13 @@ vi.mock('@/utils/tauri-persist', () => ({
   persistToTauriStore: vi.fn(() => Promise.resolve()),
   readFromTauriStore: vi.fn(() => Promise.resolve(undefined)),
 }));
-vi.mock('@/components/focus', () => ({ FocusList: () => <div>focus body</div> }));
+const { focus } = vi.hoisted(() => ({ focus: { broken: false } }));
+vi.mock('@/components/focus', () => ({
+  FocusList: () => {
+    if (focus.broken) throw new Error('labels is null');
+    return <div>focus body</div>;
+  },
+}));
 vi.mock('@/components/pr/PrList', () => ({ PrList: () => <div>prs body</div> }));
 vi.mock('@/components/work-items/WorkItemsSection', () => ({
   WorkItemsSection: () => <div>workitems body</div>,
@@ -48,6 +54,23 @@ describe('SectionView', () => {
     render(<SectionView />);
     await act(async () => {});
     expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
+  it('keeps a crashed section to itself: another one opens, and coming back tries again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    focus.broken = true;
+    render(<SectionView />);
+    await act(async () => {});
+    expect(screen.getByRole('alert')).toHaveTextContent('Focus hit an error');
+
+    await act(() => useUiStore.getState().setActiveSection('prs'));
+    expect(screen.getByText('prs body')).toBeInTheDocument();
+    endAnimation(pane('prs body')!);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    focus.broken = false;
+    await act(() => useUiStore.getState().setActiveSection('focus'));
+    expect(pane('focus body')).toHaveAttribute('data-section', 'focus');
   });
 
   it('does not animate on first render', async () => {

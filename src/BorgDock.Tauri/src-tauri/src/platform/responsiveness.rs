@@ -2,7 +2,7 @@
 //! checks every visible window's renderer heartbeat and samples the process's
 //! memory. It logs when one of them stops answering and again when it answers,
 //! with what the renderer last reported (the last click or key press, its JS
-//! heap). WebView2 process failures are logged too.
+//! heap). A web process that dies is `process_failures.rs`.
 //!
 //! The renderer half lives in `src/services/responsiveness.ts`.
 
@@ -452,121 +452,6 @@ impl Memory {
             self.handles, self.gdi_objects, self.user_objects
         );
         memory
-    }
-}
-
-/// Logs WebView2's own verdicts: a renderer it found unresponsive, or a
-/// browser, renderer or GPU process that exited.
-pub fn plugin<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
-    tauri::plugin::Builder::new("responsiveness")
-        .on_webview_ready(|webview| watch_process_failures(&webview))
-        .build()
-}
-
-#[cfg(windows)]
-fn watch_process_failures<R: Runtime>(webview: &tauri::Webview<R>) {
-    let label = webview.label().to_string();
-    let result = webview.with_webview(move |platform| {
-        if let Err(error) = add_process_failed_handler(&platform.controller(), label.clone()) {
-            log::warn!("responsiveness: no process-failure handler for '{label}': {error}");
-        }
-    });
-    if let Err(error) = result {
-        log::warn!(
-            "responsiveness: no process-failure handler for '{}': {error}",
-            webview.label()
-        );
-    }
-}
-
-#[cfg(not(windows))]
-fn watch_process_failures<R: Runtime>(_webview: &tauri::Webview<R>) {}
-
-#[cfg(windows)]
-fn add_process_failed_handler(
-    controller: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller,
-    label: String,
-) -> windows::core::Result<()> {
-    use webview2_com::ProcessFailedEventHandler;
-
-    let mut token = 0i64;
-    unsafe {
-        controller.CoreWebView2()?.add_ProcessFailed(
-            &ProcessFailedEventHandler::create(Box::new(move |_, args| {
-                if let Some(args) = args {
-                    log::error!(
-                        "responsiveness: window '{label}': {}",
-                        describe_failure(&args)
-                    );
-                }
-                Ok(())
-            })),
-            &mut token,
-        )
-    }
-}
-
-#[cfg(windows)]
-fn describe_failure(
-    args: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2ProcessFailedEventArgs,
-) -> String {
-    use webview2_com::Microsoft::Web::WebView2::Win32::{
-        ICoreWebView2ProcessFailedEventArgs2, COREWEBVIEW2_PROCESS_FAILED_KIND,
-        COREWEBVIEW2_PROCESS_FAILED_REASON,
-    };
-    use windows::core::{Interface, PWSTR};
-
-    let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
-    let _ = unsafe { args.ProcessFailedKind(&mut kind) };
-    let mut text = process_failed_kind(kind.0).to_string();
-    if let Ok(details) = args.cast::<ICoreWebView2ProcessFailedEventArgs2>() {
-        let mut reason = COREWEBVIEW2_PROCESS_FAILED_REASON::default();
-        let mut exit_code = 0;
-        let mut description = PWSTR::null();
-        unsafe {
-            let _ = details.Reason(&mut reason);
-            let _ = details.ExitCode(&mut exit_code);
-            let _ = details.ProcessDescription(&mut description);
-        }
-        let description = webview2_com::take_pwstr(description);
-        text.push_str(&format!(
-            " ({}, exit code {exit_code}{})",
-            process_failed_reason(reason.0),
-            if description.is_empty() {
-                String::new()
-            } else {
-                format!(", {description}")
-            }
-        ));
-    }
-    text
-}
-
-fn process_failed_kind(kind: i32) -> &'static str {
-    match kind {
-        0 => "browser process exited",
-        1 => "renderer process exited",
-        2 => "renderer process unresponsive",
-        3 => "frame renderer process exited",
-        4 => "utility process exited",
-        5 => "sandbox helper process exited",
-        6 => "GPU process exited",
-        7 => "PPAPI plugin process exited",
-        8 => "PPAPI broker process exited",
-        _ => "unknown process exited",
-    }
-}
-
-fn process_failed_reason(reason: i32) -> &'static str {
-    match reason {
-        0 => "unexpected",
-        1 => "unresponsive",
-        2 => "terminated",
-        3 => "crashed",
-        4 => "launch failed",
-        5 => "out of memory",
-        6 => "profile deleted",
-        _ => "unknown reason",
     }
 }
 
