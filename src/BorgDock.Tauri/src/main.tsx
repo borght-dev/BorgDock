@@ -4,7 +4,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
 import { startApplicationRuntime } from './runtime/application-runtime';
-import { attachConsoleBridge, createLogger } from './services/logger';
+import { startWindowLog } from './services/logger';
 import './styles/index.css';
 import { startResponsivenessMonitor } from './services/responsiveness';
 import { disableDefaultContextMenu } from './utils/disable-default-context-menu';
@@ -16,10 +16,9 @@ disableDefaultContextMenu();
 // Route all console.* calls into the tauri-plugin-log backend so they land
 // in %APPDATA%/BorgDock/logs/borgdock.log alongside Rust logs. Must run before
 // anything else writes to the console.
-attachConsoleBridge();
+const bootLog = startWindowLog('main');
 startResponsivenessMonitor();
 
-const bootLog = createLogger('boot');
 bootLog.info('main.tsx loaded', {
   url: window.location.href,
   userAgent: navigator.userAgent,

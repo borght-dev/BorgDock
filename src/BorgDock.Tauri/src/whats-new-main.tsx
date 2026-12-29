@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom/client';
 import './styles/index.css';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
 import { WhatsNewApp } from './components/whats-new/WhatsNewApp';
-import { attachConsoleBridge, createLogger } from './services/logger';
+import { startWindowLog } from './services/logger';
 import { startResponsivenessMonitor } from './services/responsiveness';
 import { disableDefaultContextMenu } from './utils/disable-default-context-menu';
 import { startWindowTheme } from './utils/theme';
@@ -15,16 +15,8 @@ startWindowTheme();
 startWindowFrame();
 
 disableDefaultContextMenu();
-attachConsoleBridge();
+const log = startWindowLog('whats-new');
 startResponsivenessMonitor();
-const log = createLogger('whats-new-boot');
-
-window.addEventListener('error', (e) => {
-  log.error('window error', e.error ?? e.message);
-});
-window.addEventListener('unhandledrejection', (e) => {
-  log.error('unhandled rejection', e.reason);
-});
 
 try {
   const root = document.getElementById('root');

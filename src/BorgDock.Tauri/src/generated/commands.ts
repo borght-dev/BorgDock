@@ -418,6 +418,8 @@ export const commands = {
 	 *  GUI thread with the shared timeout, like every window command.
 	 */
 	setTaskbarBadge: (count: number) => typedError<null, string>(__TAURI_INVOKE("set_taskbar_badge", { count })),
+	/**  Called after the autostart plugin wrote or found its entry. */
+	autostartUseLauncher: () => typedError<null, string>(__TAURI_INVOKE("autostart_use_launcher")),
 	/**  The AI accounts found on this machine. No network, no token leaves Rust. */
 	aiUsageAccounts: () => typedError<AiAccount_Serialize[], string>(__TAURI_INVOKE("ai_usage_accounts")),
 	/**

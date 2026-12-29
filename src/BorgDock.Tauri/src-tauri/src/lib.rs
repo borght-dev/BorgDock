@@ -275,6 +275,7 @@ macro_rules! app_commands {
             phone_link::phone_link_pr_views_get,
             phone_link::phone_link_pr_views_put,
             platform::taskbar::set_taskbar_badge,
+            platform::autostart::autostart_use_launcher,
             // AI account usage
             ai_usage::ai_usage_accounts,
             ai_usage::ai_usage_read,
@@ -396,7 +397,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(log_plugin)
-        .plugin(platform::responsiveness::plugin())
+        .plugin(platform::process_failures::plugin())
         .plugin(tauri_plugin_os::init())
         .manage(ProcessState::default())
         .manage(flyout::readiness::FlyoutReadiness::default())

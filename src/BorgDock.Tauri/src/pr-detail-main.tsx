@@ -4,7 +4,7 @@ import './styles/index.css';
 import { PrDetailApp } from './components/pr-detail/PRDetailApp';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
 import { followReviewQueue } from './runtime/review-queue-sync';
-import { attachConsoleBridge, createLogger } from './services/logger';
+import { startWindowLog } from './services/logger';
 import { startResponsivenessMonitor } from './services/responsiveness';
 import { disableDefaultContextMenu } from './utils/disable-default-context-menu';
 import { startWindowTheme } from './utils/theme';
@@ -22,21 +22,8 @@ disableDefaultContextMenu();
 
 // Route console.* into tauri-plugin-log so logs land in %APPDATA%/BorgDock/logs/borgdock.log.
 // Must run before anything else writes to the console.
-attachConsoleBridge();
+const bootLog = startWindowLog('pr-detail');
 startResponsivenessMonitor();
-
-const bootLog = createLogger('pr-detail-boot');
-
-window.addEventListener('error', (e) => {
-  bootLog.error('window error', e.error ?? e.message, {
-    filename: e.filename,
-    lineno: e.lineno,
-    colno: e.colno,
-  });
-});
-window.addEventListener('unhandledrejection', (e) => {
-  bootLog.error('unhandled promise rejection', e.reason);
-});
 
 bootLog.info('bootstrap start', {
   href: window.location.href,

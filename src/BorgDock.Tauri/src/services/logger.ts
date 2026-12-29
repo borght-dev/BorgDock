@@ -164,6 +164,30 @@ export function createLogger(namespace: string): Logger {
 }
 
 /**
+ * What every window does first: its console, uncaught errors and rejected
+ * promises all go to borgdock.log. A window that skips this crashes without a
+ * trace. `window` prefixes the lines ("settings-boot").
+ */
+export function startWindowLog(window: string): Logger {
+  attachConsoleBridge();
+  const log = createLogger(`${window}-boot`);
+  globalThis.addEventListener('error', (e) => {
+    // The browser's note that a resize handler caused another resize; it
+    // delivers the rest in the next frame.
+    if (e.message?.startsWith('ResizeObserver loop')) return;
+    log.error('window error', e.error ?? e.message, {
+      filename: e.filename,
+      lineno: e.lineno,
+      colno: e.colno,
+    });
+  });
+  globalThis.addEventListener('unhandledrejection', (e) => {
+    log.error('unhandled promise rejection', e.reason);
+  });
+  return log;
+}
+
+/**
  * Bridge the browser console so existing `console.log` / `console.warn` /
  * `console.error` calls (not made via createLogger) also flow to the
  * tauri-plugin-log backend. Call this once at app startup in main.tsx.

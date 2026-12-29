@@ -19,6 +19,11 @@ vi.mock('@tauri-apps/plugin-log', () => ({
   error: (...args: unknown[]) => mockError(...args),
 }));
 
+const mockUseLauncher = vi.fn();
+vi.mock('@/generated/commands', () => ({
+  commands: { autostartUseLauncher: () => mockUseLauncher() },
+}));
+
 import { useRunAtStartup } from '../useRunAtStartup';
 
 function makeSettings(runAtStartup: boolean): AppSettings {
@@ -70,6 +75,28 @@ function makeSettings(runAtStartup: boolean): AppSettings {
 describe('useRunAtStartup', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockUseLauncher.mockResolvedValue({ status: 'ok', data: null });
+  });
+
+  it('points the login entry at the launcher, after enabling and at every later start', async () => {
+    mockIsEnabled.mockResolvedValue(false);
+    const { unmount } = renderHook(() => useRunAtStartup(makeSettings(true), true));
+    await vi.waitFor(() => expect(mockUseLauncher).toHaveBeenCalledTimes(1));
+    expect(mockEnable.mock.invocationCallOrder[0]).toBeLessThan(
+      mockUseLauncher.mock.invocationCallOrder[0]!,
+    );
+    unmount();
+
+    mockIsEnabled.mockResolvedValue(true);
+    renderHook(() => useRunAtStartup(makeSettings(true), true));
+    await vi.waitFor(() => expect(mockUseLauncher).toHaveBeenCalledTimes(2));
+  });
+
+  it('leaves the launcher alone when BorgDock does not start at login', async () => {
+    mockIsEnabled.mockResolvedValue(true);
+    renderHook(() => useRunAtStartup(makeSettings(false), true));
+    await vi.waitFor(() => expect(mockDisable).toHaveBeenCalled());
+    expect(mockUseLauncher).not.toHaveBeenCalled();
   });
 
   it('enables autostart when setting is true and currently disabled', async () => {

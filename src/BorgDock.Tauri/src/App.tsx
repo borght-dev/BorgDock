@@ -8,6 +8,7 @@ import { ViewStack } from '@/components/layout/ViewStack';
 import { DependencySheetHost } from '@/components/pr/DependencyUpdates';
 import { T3PrThreadDialog } from '@/components/pr/T3PrThreadDialog';
 import { SplashScreen } from '@/components/SplashScreen';
+import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 import { ToastViewport } from '@/components/shared/Toast';
 import { SetupWizard } from '@/components/wizard/SetupWizard';
 import { useDiskSpace } from '@/hooks/useDiskSpace';
@@ -20,12 +21,16 @@ import { useTheme } from '@/hooks/useTheme';
 import { useWhatsNew } from '@/hooks/useWhatsNew';
 import { useWorktreeMap } from '@/hooks/useWorktreeMap';
 import { createLogger } from '@/services/logger';
+import { useCiGuardStore } from '@/stores/ci-guard-store';
+import { useCiSheetStore } from '@/stores/ci-investigate-store';
+import { useDependencyUpdatesStore } from '@/stores/dependency-updates-store';
 import { useInitStore } from '@/stores/initStore';
 import { useOnboardingStore } from '@/stores/onboarding-store';
 import { usePrStore } from '@/stores/pr-store';
 import { usePrViewStore } from '@/stores/pr-view-store';
 import { useQuickReviewStore } from '@/stores/quick-review-store';
 import { useSettingsStore } from '@/stores/settings-store';
+import { useT3ThreadStore } from '@/stores/t3-thread-store';
 import { useUiStore } from '@/stores/ui-store';
 import { installTestSeed } from '@/test-support/test-seed';
 
@@ -48,6 +53,13 @@ const QuickReviewOverlay = lazy(() =>
   })),
 );
 const log = createLogger('app');
+
+// What Close does on the card of an overlay that crashed.
+const closeQuickReview = () => useQuickReviewStore.getState().endSession();
+const closeThreadDialog = () => useT3ThreadStore.getState().setPendingPr(null);
+const cancelLaunch = () => useCiGuardStore.getState().answer('cancel');
+const closeCiSheet = () => useCiSheetStore.getState().close();
+const closeDependencySheet = () => useDependencyUpdatesStore.getState().closeSheet();
 
 export default function App() {
   useSettingsSync();
@@ -301,15 +313,25 @@ export default function App() {
       </MainWindow>
       <MergeToast />
       {reviewActive && (
-        <Suspense fallback={null}>
-          <QuickReviewOverlay />
-        </Suspense>
+        <ErrorBoundary area="Quick Review" onClose={closeQuickReview}>
+          <Suspense fallback={null}>
+            <QuickReviewOverlay />
+          </Suspense>
+        </ErrorBoundary>
       )}
       <ToastViewport />
-      <T3PrThreadDialog />
-      <LaunchGuardDialog />
-      <CiSheetHost />
-      <DependencySheetHost />
+      <ErrorBoundary area="The thread dialog" onClose={closeThreadDialog}>
+        <T3PrThreadDialog />
+      </ErrorBoundary>
+      <ErrorBoundary area="The launch check" onClose={cancelLaunch}>
+        <LaunchGuardDialog />
+      </ErrorBoundary>
+      <ErrorBoundary area="The CI failure sheet" onClose={closeCiSheet}>
+        <CiSheetHost />
+      </ErrorBoundary>
+      <ErrorBoundary area="The dependency sheet" onClose={closeDependencySheet}>
+        <DependencySheetHost />
+      </ErrorBoundary>
     </div>
   );
 }
