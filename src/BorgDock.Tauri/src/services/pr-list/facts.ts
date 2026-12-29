@@ -48,6 +48,7 @@ export type ReviewKey =
   | 'commented'
   | 'awaitingOthers'
   | 'approved'
+  | 'unavailable'
   | 'none';
 
 export const REVIEW_ORDER: readonly ReviewKey[] = [
@@ -57,6 +58,7 @@ export const REVIEW_ORDER: readonly ReviewKey[] = [
   'commented',
   'awaitingOthers',
   'approved',
+  'unavailable',
   'none',
 ];
 
@@ -67,6 +69,7 @@ export const REVIEW_LABEL: Record<ReviewKey, string> = {
   commented: 'Commented',
   awaitingOthers: 'Awaiting other reviewers',
   approved: 'Approved',
+  unavailable: 'Reviews unavailable',
   none: 'No reviewers',
 };
 
@@ -202,6 +205,7 @@ function timeOf(iso: string | undefined): number {
 }
 
 function reviewOf(pr: PullRequestWithChecks, waitingOnMe: boolean, pushed: boolean): ReviewKey {
+  if (pr.pullRequest.reviewsUnavailable) return 'unavailable';
   if (waitingOnMe) return 'awaitingYou';
   if (pushed) return 'pushed';
   const p = pr.pullRequest;
@@ -270,6 +274,7 @@ export function nextStepOf(f: NextInputs): NextStep {
     return { label: 'Reply to comments', waitingOn: 'you', tone: 'you' };
   if (f.failing) return { label: 'Blocked by shared CI', waitingOn: 'ci', tone: 'block' };
   if (f.running) return { label: 'Checks running', waitingOn: 'ci', tone: 'wait' };
+  if (p.reviewsUnavailable) return { label: 'Awaiting sync', waitingOn: 'reviewers', tone: 'wait' };
   const others = pendingReviewers(f.pr).filter((r) => r.toLowerCase() !== me);
   if (others.length > 0)
     return { label: `Review · ${others.join(', ')}`, waitingOn: 'reviewers', tone: 'them' };

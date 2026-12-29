@@ -92,6 +92,35 @@ describe('FlyoutGlance', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it.each(['row', 'menu'])('sends the displayed commit from the %s merge action', async (via) => {
+    emitTo.mockClear();
+    const ready: FlyoutData = {
+      ...data,
+      pullRequests: [
+        {
+          ...data.pullRequests[0]!,
+          headSha: 'shown',
+          overallStatus: 'green',
+          reviewStatus: 'approved',
+          primaryAction: 'merge',
+        },
+      ],
+    };
+    const { container } = render(<FlyoutGlance data={ready} onClose={vi.fn()} />);
+    if (via === 'row') fireEvent.click(container.querySelector('[data-pr-action="merge"]')!);
+    else {
+      fireEvent.click(container.querySelector('[data-pr-action="more"]')!);
+      fireEvent.click(screen.getByRole('button', { name: 'Merge' }));
+    }
+    await waitFor(() =>
+      expect(emitTo).toHaveBeenCalledWith(
+        'main',
+        'flyout-pr-action',
+        expect.objectContaining({ number: 715, action: 'merge', headSha: 'shown' }),
+      ),
+    );
+  });
+
   it('lists the agents that need you above the pull requests', () => {
     const agents = [
       { itemId: 60214, title: 'Order list loses its scroll position', reason: 'Agent asks in W3' },

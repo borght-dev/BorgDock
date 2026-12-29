@@ -78,7 +78,7 @@ export async function initialize(
     if (cancelled()) return false;
     const cached = usePrStore.getState().pullRequests.length > 0;
     sync.start(true);
-    if (!cached && canRefresh) await sync.refresh();
+    if (!cached && canRefresh) await sync.refresh('first');
     if (cancelled()) return false;
     init.completeStep(step, { count: usePrStore.getState().pullRequests.length });
     step = 'fetch-checks';

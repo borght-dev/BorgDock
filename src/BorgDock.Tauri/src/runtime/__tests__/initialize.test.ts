@@ -60,7 +60,7 @@ describe('initialization', () => {
     ready();
     await initializing;
     expect(integration.start).toHaveBeenCalledWith(true);
-    expect(integration.refresh).toHaveBeenCalledOnce();
+    expect(integration.refresh).toHaveBeenCalledExactlyOnceWith('first');
     expect(useInitStore.getState().isComplete).toBe(true);
   });
 

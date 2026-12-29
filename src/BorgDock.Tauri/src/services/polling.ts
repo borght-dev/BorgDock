@@ -20,7 +20,7 @@ export class PollTimeoutError extends Error {
 }
 
 export class PollingManager<T> {
-  private readonly pollFn: () => Promise<T>;
+  private readonly pollFn: (signal: AbortSignal) => Promise<T>;
   private readonly baseIntervalMs: number;
   private timerId: ReturnType<typeof setTimeout> | null = null;
   private _isPolling = false;
@@ -39,7 +39,7 @@ export class PollingManager<T> {
   private _isRateLimitLow: () => boolean = () => false;
 
   constructor(
-    pollFn: () => Promise<T>,
+    pollFn: (signal: AbortSignal) => Promise<T>,
     intervalMs: number,
     private readonly canPollInBackground?: () => Promise<boolean>,
   ) {
@@ -163,6 +163,7 @@ export class PollingManager<T> {
     this._isPolling = true;
     this._error = null;
     this.pollStartedAt = Date.now();
+    const controller = new AbortController();
     const givenUp = new Promise<never>((_, reject) => {
       this.giveUp = () => reject(new PollTimeoutError());
     });
@@ -170,7 +171,7 @@ export class PollingManager<T> {
     try {
       const result = await within(
         POLL_LIMIT_MS,
-        Promise.race([this.pollFn(), givenUp]),
+        Promise.race([this.pollFn(controller.signal), givenUp]),
         () => new PollTimeoutError(),
       );
       if (this._stopped || generation !== this.generation) return;
@@ -181,6 +182,8 @@ export class PollingManager<T> {
       this._error = error instanceof Error ? error : new Error(String(error));
       this._onError?.(this._error);
     } finally {
+      // Stop any remaining batches when the deadline or a manual retry wins.
+      controller.abort();
       this._isPolling = false;
       this.giveUp = null;
     }
