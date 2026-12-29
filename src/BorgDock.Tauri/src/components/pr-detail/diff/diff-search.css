@@ -1,0 +1,10 @@
+/* A search's matches: in the diff, and in Quick Review's file list. */
+.bd-match {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--color-status-yellow) 34%, transparent);
+  color: inherit;
+}
+.bd-match[data-current] {
+  outline: 1.5px solid var(--color-status-yellow);
+  background: color-mix(in srgb, var(--color-status-yellow) 58%, transparent);
+}

@@ -105,6 +105,14 @@ describe('readGaps', () => {
     expect(readGaps(hunks, text.replace('line 9', 'line nine'))).toBeNull();
   });
 
+  it('reads a file whose patch starts with a byte order mark', () => {
+    const marked = parsePatch('@@ -1,2 +1,3 @@\n \ufeffusing A;\n+using B;\n class C;');
+    expect(readGaps(marked, 'using A;\nusing B;\nclass C;\nend\n')?.at(-1)).toMatchObject([
+      { content: 'end', newLineNumber: 4 },
+    ]);
+    expect(readGaps(marked, '\ufeffusing A;\nusing B;\nclass C;\nend\n')).not.toBeNull();
+  });
+
   it('reads a file with Windows line endings', () => {
     const crlf = parsePatch('@@ -3,3 +3,4 @@\n c\r\n+new\r\n d\r\n e\r');
     expect(readGaps(crlf, 'a\r\nb\r\nc\r\nnew\r\nd\r\ne\r\nf\r\n')?.map((g) => g.length)).toEqual([

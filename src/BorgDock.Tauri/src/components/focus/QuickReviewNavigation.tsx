@@ -1,7 +1,8 @@
 import clsx from 'clsx';
 import { MessageSquare } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/shared/primitives';
+import type { ReviewSearch } from '@/hooks/useReviewSearch';
 import {
   isGeneratedPath,
   type ReviewDocument,
@@ -9,8 +10,10 @@ import {
   type ReviewProgress,
 } from '@/services/quick-review';
 import type { FileNoise } from '@/services/review-noise';
+import type { SearchHit } from '@/services/review-search';
 import type { ThreadCounts } from '@/services/review-threads';
 import { BreakTreeMark } from './QuickReviewGuide';
+import { Marked, QuickReviewHitLines } from './QuickReviewSearch';
 
 interface Props {
   document: ReviewDocument;
@@ -35,6 +38,9 @@ interface Props {
   breakCounts?: ReadonlyMap<string, number>;
   /** Each file's review threads: a count beside it, amber while one is open. */
   threads?: ReadonlyMap<string, ThreadCounts>;
+  /** While it has a query, only the files it found are listed, with the lines it found. */
+  search: ReviewSearch;
+  onOpenHit: (hit: SearchHit) => void;
 }
 
 /** Characters a long file name keeps at its end when it is cut in the middle. */
@@ -50,6 +56,23 @@ function FileName({ name }: { name: string }) {
     <span className="qr-path qr-path--split">
       <span className="qr-path__head">{name.slice(0, -NAME_TAIL)}</span>
       <span className="qr-path__tail">{name.slice(-NAME_TAIL)}</span>
+    </span>
+  );
+}
+
+/** A path the search looked in, whole: its folder too when the match is there. */
+function SearchedName({ path, pattern }: { path: string; pattern: RegExp }) {
+  const cut = path.lastIndexOf('/');
+  const name = path.slice(cut + 1);
+  const matchElsewhere = name.search(pattern) < 0 && path.search(pattern) >= 0;
+  return (
+    <span className="qr-path qr-path--searched">
+      <Marked text={name} pattern={pattern} />
+      {matchElsewhere && (
+        <small>
+          <Marked text={path.slice(0, cut)} pattern={pattern} />
+        </small>
+      )}
     </span>
   );
 }
@@ -76,6 +99,8 @@ export function QuickReviewNavigation({
   breakCounts,
   threads,
   doneWord = 'reviewed',
+  search,
+  onOpenHit,
 }: Props) {
   const [open, setOpen] = useState(false);
   const reviewed = new Set(doc.reviewed);
@@ -83,13 +108,19 @@ export function QuickReviewNavigation({
   const currentRef = useRef<HTMLButtonElement>(null);
   const percent = progress.total ? (progress.reviewed / progress.total) * 100 : 0;
 
-  // Keep the current file in view as the walk moves through the tree.
+  const { pattern } = search;
+  const searching = !!pattern;
+
+  // Keep the current file in view as the walk moves through the tree, and once a search ends.
   useEffect(() => {
-    if (currentPath) currentRef.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [currentPath]);
+    if (currentPath && !searching) currentRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [currentPath, searching]);
 
   return (
-    <nav className={clsx('qr-tree', open && 'qr-files-open')} aria-label="Review path">
+    <nav
+      className={clsx('qr-tree', (open || searching) && 'qr-files-open')}
+      aria-label="Review path"
+    >
       <div className="qr-tree__mobile">
         <Button
           variant="ghost"
@@ -114,7 +145,14 @@ export function QuickReviewNavigation({
         </span>
       </div>
       <div className="qr-file-groups">
+        {pattern && !search.hits.length && !search.reading && (
+          <p className="qr-tree__none">No file name or line has “{search.query.trim()}”.</p>
+        )}
         {groups.map((group) => {
+          const listed = pattern
+            ? group.files.filter((f) => search.files.has(f.filename))
+            : group.files;
+          if (!listed.length) return null;
           const done = group.files.filter((f) => reviewed.has(f.filename)).length;
           return (
             <div
@@ -141,94 +179,115 @@ export function QuickReviewNavigation({
                   {done}/{group.files.length}
                 </span>
               </div>
-              {group.note && <p className="qr-fold__note">{group.note}</p>}
-              {group.files.map((file) => {
+              {group.note && !pattern && <p className="qr-fold__note">{group.note}</p>}
+              {listed.map((file) => {
                 const isDone = reviewed.has(file.filename);
                 const current = currentPath === file.filename;
                 const name = file.filename.split('/').pop() ?? file.filename;
+                const hits = search.files.get(file.filename);
                 const talk = threads?.get(file.filename);
                 const mechanical = noise?.get(file.filename)?.mechanical
                   ? noise.get(file.filename)?.label
                   : null;
                 return (
-                  <div key={file.filename} className="qr-file-row">
-                    <button
-                      type="button"
-                      role="checkbox"
-                      aria-checked={isDone}
-                      aria-label={`${doneWord === 'read' ? 'Read' : 'Reviewed'}: ${name}`}
-                      className="qr-cb"
-                      data-done={isDone || undefined}
-                      disabled={!onToggleReviewed}
-                      onClick={() => onToggleReviewed?.(file.filename)}
-                    >
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="m5 12 5 5L20 7" />
-                      </svg>
-                    </button>
-                    <button
-                      ref={current ? currentRef : undefined}
-                      type="button"
-                      className="qr-file"
-                      data-done={isDone ? 'true' : undefined}
-                      data-generated={isGeneratedPath(file.filename) ? 'true' : undefined}
-                      data-mechanical={mechanical ? 'true' : undefined}
-                      aria-current={current ? 'step' : undefined}
-                      title={file.filename}
-                      onClick={() => {
-                        setOpen(false);
-                        onNavigate(file.filename);
-                      }}
-                    >
-                      <FileName name={name} />
-                      <span className="qr-delta">
-                        <BreakTreeMark count={breakCounts?.get(file.filename) ?? 0} />
-                        {talk && (
-                          <span
-                            className="qr-tree-threads"
-                            data-open={talk.open > 0 || undefined}
-                            role="img"
-                            aria-label={
-                              talk.open > 0
-                                ? `${talk.open} open ${talk.open === 1 ? 'thread' : 'threads'}`
-                                : `${talk.total} ${talk.total === 1 ? 'thread' : 'threads'}, none open`
-                            }
-                            title={
-                              talk.open > 0
-                                ? `${talk.open} open of ${talk.total} ${talk.total === 1 ? 'thread' : 'threads'}`
-                                : `${talk.total} ${talk.total === 1 ? 'thread' : 'threads'}, none open`
-                            }
-                          >
-                            <MessageSquare size={10} strokeWidth={2.5} aria-hidden="true" />
-                            {talk.open || talk.total}
-                          </span>
+                  <Fragment key={file.filename}>
+                    <div className="qr-file-row">
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={isDone}
+                        aria-label={`${doneWord === 'read' ? 'Read' : 'Reviewed'}: ${name}`}
+                        className="qr-cb"
+                        data-done={isDone || undefined}
+                        disabled={!onToggleReviewed}
+                        onClick={() => onToggleReviewed?.(file.filename)}
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="m5 12 5 5L20 7" />
+                        </svg>
+                      </button>
+                      <button
+                        ref={current ? currentRef : undefined}
+                        type="button"
+                        className="qr-file"
+                        data-done={isDone ? 'true' : undefined}
+                        data-generated={isGeneratedPath(file.filename) ? 'true' : undefined}
+                        data-mechanical={mechanical ? 'true' : undefined}
+                        aria-current={current ? 'step' : undefined}
+                        title={file.filename}
+                        onClick={() => {
+                          setOpen(false);
+                          if (pattern) onOpenHit({ path: file.filename, line: null });
+                          else onNavigate(file.filename);
+                        }}
+                      >
+                        {pattern ? (
+                          <SearchedName path={file.filename} pattern={pattern} />
+                        ) : (
+                          <FileName name={name} />
                         )}
-                        {commented.has(file.filename) && (
-                          <span className="qr-has-draft" role="img" aria-label="Has draft comment">
-                            •
-                          </span>
-                        )}
-                        {mechanical && (
-                          <span
-                            className="qr-mechanical"
-                            role="img"
-                            aria-label={`Mechanical: ${mechanical}`}
-                            title={`${mechanical}: folded in the diff`}
-                          >
-                            ≈
-                          </span>
-                        )}
-                        {changed?.has(file.filename) && (
-                          <span
-                            className="qr-changed"
-                            role="img"
-                            aria-label="Changed since your review"
-                          />
-                        )}
-                        <em>+{file.additions}</em> <i>−{file.deletions}</i>
-                      </span>
-                    </button>
-                  </div>
+                        <span className="qr-delta">
+                          <BreakTreeMark count={breakCounts?.get(file.filename) ?? 0} />
+                          {talk && (
+                            <span
+                              className="qr-tree-threads"
+                              data-open={talk.open > 0 || undefined}
+                              role="img"
+                              aria-label={
+                                talk.open > 0
+                                  ? `${talk.open} open ${talk.open === 1 ? 'thread' : 'threads'}`
+                                  : `${talk.total} ${talk.total === 1 ? 'thread' : 'threads'}, none open`
+                              }
+                              title={
+                                talk.open > 0
+                                  ? `${talk.open} open of ${talk.total} ${talk.total === 1 ? 'thread' : 'threads'}`
+                                  : `${talk.total} ${talk.total === 1 ? 'thread' : 'threads'}, none open`
+                              }
+                            >
+                              <MessageSquare size={10} strokeWidth={2.5} aria-hidden="true" />
+                              {talk.open || talk.total}
+                            </span>
+                          )}
+                          {commented.has(file.filename) && (
+                            <span
+                              className="qr-has-draft"
+                              role="img"
+                              aria-label="Has draft comment"
+                            >
+                              •
+                            </span>
+                          )}
+                          {mechanical && (
+                            <span
+                              className="qr-mechanical"
+                              role="img"
+                              aria-label={`Mechanical: ${mechanical}`}
+                              title={`${mechanical}: folded in the diff`}
+                            >
+                              ≈
+                            </span>
+                          )}
+                          {changed?.has(file.filename) && (
+                            <span
+                              className="qr-changed"
+                              role="img"
+                              aria-label="Changed since your review"
+                            />
+                          )}
+                          <em>+{file.additions}</em> <i>−{file.deletions}</i>
+                        </span>
+                      </button>
+                    </div>
+                    {pattern && hits && (
+                      <QuickReviewHitLines
+                        path={file.filename}
+                        hits={hits}
+                        pattern={pattern}
+                        target={search.target}
+                        onOpen={onOpenHit}
+                      />
+                    )}
+                  </Fragment>
                 );
               })}
             </div>

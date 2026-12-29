@@ -172,6 +172,7 @@ export function SplitDiffView({
                     {row.left && (
                       <DiffLineContent
                         content={row.left.content}
+                        place={lineKey(row.left, 0)}
                         inlineChanges={row.leftInline}
                         syntaxSpans={
                           row.leftOrigIdx !== undefined
@@ -199,6 +200,7 @@ export function SplitDiffView({
                     {row.right && (
                       <DiffLineContent
                         content={row.right.content}
+                        place={lineKey(row.right, 0)}
                         inlineChanges={row.rightInline}
                         syntaxSpans={
                           row.rightOrigIdx !== undefined
@@ -442,6 +444,7 @@ function VirtualSplitDiff({
                   {row.left && (
                     <DiffLineContent
                       content={row.left.content}
+                      place={lineKey(row.left, 0)}
                       inlineChanges={row.leftInline}
                       syntaxSpans={
                         row.leftOrigIdx !== undefined
@@ -467,6 +470,7 @@ function VirtualSplitDiff({
                   {row.right && (
                     <DiffLineContent
                       content={row.right.content}
+                      place={lineKey(row.right, 0)}
                       inlineChanges={row.rightInline}
                       syntaxSpans={
                         row.rightOrigIdx !== undefined

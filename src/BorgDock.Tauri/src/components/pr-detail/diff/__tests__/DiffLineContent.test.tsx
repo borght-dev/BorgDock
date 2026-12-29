@@ -2,6 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HighlightSpan, InlineChange } from '@/types';
 import { DiffLineContent } from '../DiffLineContent';
+import { DiffSearchContext } from '../diff-search';
 
 vi.mock('@/services/syntax-highlighter', () => ({
   getHighlightClass: (category: string) => `--color-syntax-${category}`,
@@ -148,5 +149,43 @@ describe('DiffLineContent', () => {
     // Should produce the empty fallback since nothing is renderable
     const span = container.querySelector('span');
     expect(span?.textContent).toBe('\n');
+  });
+
+  describe('with a search', () => {
+    const reveal = vi.fn();
+    function renderSearched(current: string | null, spans?: HighlightSpan[]) {
+      reveal.mockClear();
+      const { container } = render(
+        <DiffSearchContext.Provider value={{ pattern: /save\(o/gi, current, reveal }}>
+          <DiffLineContent
+            content="return save(order) || Save(other);"
+            place="new:4"
+            syntaxSpans={spans}
+          />
+        </DiffSearchContext.Provider>,
+      );
+      return { container, marks: [...container.querySelectorAll('mark')] };
+    }
+
+    it('marks every match and changes no text', () => {
+      const { container, marks } = renderSearched(null);
+      expect(marks.map((mark) => mark.textContent)).toEqual(['save(o', 'Save(o']);
+      expect(container.textContent).toBe('return save(order) || Save(other);');
+      expect(reveal).not.toHaveBeenCalled();
+    });
+
+    it('marks a match that crosses syntax colours in each of them', () => {
+      const { container, marks } = renderSearched(null, [
+        { start: 7, end: 11, category: 'function' as HighlightSpan['category'] },
+      ]);
+      expect(marks.map((mark) => mark.textContent)).toEqual(['save', '(o', 'Save(o']);
+      expect(container.textContent).toBe('return save(order) || Save(other);');
+    });
+
+    it('reveals the first match of the line the search is on', () => {
+      const { marks } = renderSearched('new:4');
+      expect(reveal).toHaveBeenCalledExactlyOnceWith(marks[0]);
+      expect(marks.every((mark) => mark.hasAttribute('data-current'))).toBe(true);
+    });
   });
 });

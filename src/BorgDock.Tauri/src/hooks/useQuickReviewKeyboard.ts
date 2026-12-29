@@ -16,7 +16,8 @@ import { useQuickReviewStore } from '@/stores/quick-review-store';
  *   plan of a PR that links to one, `s` switches between changes since the
  *   last review and all files, `r` request changes, `c` comment, `t` / `Shift+T`
  *   the next / previous open review thread, `Escape` back to the card. Once
- *   every file is reviewed: `Enter` / `a` approve.
+ *   every file is reviewed: `Enter` / `a` approve. `/` or `Ctrl+F` searches
+ *   the files, `Ctrl+F` also from a text field.
  * - Anywhere: `i` opens the first proof image or recording, `z` takes back
  *   an approval while its Undo toast is up.
  */
@@ -50,6 +51,8 @@ export type QuickReviewKey =
   | 'o'
   | 't'
   | 'T'
+  | '/'
+  | 'Mod+F'
   | 'z';
 
 export type QuickReviewKeymap = Partial<Record<QuickReviewKey, () => void>>;
@@ -58,11 +61,16 @@ export type QuickReviewKeymap = Partial<Record<QuickReviewKey, () => void>>;
 const ACTIVATABLE = 'button,a[href],summary,[role="button"],[role="link"],[role="tab"]';
 const TYPING = 'input,textarea,select,[contenteditable="true"]';
 
+function isFind(event: KeyboardEvent): boolean {
+  const mod = event.ctrlKey || event.metaKey;
+  return mod && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f';
+}
+
 /**
  * The one keyboard listener of the Quick Review overlay. The caller passes the
  * keymap of the state it is in (card, walk, composer, summary); `undefined`
- * turns the listener off. Nothing fires while typing, with Ctrl / Cmd / Alt
- * held, while a review is being submitted, or when another handler already
+ * turns the listener off. Nothing but `Mod+F` fires while typing or with Ctrl /
+ * Cmd / Alt held, and nothing while a review is being submitted, or when another handler already
  * took the key.
  */
 export function useQuickReviewKeyboard(keymap?: QuickReviewKeymap) {
@@ -75,18 +83,22 @@ export function useQuickReviewKeyboard(keymap?: QuickReviewKeymap) {
     const handleKeyDown = (event: KeyboardEvent) => {
       const map = keymapRef.current;
       if (!map) return;
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.defaultPrevented) return;
+      const find = isFind(event);
+      if (!find && (event.ctrlKey || event.metaKey || event.altKey)) return;
       const state = useQuickReviewStore.getState().state;
       if (state === 'idle' || state === 'submitting') return;
       const target = event.target;
       if (target instanceof HTMLElement && target.closest('[data-detail-dialog]')) return;
-      if (target instanceof HTMLElement && target.closest(TYPING)) return;
+      if (!find && target instanceof HTMLElement && target.closest(TYPING)) return;
       // Letters ignore Shift, unless the keymap gives the capital its own action (`T`).
       const typed = event.key as QuickReviewKey;
       const key = (
-        event.key.length === 1 && !(event.shiftKey && map[typed])
-          ? event.key.toLowerCase()
-          : event.key
+        find
+          ? 'Mod+F'
+          : event.key.length === 1 && !(event.shiftKey && map[typed])
+            ? event.key.toLowerCase()
+            : event.key
       ) as QuickReviewKey;
       if (key === 'Enter' && target instanceof HTMLElement && target.closest(ACTIVATABLE)) return;
       const action = map[key];

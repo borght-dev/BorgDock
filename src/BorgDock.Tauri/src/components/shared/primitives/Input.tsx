@@ -1,7 +1,9 @@
 import clsx from 'clsx';
-import type { InputHTMLAttributes, ReactNode } from 'react';
+import type { InputHTMLAttributes, ReactNode, Ref } from 'react';
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
+  /** The input itself, to focus it. */
+  ref?: Ref<HTMLInputElement>;
   /** Rendered to the left of the input, inside the wrapper. */
   leading?: ReactNode;
   /** Rendered to the right of the input, inside the wrapper. */
