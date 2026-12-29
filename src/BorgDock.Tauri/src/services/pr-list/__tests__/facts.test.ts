@@ -31,6 +31,13 @@ const SHARED_FAILURE: Partial<PrFactsContext> = {
 };
 
 describe('factsOf', () => {
+  it('distinguishes an unread review history from a PR without reviewers', () => {
+    const facts = factsFrom({ pullRequest: { reviewsUnavailable: true } });
+    expect(facts.review).toBe('unavailable');
+    expect(facts.next.label).toBe('Awaiting sync');
+    expect(facts.ready).toBe(false);
+  });
+
   it('names the PR by owner/repo#number and counts its changed lines', () => {
     const f = factsFrom({
       number: 42,

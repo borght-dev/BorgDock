@@ -9,7 +9,7 @@ export function useGitHubPolling(settings: AppSettings, enabled = true) {
     settingsRef.current = settings;
   }, [settings]);
   const accounts = settings.repos
-    .map((r) => `${r.owner}/${r.name}:${r.githubAccount ?? ''}`)
+    .map((r) => `${r.owner}/${r.name}:${r.enabled}:${r.githubAccount ?? ''}`)
     .sort()
     .join('|');
   // biome-ignore lint/correctness/useExhaustiveDependencies: connection changes restart the runtime; other values come from the ref.

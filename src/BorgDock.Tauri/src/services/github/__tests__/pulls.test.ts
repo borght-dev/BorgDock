@@ -7,6 +7,7 @@ import {
   getOpenPRs,
   getPRCommits,
   getPRFiles,
+  getReviewedPR,
   opinionatedReviewsFromRest,
   reviewStatusOf,
 } from '../pulls';
@@ -82,7 +83,22 @@ describe('getOpenPRs', () => {
 
     expect(getSpy).toHaveBeenCalledWith('repos/owner/repo/pulls?state=open&per_page=100&page=1');
     expect(getSpy).toHaveBeenCalledWith('repos/owner/repo/pulls/42');
-    expect(getSpy).toHaveBeenCalledWith('repos/owner/repo/pulls/42/reviews');
+    expect(getSpy).toHaveBeenCalledWith('repos/owner/repo/pulls/42/reviews?per_page=100&page=1');
+  });
+
+  it('reads past the first page for a standing change request, even with a later comment', async () => {
+    vi.mocked(client.get)
+      .mockResolvedValueOnce(fakePrDto)
+      .mockResolvedValueOnce(Array(100).fill({ state: 'APPROVED', user: { login: 'bob' } }))
+      .mockResolvedValueOnce([
+        { state: 'CHANGES_REQUESTED', user: { login: 'mira' } },
+        { state: 'COMMENTED', user: { login: 'mira' } },
+      ]);
+    const pr = await getReviewedPR(client, 'owner', 'repo', 42);
+    expect(client.get).toHaveBeenCalledWith(
+      'repos/owner/repo/pulls/42/reviews?per_page=100&page=2',
+    );
+    expect(pr.reviewStatus).toBe('changesRequested');
   });
 
   it('defaults reviewStatus to none when reviews fetch fails', async () => {

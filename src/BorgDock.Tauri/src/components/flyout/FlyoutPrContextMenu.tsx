@@ -102,7 +102,7 @@ export function FlyoutPrContextMenu({
   }, [position.x, position.y]);
 
   const hasFailing = pr.failedCount > 0;
-  const isReady = pr.overallStatus === 'green' && !pr.isDraft;
+  const isReady = !!pr.headSha && pr.primaryAction === 'merge';
 
   const emitMain = async (event: string, payload: Record<string, unknown>) => {
     try {
@@ -117,6 +117,7 @@ export function FlyoutPrContextMenu({
     (action: PrActionId, alsoCloseFlyout = true) =>
     () => {
       void emitMain('flyout-pr-action', {
+        headSha: pr.headSha,
         repoOwner: pr.repoOwner,
         repoName: pr.repoName,
         number: pr.number,

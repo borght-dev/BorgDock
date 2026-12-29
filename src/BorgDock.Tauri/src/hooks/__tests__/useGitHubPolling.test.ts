@@ -8,6 +8,7 @@ const mockGetGitHubToken = vi.fn();
 const mockPollOpenPrsAggregate = vi.fn();
 const mockGetClosedPRs = vi.fn();
 const mockGetOpenPRs = vi.fn();
+const mockGetReviewedPR = vi.fn();
 const mockGetCheckSummaryForRef = vi.fn();
 const mockAggregatePrWithChecks = vi.fn();
 const mockInitClient = vi.fn();
@@ -29,6 +30,7 @@ vi.mock('@/services/github/checks', () => ({
 vi.mock('@/services/github/pulls', () => ({
   getClosedPRs: (...args: unknown[]) => mockGetClosedPRs(...args),
   getOpenPRs: (...args: unknown[]) => mockGetOpenPRs(...args),
+  getReviewedPR: (...args: unknown[]) => mockGetReviewedPR(...args),
 }));
 
 vi.mock('@/services/github/aggregate', () => ({
@@ -64,6 +66,7 @@ vi.mock('@/services/cache', () => ({
 // Mock global fetch for username detection
 const mockFetchFn = vi.fn();
 
+import { createGitHubSync } from '@/runtime/github-sync';
 import { NoGitHubTokenError } from '@/services/github/auth';
 import { GitHubApiError } from '@/services/github/client';
 import { usePrStore } from '@/stores/pr-store';
@@ -189,6 +192,7 @@ describe('useGitHubPolling', () => {
     mockPollOpenPrsAggregate.mockResolvedValue([]);
     mockGetClosedPRs.mockResolvedValue([]);
     mockGetOpenPRs.mockRejectedValue(new Error('REST unavailable'));
+    mockGetReviewedPR.mockRejectedValue(new Error('Reviews unavailable'));
     mockGetCheckSummaryForRef.mockRejectedValue(new Error('Checks unavailable'));
     mockAggregatePrWithChecks.mockImplementation(
       (pr: PullRequest, checks: unknown[] | undefined) => ({
@@ -464,6 +468,74 @@ describe('useGitHubPolling', () => {
     expect(usePrStore.getState().pullRequests[0]?.passedCount).toBe(stillOpen.passedCount);
   });
 
+  it('reads a new review on an unchanged commit during REST fallback', async () => {
+    const prior = makePrw({ headSha: 'same', reviewStatus: 'approved', mergeable: true });
+    usePrStore.setState({ pullRequests: [prior] });
+    mockPollOpenPrsAggregate.mockRejectedValue(new Error('GraphQL unavailable'));
+    mockGetOpenPRs.mockResolvedValue([makePr({ headSha: 'same' })]);
+    mockGetReviewedPR.mockResolvedValue(
+      makePr({
+        headSha: 'same',
+        reviewStatus: 'changesRequested',
+        mergeable: false,
+        opinionatedReviews: [{ authorLogin: 'mira', state: 'changesRequested' }],
+      }),
+    );
+    mockGetCheckSummaryForRef.mockResolvedValue([]);
+    const { result } = renderHook(() => useGitHubPolling(makeSettings()));
+    await act(() => result.current.pollNow());
+    expect(mockGetReviewedPR).toHaveBeenCalledWith(mockClientInstance, 'test', 'repo', 1);
+    expect(usePrStore.getState().pullRequests[0]?.pullRequest).toMatchObject({
+      reviewStatus: 'changesRequested',
+      mergeable: false,
+      opinionatedReviews: [{ authorLogin: 'mira', state: 'changesRequested' }],
+    });
+    expect(usePrStore.getState().syncProblem).toBeNull();
+    expect(usePrStore.getState().lastPollTime).toBeInstanceOf(Date);
+  });
+
+  it('removes unverified approvals and keeps the last good time when REST reviews fail', async () => {
+    const lastPollTime = new Date(Date.now() - 60_000);
+    const prior = makePrw({
+      headSha: 'same',
+      reviewStatus: 'approved',
+      latestReviews: [{ authorLogin: 'mira', state: 'approved' }],
+    });
+    usePrStore.setState({ pullRequests: [prior], lastPollTime });
+    mockPollOpenPrsAggregate.mockRejectedValue(new Error('GraphQL unavailable'));
+    mockGetOpenPRs.mockResolvedValue([makePr({ headSha: 'same' })]);
+    mockGetCheckSummaryForRef.mockResolvedValue([{ name: 'CI', conclusion: 'success' }]);
+    const { result } = renderHook(() => useGitHubPolling(makeSettings()));
+    await act(() => result.current.pollNow());
+    const state = usePrStore.getState();
+    expect(state.pullRequests[0]?.pullRequest.reviewStatus).toBe('none');
+    expect(state.pullRequests[0]?.pullRequest.latestReviews).toBeUndefined();
+    expect(state.pullRequests[0]?.pullRequest.reviewsUnavailable).toBe(true);
+    expect(state.lastPollTime).toBe(lastPollTime);
+    expect(state.syncProblem?.reason).toContain('reviews for #1');
+    mockPollOpenPrsAggregate.mockResolvedValue([prior]);
+    await act(() => result.current.pollNow());
+    expect(usePrStore.getState().syncProblem).toBeNull();
+  });
+
+  it('checks the head returned by the detail read and skips a PR that closed in between', async () => {
+    mockPollOpenPrsAggregate.mockRejectedValue(new Error('GraphQL unavailable'));
+    mockGetOpenPRs.mockResolvedValue([makePr({ headSha: 'old' }), makePr({ number: 2 })]);
+    mockGetReviewedPR
+      .mockResolvedValueOnce(makePr({ headSha: 'new' }))
+      .mockResolvedValueOnce(makePr({ number: 2, state: 'closed' }));
+    const { result } = renderHook(() => useGitHubPolling(makeSettings()));
+    await act(() => result.current.pollNow());
+    expect(mockGetCheckSummaryForRef).toHaveBeenCalledExactlyOnceWith(
+      mockClientInstance,
+      'test',
+      'repo',
+      'new',
+    );
+    expect(usePrStore.getState().pullRequests).toHaveLength(1);
+    expect(usePrStore.getState().syncProblem?.reason).toContain('checks for #1');
+  });
+
   it('drops cached checks when the REST fallback discovers a new commit', async () => {
     const prior = makePrw({ number: 4893, headSha: 'old-head' });
     usePrStore.setState({ pullRequests: [prior] });
@@ -672,6 +744,86 @@ describe('useGitHubPolling', () => {
         await vi.advanceTimersByTimeAsync(ms);
       });
     }
+
+    it('publishes, saves and re-polls a fast repo while another waits, then preserves local edits', async () => {
+      const { saveCachedPRs } = await import('@/services/cache');
+      const cached = makePrw({ repoOwner: 'acme', repoName: 'billing' });
+      usePrStore.setState({ pullRequests: [cached] });
+      let answer!: (rows: PullRequestWithChecks[]) => void;
+      const slow = new Promise<PullRequestWithChecks[]>((resolve) => {
+        answer = resolve;
+      });
+      let reads = 0;
+      mockPollOpenPrsAggregate.mockImplementation((_client, owner, name) =>
+        name === 'billing'
+          ? slow
+          : Promise.resolve([makePrw({ repoOwner: owner, repoName: name, number: ++reads })]),
+      );
+      renderHook(() => useGitHubPolling(two()));
+      await nextPoll();
+      expect(usePrStore.getState().isPolling).toBe(true);
+      expect(usePrStore.getState().pullRequests).toMatchObject([
+        { pullRequest: { repoName: 'storefront', number: 1 } },
+        cached,
+      ]);
+      expect(saveCachedPRs).toHaveBeenCalledExactlyOnceWith(
+        'acme',
+        'storefront',
+        expect.any(Array),
+      );
+      await nextPoll(60_000);
+      expect(usePrStore.getState().pullRequests[0]?.pullRequest.number).toBe(2);
+      expect(usePrStore.getState().lastPollTime).toBeNull();
+      usePrStore.getState().setPullRequests([cached]);
+      answer([]);
+      await nextPoll();
+      expect(usePrStore.getState().pullRequests).toEqual([]);
+      expect(usePrStore.getState().isPolling).toBe(false);
+    });
+
+    it('allows cold startup after the first successful read and rejects when none succeeded', async () => {
+      const sync = createGitHubSync(two);
+      sync.start(true);
+      try {
+        let answer!: (rows: PullRequestWithChecks[]) => void;
+        mockPollOpenPrsAggregate.mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              answer = resolve;
+            }),
+        );
+        await sync.refresh('first');
+        expect(usePrStore.getState().isPolling).toBe(true);
+        answer([]);
+        await nextPoll();
+        expect(usePrStore.getState().isPolling).toBe(false);
+        mockPollOpenPrsAggregate.mockRejectedValue(new Error('GraphQL unavailable'));
+        await expect(sync.refresh('first')).rejects.toThrow('REST unavailable');
+      } finally {
+        sync.stop();
+      }
+    });
+
+    it('discards a late reply when Refresh replaces only the stalled read', async () => {
+      const { saveCachedPRs } = await import('@/services/cache');
+      let answer!: (rows: PullRequestWithChecks[]) => void;
+      mockPollOpenPrsAggregate.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            answer = resolve;
+          }),
+      );
+      const { result } = renderHook(() => useGitHubPolling(two()));
+      await nextPoll();
+      await nextPoll(91_000);
+      await act(() => result.current.pollNow());
+      expect(usePrStore.getState().syncProblem).toBeNull();
+      vi.mocked(saveCachedPRs).mockClear();
+      answer([makePrw({ repoOwner: 'acme', repoName: 'storefront' })]);
+      await nextPoll();
+      expect(saveCachedPRs).not.toHaveBeenCalled();
+      expect(usePrStore.getState().pullRequests).toEqual([]);
+    });
 
     it('names the repository it could not read and since when, until it reads it again', async () => {
       renderHook(() => useGitHubPolling(two()));
