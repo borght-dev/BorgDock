@@ -8,6 +8,7 @@ import {
   getPRCommits,
   getPRFiles,
   opinionatedReviewsFromRest,
+  reviewStatusOf,
 } from '../pulls';
 
 // Mock the client
@@ -663,6 +664,24 @@ describe('getOpenPRs edge cases', () => {
     expect(pr.requestedReviewers).toEqual([]);
     expect(pr.mergedAt).toBeUndefined();
     expect(pr.closedAt).toBeUndefined();
+  });
+});
+
+describe('reviewStatusOf', () => {
+  const comment = { state: 'COMMENTED', user: { login: 'koen', avatar_url: '' } } as never;
+  const standing = (state: 'approved' | 'changesRequested' | 'dismissed') => [
+    { authorLogin: 'koen', state },
+  ];
+
+  it('puts a standing request for changes above the latest reviews', () => {
+    expect(reviewStatusOf([comment], standing('changesRequested'))).toBe('changesRequested');
+    expect(reviewStatusOf([], standing('changesRequested'))).toBe('changesRequested');
+  });
+
+  it('follows the latest reviews otherwise', () => {
+    expect(reviewStatusOf([comment], standing('dismissed'))).toBe('commented');
+    expect(reviewStatusOf([comment], standing('approved'))).toBe('commented');
+    expect(reviewStatusOf([], undefined)).toBe('none');
   });
 });
 

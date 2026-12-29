@@ -677,6 +677,36 @@ describe('pollOpenPrsAggregate (adapter)', () => {
     ]);
   });
 
+  it.each([
+    ['a later comment', [{ state: 'COMMENTED', author: { login: 'koen' } }]],
+    ['asking the reviewer again', [{ state: 'APPROVED', author: { login: 'mira' } }]],
+  ])('still counts a request for changes after %s', async (_name, latest) => {
+    const [pr] = await callAdapter([
+      makeNode({
+        latestReviews: { nodes: latest },
+        latestOpinionatedReviews: {
+          nodes: [{ state: 'CHANGES_REQUESTED', author: { login: 'koen' } }],
+        },
+      }),
+    ]);
+    expect(pr!.pullRequest.reviewStatus).toBe('changesRequested');
+  });
+
+  it('drops a request for changes the reviewer replaced or that was dismissed', async () => {
+    const [pr] = await callAdapter([
+      makeNode({
+        latestReviews: { nodes: [{ state: 'APPROVED', author: { login: 'koen' } }] },
+        latestOpinionatedReviews: {
+          nodes: [
+            { state: 'APPROVED', author: { login: 'koen' } },
+            { state: 'DISMISSED', author: { login: 'mira' } },
+          ],
+        },
+      }),
+    ]);
+    expect(pr!.pullRequest.reviewStatus).toBe('approved');
+  });
+
   it('leaves opinionatedReviews out when the read did not carry them', async () => {
     const [pr] = await callAdapter([makeNode({})]);
     expect(pr!.pullRequest.opinionatedReviews).toBeUndefined();

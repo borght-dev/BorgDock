@@ -51,7 +51,7 @@ enum AuthorRun {
 
     static func fit(_ pr: PrSummary, e2e: E2eLookup, outsideCause: CiCause?) -> RunFit {
         if pr.mergeable == .conflicting { return .held(reason: .conflicts, why: "Has merge conflicts") }
-        if pr.reviewStatus == .changesRequested { return .held(reason: .changesRequested, why: "Changes requested") }
+        if pr.isHeldByChangeRequest(logins: [pr.account.lowercased()]) { return .held(reason: .changesRequested, why: "Changes requested") }
         let failed = pr.failedCheckNames
         if failed.isEmpty { return .ready(bypass: nil) }
         if let outsideCause { return .ready(bypass: "Not this PR's failure: \(outsideCause.outsideText(branch: pr.baseRef))") }
@@ -115,14 +115,14 @@ enum AuthorRun {
             .map(\.element)
     }
 
-    private static func unblocked(_ pr: PrSummary) -> Bool {
-        pr.mergeable != .conflicting && pr.reviewStatus != .changesRequested
+    private static func unblocked(_ pr: PrSummary, myLogins: Set<String>) -> Bool {
+        pr.mergeable != .conflicting && !pr.isHeldByChangeRequest(logins: Set(myLogins.map { $0.lowercased() }))
     }
 
     /// The same author's next pull request: passing checks first, then the oldest without conflicts or requested
     /// changes. `handled` holds the keys reviewed or skipped since Quick Review opened.
     static func nextFromAuthor(_ prs: [PrSummary], author: String, myLogins: Set<String>, handled: Set<String>) -> PrSummary? {
-        greenFirst(candidates(prs, author: author, myLogins: myLogins)).first { !handled.contains($0.key) && unblocked($0) }
+        greenFirst(candidates(prs, author: author, myLogins: myLogins)).first { !handled.contains($0.key) && unblocked($0, myLogins: myLogins) }
     }
 
     /// The next pull request by priority from anyone but `author`: the ones that ask for your review in Focus's order,
@@ -132,7 +132,7 @@ enum AuthorRun {
         let ordered = (reviews + prs).filter { seen.insert($0.key).inserted }
         let other = author?.lowercased()
         return greenFirst(ordered.filter { pr in
-            pr.author.login.lowercased() != other && !candidates([pr], author: pr.author.login, myLogins: myLogins).isEmpty && unblocked(pr)
+            pr.author.login.lowercased() != other && !candidates([pr], author: pr.author.login, myLogins: myLogins).isEmpty && unblocked(pr, myLogins: myLogins)
         }).first { !handled.contains($0.key) }
     }
 }

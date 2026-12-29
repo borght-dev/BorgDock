@@ -178,6 +178,11 @@ export type PrSummary = PrRef & {
   failedChecks: FailedCheck[];
   reviewDecision: 'approved' | 'changes_requested' | 'review_required' | null;
   approvedBy: string[];
+  /**
+   * Logins whose request for changes stands. `latestReviews` lets a later comment hide one, and leaves out a reviewer
+   * who was asked to look again.
+   */
+  changesRequestedBy: string[];
   mergeable: 'mergeable' | 'conflicting' | 'unknown';
   bucket: FocusBucket;
   reason: PrReason;

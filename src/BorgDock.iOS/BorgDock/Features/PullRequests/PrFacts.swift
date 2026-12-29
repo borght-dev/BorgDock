@@ -179,9 +179,8 @@ struct PrFacts: Identifiable, Equatable {
         ci = failing ? ctx.ciOf(pr) : nil
         draft = pr.isDraft
         // A draft is never your turn, not even when it asks for your review: it is not ready for one.
-        let status = pr.reviewStatus
         yourTurn = !pr.isDraft && !ready
-            && (waitingOnMe || (mine && ((failing && ci?.outside != true) || conflicts || status == .changesRequested || status == .commented)))
+            && (waitingOnMe || (mine && ((failing && ci?.outside != true) || conflicts || pr.authorsMove != nil)))
         bucket = pr.isDraft ? .draft : yourTurn ? .yourTurn : ready ? .ready : failing ? .failing : .waiting
         lines = pr.additions + pr.deletions
         createdAt = pr.createdAt.sortDate
@@ -213,6 +212,7 @@ struct PrFacts: Identifiable, Equatable {
     ) -> NextStep {
         let author = pr.author.login
         let status = pr.reviewStatus
+        let move = pr.authorsMove
         if pr.isDraft {
             return mine ? NextStep(label: "Finish the draft", waitingOn: .you, tone: .you) : NextStep(label: "Draft · \(author)", waitingOn: .author, tone: .them)
         }
@@ -225,10 +225,10 @@ struct PrFacts: Identifiable, Equatable {
         if failing, ci?.outside != true {
             return mine ? NextStep(label: "Fix checks", waitingOn: .you, tone: .you) : NextStep(label: "Fix checks · \(author)", waitingOn: .author, tone: .block)
         }
-        if status == .changesRequested {
+        if move == .changesRequested {
             return mine ? NextStep(label: "Address changes", waitingOn: .you, tone: .you) : NextStep(label: "Address changes · \(author)", waitingOn: .author, tone: .them)
         }
-        if mine, status == .commented { return NextStep(label: "Reply to comments", waitingOn: .you, tone: .you) }
+        if mine, move == .commented { return NextStep(label: "Reply to comments", waitingOn: .you, tone: .you) }
         if failing { return NextStep(label: "Blocked by shared CI", waitingOn: .ci, tone: .block) }
         if running { return NextStep(label: "Checks running", waitingOn: .ci, tone: .wait) }
         let others = pr.pendingReviewers.filter { !logins.contains($0.lowercased()) }

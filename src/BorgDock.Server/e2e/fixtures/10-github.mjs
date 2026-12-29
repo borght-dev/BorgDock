@@ -1146,7 +1146,8 @@ function withReviewFacts(p, index) {
   if (p.reviewedHeadSha && !latestReviews.some((r) => r.login === me)) latestReviews.push({ login: me, state: 'commented', commitSha: p.reviewedHeadSha });
   const waitsFor = /Waiting for (\S+?)(?:’s|'s) review/.exec(p.reason?.text ?? '')?.[1];
   const requestedReviewerLogins = p.bucket === 'you' && !p.isMine ? [me] : waitsFor && loginByFirstName[waitsFor] ? [loginByFirstName[waitsFor]] : [];
-  return { ...p, requestedReviewerLogins, requestedTeams: [], latestReviews, priorityScore: Math.max(0, 120 - index * 4) };
+  const changesRequestedBy = latestReviews.filter((r) => r.state === 'changes_requested').map((r) => r.login);
+  return { ...p, requestedReviewerLogins, requestedTeams: [], latestReviews, changesRequestedBy, priorityScore: Math.max(0, 120 - index * 4) };
 }
 
 function focus() {

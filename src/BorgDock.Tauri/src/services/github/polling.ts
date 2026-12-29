@@ -9,7 +9,7 @@ import type {
 } from '@/types';
 import { aggregatePrWithChecks } from './aggregate';
 import type { GitHubClient } from './client';
-import { aggregateReviewStatus, labelColorsOf, mapReviewState } from './pulls';
+import { labelColorsOf, mapReviewState, reviewStatusOf } from './pulls';
 
 const log = createLogger('github:polling');
 
@@ -517,16 +517,17 @@ export function mapNode(node: GqlPrNode, owner: string, repo: string): PullReque
   }
 
   const reviewNodes = node.latestReviews?.nodes ?? [];
-  const reviewStatus = aggregateReviewStatus(
-    reviewNodes.map((r) => ({
-      state: r.state,
-      user: r.author ? { login: r.author.login, avatar_url: '' } : null,
-    })),
-  );
   const latestReviews = reviewsOf(reviewNodes);
   const opinionatedReviews = node.latestOpinionatedReviews
     ? reviewsOf(node.latestOpinionatedReviews.nodes)
     : undefined;
+  const reviewStatus = reviewStatusOf(
+    reviewNodes.map((r) => ({
+      state: r.state,
+      user: r.author ? { login: r.author.login, avatar_url: '' } : null,
+    })),
+    opinionatedReviews,
+  );
 
   const pr: PullRequest = {
     number: node.number,

@@ -388,6 +388,7 @@ actor GitHubDirect: PullRequestBackend {
             },
             priorityScore: FocusRules.score(of: pr, context),
             failedChecks: FocusRules.failedChecks(pr.checks),
+            changesRequestedBy: pr.changesRequestedBy,
             reviewRequestedAt: reviewRequestedAt(pr, context)
         )
     }

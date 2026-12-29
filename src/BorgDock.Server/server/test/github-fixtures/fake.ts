@@ -72,7 +72,9 @@ export function checkRun(c: Check) {
 export function rawPr(o: Partial<{
   number: number; title: string; body: string; author: string; authorName: string | null; draft: boolean; updatedAgo: number; createdAgo: number;
   head: string; headSha: string; base: string; mergeable: RawPr['mergeable']; requested: string[]; teams: string[]; autoMerge: boolean;
-  reviews: { login: string; state: string; at?: string; sha?: string }[]; checks: Check[]; commits: string[]; owner: string; repo: string;
+  reviews: { login: string; state: string; at?: string; sha?: string }[];
+  /** What still stands, when `reviews` hides it; else read from `reviews`. */
+  standing: { login: string; state: string }[]; checks: Check[]; commits: string[]; owner: string; repo: string;
 }> = {}): RawPr {
   const number = o.number ?? 1;
   const headSha = o.headSha ?? `sha${number}`;
@@ -89,6 +91,7 @@ export function rawPr(o: Partial<{
       ...(o.teams ?? []).map((slug) => ({ requestedReviewer: { __typename: 'Team', slug } })),
     ] },
     latestReviews: { nodes: (o.reviews ?? []).map((r) => ({ state: r.state, submittedAt: r.at ?? ago(hours(3)), author: { login: r.login }, commit: { oid: r.sha ?? headSha } })) },
+    latestOpinionatedReviews: { nodes: (o.standing ?? (o.reviews ?? []).filter((r) => r.state !== 'COMMENTED' && r.state !== 'PENDING')).map((r) => ({ state: r.state, author: { login: r.login } })) },
     head: { nodes: [{ commit: { statusCheckRollup: { contexts: { nodes: (o.checks ?? [{ name: 'build' }]).map(checkRun) as never[] } } } }] },
     recent: { nodes: (o.commits ?? [headSha]).map((oid) => ({ commit: { oid } })) },
   };

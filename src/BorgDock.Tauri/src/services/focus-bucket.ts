@@ -1,6 +1,7 @@
 import { changesPushedOf, changesPushedReason } from '@/services/changes-pushed';
 import { isFailing, isMyPr, isNeedsYou, isReady, isWaitingOnMe } from '@/services/pr-grouping';
 import { prScoreKey } from '@/services/priority-scoring';
+import { authorsMove } from '@/services/standing-reviews';
 import { matchedTeams } from '@/services/team-membership';
 import type { PullRequestWithChecks } from '@/types';
 import { formatAgo, isOlderThanDays, STALE_AFTER_DAYS } from '@/utils/relative-time';
@@ -167,7 +168,7 @@ export function whyFor(pr: PullRequestWithChecks, ctx: FocusBucketContext): stri
     if (isWaitingOnMe(pr, ctx.username, ctx.teams)) return askedForReview(pr, ctx);
     const pushed = changesPushedOf(pr);
     if (pushed && !mine) return changesPushedReason(p.authorLogin, pushed, ctx.now);
-    if (p.reviewStatus === 'changesRequested') return 'Changes requested on your PR.';
+    if (authorsMove(p) === 'changesRequested') return 'Changes requested on your PR.';
     return 'Comments on your PR to answer.';
   }
 

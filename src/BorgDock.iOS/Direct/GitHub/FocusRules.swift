@@ -65,6 +65,8 @@ struct PrRecord: Hashable, Sendable {
     let requestedTeams: [String]
     /// Each reviewer's latest review.
     let latestReviews: [ReviewRecord]
+    /// Reviewers whose request for changes stands, also after a later comment or once they are asked to look again.
+    let changesRequestedBy: [String]
     let checks: [CheckContext]
     /// The newest commit ids, oldest first (at most 20).
     let recentCommits: [String]
@@ -111,8 +113,25 @@ enum GitHubTime {
 /// facts (`PrFacts`) use it too.
 enum OverallStatus: Sendable { case red, yellow, green, gray }
 
-/// The strongest of each reviewer's latest review (the desktop's `reviewStatus`).
-enum ReviewStatus: Sendable { case approved, changesRequested, commented, pending, none }
+/// A standing request for changes, else the strongest of each reviewer's latest review (the desktop's `reviewStatus`).
+enum ReviewStatus: Sendable {
+    case approved, changesRequested, commented, pending, none
+
+    /// What the reviews ask of the author now (the desktop's `authorsMove`): the requested changes, an answer to
+    /// comments, or nothing. Once every reviewer who requested changes is asked to look again, the request still blocks
+    /// the merge but the move is theirs, and the other reviews decide.
+    func authorsMove(changesRequestedBy: [String], asked: [String], reviews: [(login: String, state: PrLatestReview.State)]) -> AuthorsMove? {
+        if self == .commented { return .commented }
+        guard self == .changesRequested else { return nil }
+        let asked = Set(asked.map { $0.lowercased() })
+        if changesRequestedBy.isEmpty || changesRequestedBy.contains(where: { !asked.contains($0.lowercased()) }) { return .changesRequested }
+        let others = reviews.filter { !asked.contains($0.login.lowercased()) }.map(\.state)
+        if others.contains(.approved) { return nil }
+        return others.contains(.commented) ? .commented : nil
+    }
+}
+
+enum AuthorsMove: Sendable { case changesRequested, commented }
 
 private let hour: TimeInterval = 3600
 private let day: TimeInterval = 24 * hour
@@ -238,7 +257,7 @@ enum FocusRules {
         case .you:
             if mine, pr.isFailing { return PrReason(text: "Your PR, \(failingPart(pr)).", tone: .bad, icon: .failing) }
             if pr.isWaitingOnMe(context.login, teams: context.teams) { return askedForReview(pr, context) }
-            if status == .changesRequested { return PrReason(text: "Changes requested on your PR.", tone: .bad, icon: .comment) }
+            if pr.authorsMove == .changesRequested { return PrReason(text: "Changes requested on your PR.", tone: .bad, icon: .comment) }
             return PrReason(text: "Comments on your PR to answer.", tone: .warn, icon: .comment)
         case .ready:
             let relevant = pr.checks.count { $0.state != .skipped && $0.state != .neutral }
@@ -287,6 +306,7 @@ enum FocusRules {
         func hoursAgo(_ iso: String) -> Double? { GitHubTime.date(iso).map { context.now.timeIntervalSince($0) / hour } }
         let overall = pr.checks.overallStatus
         let status = pr.reviewStatus
+        let move = pr.authorsMove
         let updated = GitHubTime.date(pr.updatedAt)
         let sinceUpdate = hoursAgo(pr.updatedAt)
         var points = 0
@@ -294,12 +314,12 @@ enum FocusRules {
         if mine, overall == .green, !pr.isDraft, pr.mergeable != .conflicting, status == .approved { points += 45 }
         if mine {
             if overall == .red { points += 20 }
-            if status == .changesRequested { points += 15 }
-            if overall == .red || status == .changesRequested, let sinceUpdate, sinceUpdate > 24 { points += 10 }
+            if move == .changesRequested { points += 15 }
+            if overall == .red || move == .changesRequested, let sinceUpdate, sinceUpdate > 24 { points += 10 }
             if !pr.isDraft, status == .none, pr.latestReviews.isEmpty, let open = hoursAgo(pr.createdAt) {
                 if open > 24 { points += 15 } else if open > 8 { points += 10 }
             }
-            if !pr.isDraft, status == .commented, awaitingMyReply(pr, me: me, updated: updated) { points += 12 }
+            if !pr.isDraft, move == .commented, awaitingMyReply(pr, me: me, updated: updated) { points += 12 }
         }
 
         var requested = false
@@ -365,14 +385,18 @@ enum FocusRules {
 // MARK: - Predicates (pr-grouping.ts)
 
 extension PrRecord {
-    /// The desktop's review status: the strongest of each reviewer's latest review.
+    /// The desktop's review status: a standing request for changes, else the strongest of each reviewer's latest review.
     var reviewStatus: ReviewStatus {
         let states = Set(latestReviews.map(\.state))
-        if states.contains(.changesRequested) { return .changesRequested }
+        if !changesRequestedBy.isEmpty || states.contains(.changesRequested) { return .changesRequested }
         if states.contains(.approved) { return .approved }
         if states.contains(.commented) { return .commented }
         if states.contains(.pending) { return .pending }
         return .none
+    }
+
+    var authorsMove: AuthorsMove? {
+        reviewStatus.authorsMove(changesRequestedBy: changesRequestedBy, asked: requestedReviewers, reviews: latestReviews.map { ($0.login, $0.state) })
     }
 
     func isMine(_ login: String) -> Bool { !login.isEmpty && author.login.lowercased() == login.lowercased() }
@@ -397,7 +421,7 @@ extension PrRecord {
         if isWaitingOnMe(login, teams: teams) { return true }
         guard isMine(login) else { return false }
         if isFailing { return true }
-        return reviewStatus == .changesRequested || reviewStatus == .commented
+        return authorsMove != nil
     }
 
     func isStale(_ context: FocusContext) -> Bool {

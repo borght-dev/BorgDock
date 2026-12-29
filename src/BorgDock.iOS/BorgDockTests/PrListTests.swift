@@ -44,6 +44,19 @@ final class PrListTests: XCTestCase {
         XCTAssertEqual(try listFacts(author: "mira").next.label, "Needs a reviewer")
     }
 
+    func testRequestedChangesStandWhileTheReviewerIsAskedToLookAgain() throws {
+        let askedAgain = try listFacts(requested: ["jules"], reviews: [("mira", "approved")], extra: ["changesRequestedBy": ["jules"]])
+        XCTAssertEqual(askedAgain.review, .changes)
+        XCTAssertFalse(askedAgain.ready)
+        XCTAssertEqual(askedAgain.bucket, .waiting)
+        XCTAssertEqual(askedAgain.next, NextStep(label: "Review · jules", waitingOn: .reviewers, tone: .them))
+        XCTAssertEqual(askedAgain.pr.track.map(\.label)[1], "Changes")
+
+        let notAsked = try listFacts(reviews: [("jules", "commented")], extra: ["changesRequestedBy": ["jules"]])
+        XCTAssertEqual(notAsked.bucket, .yourTurn)
+        XCTAssertEqual(notAsked.next.label, "Address changes")
+    }
+
     func testAnOlderServerWithoutReviewsStillDecodes() throws {
         let pr = try samplePR(1, author: "mira", extra: ["approvedBy": ["jules"]])
         XCTAssertNil(pr.latestReviews)

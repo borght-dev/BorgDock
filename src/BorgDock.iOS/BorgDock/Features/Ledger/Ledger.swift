@@ -187,14 +187,13 @@ struct Ledger: Equatable {
         if pr.isDraft { return row(.alsoOpen, .draft, "Draft", nil, nil, pr.createdAt) }
         // What you asked for is the author's to do now: it waits on someone else, and it is yours to follow.
         if let review = latestReview(pr, by: context.logins, in: [.changesRequested, .commented]) {
-            let text = review.state == .changesRequested ? "You asked for changes" : "You commented"
+            let asked = review.state == .changesRequested || pr.changeRequesters.contains { context.logins.contains($0.lowercased()) }
+            let text = asked ? "You asked for changes" : "You commented"
             return row(.waiting, .youReviewed, text, nil, nil, review.submittedAt)
         }
         if bot { return row(.alsoOpen, .dependencyUpdate, "Dependency update", nil, nil, pr.createdAt) }
-        if let review = latestReview(pr, in: [.changesRequested]) {
-            return row(.alsoOpen, .changesRequested, "\(context.firstName(review.login)) wants changes", nil, nil, review.submittedAt)
-        }
-        if let review = latestReview(pr, in: [.approved]) {
+        if let wanted = wantedChanges(pr, context) { return row(.alsoOpen, .changesRequested, wanted.text, nil, nil, wanted.since) }
+        if pr.reviewStatus == .approved, let review = latestReview(pr, in: [.approved]) {
             let who = context.logins.contains(review.login.lowercased()) ? "You" : context.firstName(review.login)
             return row(.alsoOpen, .approved, "\(who) approved", nil, nil, review.submittedAt)
         }
@@ -215,13 +214,8 @@ struct Ledger: Equatable {
         if pr.mergeable == .conflicting {
             return row(.needsYou, .conflicts, "Conflicts with \(pr.baseRef)", .failing, .failing, pr.updatedAt)
         }
-        if let review = latestReview(pr, in: [.changesRequested]) {
-            return row(.needsYou, .changesRequested, "\(context.firstName(review.login)) wants changes", .attention, .attention, review.submittedAt)
-        }
-        if pr.reviewStatus == .changesRequested {
-            return row(.needsYou, .changesRequested, "Changes requested", .attention, .attention, pr.updatedAt)
-        }
-        if pr.reviewStatus == .commented, let review = latestReview(pr, in: [.commented]) {
+        if let wanted = wantedChanges(pr, context) { return row(.needsYou, .changesRequested, wanted.text, .attention, .attention, wanted.since) }
+        if pr.authorsMove == .commented, let review = latestReview(pr, in: [.commented]) {
             return row(.needsYou, .commented, "\(context.firstName(review.login)) commented", .review, .review, review.submittedAt)
         }
         if failing { return row(.waiting, .sharedFailure, "Shared failure, not yours", nil, nil, failedAt) }
@@ -240,6 +234,15 @@ struct Ledger: Equatable {
     }
 
     // MARK: Words
+
+    /// "Tom wants changes" and since when, while the author still has to ask Tom to look again.
+    private static func wantedChanges(_ pr: PrSummary, _ context: LedgerContext) -> (text: String, since: String?)? {
+        guard pr.authorsMove == .changesRequested else { return nil }
+        let review = latestReview(pr, in: [.changesRequested])
+        let asked = Set((pr.requestedReviewerLogins ?? []).map { $0.lowercased() })
+        guard let login = review?.login ?? pr.changeRequesters.first(where: { !asked.contains($0.lowercased()) }) else { return ("Changes requested", nil) }
+        return ("\(context.firstName(login)) wants changes", review?.submittedAt)
+    }
 
     /// The newest review in one of `states`, optionally by one of `logins`.
     private static func latestReview(_ pr: PrSummary, by logins: Set<String>? = nil, in states: Set<PrLatestReview.State>) -> PrLatestReview? {

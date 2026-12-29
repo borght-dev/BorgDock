@@ -1,4 +1,5 @@
 import { changesPushedOf } from '@/services/changes-pushed';
+import { authorsMove } from '@/services/standing-reviews';
 import { isTeamRequested } from '@/services/team-membership';
 import type { PullRequestWithChecks } from '@/types';
 
@@ -103,6 +104,5 @@ export function isNeedsYou(
   if (isReReviewDue(pr)) return true;
   if (!isMyPr(pr, username)) return false;
   if (isFailing(pr)) return true;
-  const status = pr.pullRequest.reviewStatus;
-  return status === 'changesRequested' || status === 'commented';
+  return authorsMove(pr.pullRequest) !== null;
 }

@@ -18,6 +18,11 @@ const { ciReadJobLog, cacheLoadEtagBody } = vi.hoisted(() => ({
   ciReadJobLog: vi.fn(),
   cacheLoadEtagBody: vi.fn(),
 }));
+const tokenCache = vi.hoisted(() => ({
+  invalidateGitHubTokenCache: vi.fn(),
+  recheckGitHubToken: vi.fn(),
+}));
+vi.mock('@/services/github/auth', () => tokenCache);
 vi.mock('@/generated/commands', () => ({ commands: { ciReadJobLog, cacheLoadEtagBody } }));
 
 vi.mock('@/services/logger', () => ({
@@ -327,6 +332,23 @@ describe('GitHubClient', () => {
       fetchSpy.mockResolvedValueOnce(mockResponse(403, {}, { 'X-RateLimit-Remaining': '100' }));
 
       await expect(client.get('repos/test')).rejects.toThrow(GitHubAuthError);
+    });
+
+    it.each(['REST', 'GraphQL'])('forgets the token on a %s 401, not on a 403', async (api) => {
+      const client = createClient();
+      const request = () =>
+        api === 'REST' ? client.get('repos/test') : client.graphql('query { a }');
+      tokenCache.invalidateGitHubTokenCache.mockClear();
+      tokenCache.recheckGitHubToken.mockClear();
+
+      fetchSpy.mockResolvedValueOnce(mockResponse(403, {}, { 'X-RateLimit-Remaining': '100' }));
+      await expect(request()).rejects.toThrow(GitHubAuthError);
+      expect(tokenCache.invalidateGitHubTokenCache).not.toHaveBeenCalled();
+      expect(tokenCache.recheckGitHubToken).toHaveBeenCalledTimes(1);
+
+      fetchSpy.mockResolvedValueOnce(mockResponse(401));
+      await expect(request()).rejects.toThrow(GitHubAuthError);
+      expect(tokenCache.invalidateGitHubTokenCache).toHaveBeenCalledTimes(1);
     });
 
     it('throws GitHubApiError on other non-OK statuses', async () => {

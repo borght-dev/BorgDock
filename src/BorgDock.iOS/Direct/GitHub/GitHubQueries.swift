@@ -27,6 +27,7 @@ enum GitHubQueries {
         nodes { ... on ReviewRequestedEvent { createdAt requestedReviewer { __typename ... on User { login } ... on Team { slug } } } }
       }
       latestReviews(first: 25) { nodes { state submittedAt author { login } commit { oid } } }
+      latestOpinionatedReviews(first: 25) { nodes { state author { login } } }
       head: commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { \(checkContexts) } } } } }
       recent: commits(last: 20) { nodes { commit { oid } } }
     """
@@ -268,6 +269,9 @@ struct RawPullRequest: Decodable, Sendable {
     /// The newest review requests of the timeline; an answer without them still reads.
     let requested: Nodes<Lenient<RequestEvent>>?
     let latestReviews: Nodes<LatestReview>?
+    /// Keeps a request for changes that `latestReviews` lets a later comment hide, or leaves out once the reviewer is
+    /// asked again.
+    let latestOpinionatedReviews: Nodes<LatestReview>?
     let head: RawHead
     let recent: Nodes<RecentCommit>
 }
@@ -490,6 +494,7 @@ enum GitHubMapping {
                 guard let author = review.author, let state = reviewStates[review.state] else { return nil }
                 return ReviewRecord(login: author.login, state: state, submittedAt: review.submittedAt, commitSha: review.commit?.oid)
             },
+            changesRequestedBy: (raw.latestOpinionatedReviews?.nodes ?? []).filter { $0.state == "CHANGES_REQUESTED" }.compactMap { $0.author?.login },
             checks: raw.head.checks,
             recentCommits: raw.recent.nodes.map(\.commit.oid),
             reviewRequestTimes: requestTimes(raw.requested?.nodes.compactMap(\.value) ?? [])

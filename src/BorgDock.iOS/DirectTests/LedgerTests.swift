@@ -20,7 +20,7 @@ final class LedgerTests: XCTestCase {
         _ number: Int, by author: String = "priya", repo: String = "shop", title: String = "Round totals per line", draft: Bool = false,
         state: PrState = .open, updated: Double = 2, created: Double = 48, passed: Int = 3, failed: [String] = [], pending: Int = 0,
         mergeable: Mergeable = .mergeable, requested: [String] = [], teams: [String] = [], reviews: [PrLatestReview] = [],
-        reviewedHead: String? = nil, requestedAt: Double? = nil, snoozedFor: Double? = nil, workItems: [Int] = [], failedAt: Double = 1
+        changesRequestedBy: [String]? = nil, reviewedHead: String? = nil, requestedAt: Double? = nil, snoozedFor: Double? = nil, workItems: [Int] = [], failedAt: Double = 1
     ) -> PrSummary {
         let checks = CheckSummary(total: passed + failed.count + pending, passed: passed, failed: failed.count, pending: pending, skipped: 0, segments: [])
         return PrSummary(
@@ -34,7 +34,7 @@ final class LedgerTests: XCTestCase {
             snoozedUntil: snoozedFor.map { GitHubTime.iso(Self.now.addingTimeInterval($0 * 3600)) }, autoMerge: false, reviewedHeadSha: reviewedHead,
             requestedReviewerLogins: requested, requestedTeams: teams, latestReviews: reviews, priorityScore: nil,
             failedChecks: failed.map { FailedCheck(name: $0, jobId: 1, runId: 1, runNumber: 1, completedAt: Self.ago(hours: failedAt)) },
-            reviewRequestedAt: requestedAt.map(Self.ago(hours:))
+            changesRequestedBy: changesRequestedBy, reviewRequestedAt: requestedAt.map(Self.ago(hours:))
         )
     }
 
@@ -127,6 +127,22 @@ final class LedgerTests: XCTestCase {
         XCTAssertEqual(comment.reason, LedgerReason(kind: .commented, text: "Ines commented"))
         XCTAssertEqual(comment.edge, .review)
         XCTAssertEqual(comment.section, .needsYou)
+    }
+
+    func testAStandingRequestForChangesOutlivesALaterCommentAndAskingAgain() {
+        let hidden = row(pr(372, by: "kv", reviews: [review("tom", .commented)], changesRequestedBy: ["tom"]))
+        XCTAssertEqual(hidden.section, .needsYou)
+        XCTAssertEqual(hidden.reason, LedgerReason(kind: .changesRequested, text: "Tom wants changes"))
+
+        // Asked to look again: it waits on Tom, and Ines's approval doesn't make it ready.
+        let askedAgain = row(pr(373, by: "kv", requested: ["tom"], reviews: [review("ines", .approved)], changesRequestedBy: ["tom"]))
+        XCTAssertEqual(askedAgain.section, .waiting)
+        XCTAssertEqual(askedAgain.reason.text, "Waiting on Tom")
+
+        let others = row(pr(374, by: "priya", requested: ["tom"], reviews: [review("ines", .approved)], changesRequestedBy: ["tom"]))
+        XCTAssertEqual(others.reason.text, "Tom is reviewing")
+        let yours = row(pr(375, by: "priya", reviews: [review("kv", .commented)], changesRequestedBy: ["kv"]))
+        XCTAssertEqual(yours.reason.text, "You asked for changes")
     }
 
     func testApprovedGreenAndMergeableIsReady() {

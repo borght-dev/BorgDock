@@ -10,12 +10,13 @@ final class ReviewAppTests: XCTestCase {
 
     private func detail(
         mine: Bool = false, requestedFromYou: Bool = false, requested: [String] = [], teams: [String] = [], reviews: [[String: Any]] = [],
-        requestedAt: Double? = nil
+        changesRequestedBy: [String]? = nil, requestedAt: Double? = nil
     ) throws -> PrDetail {
         var extra: [String: Any] = [
             "requestedReviewerLogins": requested, "requestedTeams": teams, "latestReviews": reviews,
             "author": ["login": "priya", "name": "Priya Shah", "avatarUrl": NSNull()],
         ]
+        if let changesRequestedBy { extra["changesRequestedBy"] = changesRequestedBy }
         if let requestedAt { extra["reviewRequestedAt"] = sampleISO(hoursAgo: requestedAt) }
         let summary = try samplePR(412, author: "priya", mine: mine, bucket: requestedFromYou ? "you" : "wait", extra: extra)
         let people = requested.map { Person(login: $0, name: $0 == "tom" ? "Tom Berg" : nil, avatarUrl: nil) }
@@ -41,6 +42,19 @@ final class ReviewAppTests: XCTestCase {
         XCTAssertTrue(rows[3].isTeam)
         XCTAssertFalse(rows[0].isTeam)
         XCTAssertEqual(PrReviewers.summary(rows), "1 of 4 approved")
+    }
+
+    func testRequestedChangesStayOnTheReviewersRowAfterACommentAndAfterAskingAgain() throws {
+        let commented = try detail(
+            reviews: [["login": "tom", "name": "Tom Berg", "state": "commented", "commitSha": "c1", "submittedAt": sampleISO(hoursAgo: 48)]], changesRequestedBy: ["tom"]
+        )
+        XCTAssertEqual(PrReviewers.rows(commented, myLogins: ["koen"], now: now).map(\.status), [.changesRequested])
+
+        let askedAgain = try detail(requested: ["tom", "sam"], changesRequestedBy: ["Tom"], requestedAt: 3)
+        let rows = PrReviewers.rows(askedAgain, myLogins: ["koen"], now: now)
+        XCTAssertEqual(rows.map(\.status), [.changesRequested, .waiting])
+        XCTAssertEqual(rows.map(\.detail), ["Asked again 3 h ago", "Asked 3 h ago"])
+        XCTAssertEqual(PrReviewers.summary(rows), "Changes requested")
     }
 
     func testAReviewThroughYourTeamSaysSo() throws {

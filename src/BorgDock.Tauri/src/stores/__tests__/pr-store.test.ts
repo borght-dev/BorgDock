@@ -264,4 +264,20 @@ describe('pr-store: changes pushed after my request', () => {
     expect(after.pullRequest.opinionatedReviews?.map((r) => r.state)).toEqual(['approved']);
     expect(changesPushedOf(after)).toBeNull();
   });
+
+  it.each([
+    ['my own request, which my approval settles', 'me', 'approved'],
+    ["someone else's request, which it does not", 'jules', 'changesRequested'],
+  ])('after an approval counts %s', (_name, reviewer, status) => {
+    const pr = pushed();
+    // Asked to look again: GitHub's latest reviews no longer name the reviewer.
+    pr.pullRequest.latestReviews = [];
+    pr.pullRequest.requestedReviewers = [reviewer];
+    pr.pullRequest.opinionatedReviews = [
+      { authorLogin: reviewer, state: 'changesRequested', commitSha: 'older' },
+    ];
+    usePrStore.setState({ pullRequests: [pr], closedPullRequests: [] });
+    usePrStore.getState().recordApproval('o', 'r', 9, 'me', 'sha9');
+    expect(usePrStore.getState().pullRequests[0]!.pullRequest.reviewStatus).toBe(status);
+  });
 });

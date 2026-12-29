@@ -111,6 +111,9 @@ struct PrSummary: Codable, Hashable, Sendable, Identifiable {
     let priorityScore: Int?
     /// The head commit's failed checks, one per check: what E2E reports and shared CI failures are judged by.
     let failedChecks: [FailedCheck]?
+    /// Logins whose request for changes stands. `latestReviews` lets a later comment hide one, and leaves out a reviewer
+    /// who was asked to look again. Read it through `changeRequesters`.
+    var changesRequestedBy: [String]? = nil
     /// When the review that is still open was asked: yours while it waits on you, else the first of the reviewers
     /// still pending. BorgDock Review's overview shows it as how long a row has waited; the server doesn't send it.
     var reviewRequestedAt: String? = nil

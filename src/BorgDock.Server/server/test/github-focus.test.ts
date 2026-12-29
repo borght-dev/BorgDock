@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  bucketFor, checkSummary, compareFocus, isWaitingOnMe, prKey, reasonFor, scoreOf, workItemIdsOf, type FocusContext,
+  authorsMove, bucketFor, checkSummary, compareFocus, isWaitingOnMe, prKey, reasonFor, reviewStatus, scoreOf, workItemIdsOf, type FocusContext,
 } from '../src/github/focus.ts';
 import { mapPr } from '../src/github/queries.ts';
 import { ago, days, hours, NOW, rawPr } from './github-fixtures/fake.ts';
@@ -53,6 +53,32 @@ test('your own pull request: failing checks, changes requested and comments need
   assert.equal(reasonFor(changes, ctx()).text, 'Changes requested on your PR.');
   const comments = pr({ author: 'koen', reviews: [{ login: 'mira', state: 'COMMENTED' }] });
   assert.equal(reasonFor(comments, ctx()).text, 'Comments on your PR to answer.');
+});
+
+test('a request for changes stands after a later comment, until its reviewer is asked to look again', () => {
+  const standing = [{ login: 'mira', state: 'CHANGES_REQUESTED' }];
+  const commented = pr({ author: 'koen', standing, reviews: [{ login: 'mira', state: 'COMMENTED' }, { login: 'tom', state: 'APPROVED' }] });
+  assert.equal(reviewStatus(commented), 'changesRequested');
+  assert.equal(reasonFor(commented, ctx()).text, 'Changes requested on your PR.');
+
+  // GitHub's latest reviews leave out a reviewer who is asked again; the approval of someone else doesn't make it ready.
+  const askedAgain = pr({ author: 'koen', standing, requested: ['Mira'], reviews: [{ login: 'tom', state: 'APPROVED' }] });
+  assert.equal(reviewStatus(askedAgain), 'changesRequested');
+  assert.equal(authorsMove(askedAgain), null);
+  assert.equal(bucketFor(askedAgain, ctx()), 'wait');
+  assert.equal(reasonFor(askedAgain, ctx()).text, 'Your PR, waiting on Mira.');
+  assert.equal(scoreOf(askedAgain, ctx()), 0);
+});
+
+test('while a reviewer is asked again, the other reviews decide whose move it is', () => {
+  const asked = (o: Parameters<typeof rawPr>[0]) => pr({ author: 'koen', standing: [{ login: 'mira', state: 'CHANGES_REQUESTED' }], requested: ['mira'], ...o });
+  assert.equal(authorsMove(asked({ reviews: [{ login: 'tom', state: 'COMMENTED' }] })), 'commented');
+  assert.equal(authorsMove(asked({ reviews: [{ login: 'tom', state: 'COMMENTED' }, { login: 'sam', state: 'APPROVED' }] })), null);
+  assert.equal(authorsMove(asked({ standing: [{ login: 'mira', state: 'CHANGES_REQUESTED' }, { login: 'tom', state: 'CHANGES_REQUESTED' }] })), 'changesRequested');
+});
+
+test('a dismissed request for changes no longer counts', () => {
+  assert.equal(reviewStatus(pr({ reviews: [{ login: 'mira', state: 'DISMISSED' }] })), 'none');
 });
 
 test('approved, green and mergeable is ready', () => {

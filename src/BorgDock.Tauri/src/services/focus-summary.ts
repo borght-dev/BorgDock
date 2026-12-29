@@ -35,5 +35,7 @@ export function explainZeroScore(
     return 'Yours, awaiting a first review';
   }
   if (p.reviewStatus === 'commented') return 'Yours, you replied last';
+  if (p.reviewStatus === 'changesRequested')
+    return 'Yours, waiting for another look at your changes';
   return 'Yours, nothing pending';
 }

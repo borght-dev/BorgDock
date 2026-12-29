@@ -1,5 +1,6 @@
 import { isReReviewDue } from '@/services/pr-grouping';
 import { getReviewSlaTier } from '@/services/review-sla';
+import { authorsMove } from '@/services/standing-reviews';
 import { matchedTeams } from '@/services/team-membership';
 import type { PrReview, PullRequestWithChecks } from '@/types';
 
@@ -99,12 +100,13 @@ export function computePriorityScores(
       if (pr.overallStatus === 'red') {
         factors.push({ type: 'myPrRedChecks', points: 20, label: 'Build failing' });
       }
-      if (p.reviewStatus === 'changesRequested') {
+      const move = authorsMove(p);
+      if (move === 'changesRequested') {
         factors.push({ type: 'myPrChangesRequested', points: 15, label: 'Changes requested' });
       }
       // Staleness bonus for own PR with unresolved issues
       if (
-        (pr.overallStatus === 'red' || p.reviewStatus === 'changesRequested') &&
+        (pr.overallStatus === 'red' || move === 'changesRequested') &&
         hoursAgo(p.updatedAt) > 24
       ) {
         factors.push({ type: 'myPrStale', points: 10, label: `Stale ${daysAgo(p.updatedAt)}d` });
@@ -129,11 +131,7 @@ export function computePriorityScores(
       }
 
       // myPrCommented (12): someone left comments and I have not responded
-      if (
-        !p.isDraft &&
-        p.reviewStatus === 'commented' &&
-        awaitingMyReply(p.latestReviews, me, updatedMs)
-      ) {
+      if (!p.isDraft && move === 'commented' && awaitingMyReply(p.latestReviews, me, updatedMs)) {
         factors.push({ type: 'myPrCommented', points: 12, label: 'Comments to answer' });
       }
     }

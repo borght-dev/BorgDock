@@ -403,6 +403,39 @@ describe('splitTitle', () => {
   });
 });
 
+describe('requested changes after the reviewer is asked again', () => {
+  const askedAgain = {
+    reviewStatus: 'changesRequested',
+    requestedReviewers: ['jules'],
+    pullRequest: {
+      latestReviews: [{ authorLogin: 'mira', state: 'approved' }],
+      opinionatedReviews: [
+        { authorLogin: 'mira', state: 'approved' },
+        { authorLogin: 'jules', state: 'changesRequested' },
+      ],
+    },
+  } satisfies PrSpec;
+
+  it('keeps the request in the review state, so the PR is not ready to merge', () => {
+    const facts = factsFrom(askedAgain);
+    expect(facts.review).toBe('changes');
+    expect(facts.ready).toBe(false);
+  });
+
+  it('waits on the reviewer instead of on me', () => {
+    const facts = factsFrom(askedAgain);
+    expect(facts.yourTurn).toBe(false);
+    expect(facts.bucket).toBe('waiting');
+    expect(facts.next).toEqual({ label: 'Review · jules', waitingOn: 'reviewers', tone: 'them' });
+  });
+
+  it('is still my move while one reviewer was not asked again', () => {
+    const facts = factsFrom({ ...askedAgain, requestedReviewers: ['sam'] });
+    expect(facts.yourTurn).toBe(true);
+    expect(facts.next.label).toBe('Address changes');
+  });
+});
+
 describe('changes pushed after my request for changes', () => {
   const pushed = (spec: PrSpec = {}, ctx: Partial<PrFactsContext> = {}) =>
     factsOf(changesPushedOn(prFrom({ author: 'mira', ...spec }), {}, NOW), contextOf(ctx));

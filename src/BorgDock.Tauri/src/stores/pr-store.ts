@@ -22,6 +22,7 @@ import {
   sortByPriority,
   teamReviewRequestKey,
 } from '@/services/priority-scoring';
+import { changesRequestedByOther } from '@/services/standing-reviews';
 import { mergeTeamLists } from '@/services/team-membership';
 import { computeTeamReviewLoad, type ReviewerLoad } from '@/services/team-review-load';
 import { useCiFailuresStore } from '@/stores/ci-failures-store';
@@ -538,12 +539,7 @@ export const usePrStore = create<PrState>()((set, get) => ({
       ...reviews.filter((r) => r.authorLogin.toLowerCase() !== reviewer.toLowerCase()),
       approval,
     ];
-    const previous = p.latestReviews ?? [];
-    const mine = previous.find((r) => r.authorLogin.toLowerCase() === reviewer.toLowerCase());
-    const others = previous.filter((r) => r.authorLogin.toLowerCase() !== reviewer.toLowerCase());
-    const blocked =
-      others.some((r) => r.state === 'changesRequested') ||
-      (p.reviewStatus === 'changesRequested' && !mine && previous.length === 0);
+    const blocked = changesRequestedByOther(p, reviewer);
     const updated: PullRequestWithChecks = {
       ...current,
       pullRequest: {
@@ -552,7 +548,7 @@ export const usePrStore = create<PrState>()((set, get) => ({
         requestedReviewers: p.requestedReviewers.filter(
           (r) => r.toLowerCase() !== reviewer.toLowerCase(),
         ),
-        latestReviews: withApproval(previous),
+        latestReviews: withApproval(p.latestReviews ?? []),
         ...(p.opinionatedReviews ? { opinionatedReviews: withApproval(p.opinionatedReviews) } : {}),
         ...(autoMergeEnabled === undefined ? {} : { autoMergeEnabled }),
       },

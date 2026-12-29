@@ -57,6 +57,8 @@ export type PrRecord = {
   requestedTeams: string[];
   /** Each reviewer's latest review. */
   latestReviews: ReviewRecord[];
+  /** Reviewers whose request for changes stands, also after a later comment or once they are asked to look again. */
+  changesRequestedBy: string[];
   checks: CheckContext[];
   /** The newest commit ids, oldest first (at most 20). */
   recentCommits: string[];
@@ -126,14 +128,30 @@ function matchedTeams(requested: readonly string[], mine: readonly string[]): st
   return requested.map(normalizeTeamSlug).filter((t) => set.has(t));
 }
 
-/** The desktop's review status: the strongest of each reviewer's latest review. */
+/** The desktop's review status: a standing request for changes, else the strongest of each reviewer's latest review. */
 export function reviewStatus(pr: PrRecord): 'approved' | 'changesRequested' | 'commented' | 'pending' | 'none' {
   const states = pr.latestReviews.map((r) => r.state);
-  if (states.includes('changes_requested')) return 'changesRequested';
+  if (pr.changesRequestedBy.length > 0 || states.includes('changes_requested')) return 'changesRequested';
   if (states.includes('approved')) return 'approved';
   if (states.includes('commented')) return 'commented';
   if (states.includes('pending')) return 'pending';
   return 'none';
+}
+
+/**
+ * What the reviews ask of the author now (the desktop's `authorsMove`): the requested changes, an answer to comments, or
+ * nothing. Once every reviewer who requested changes is asked to look again, the request still blocks the merge but the
+ * move is theirs, and the other reviews decide.
+ */
+export function authorsMove(pr: PrRecord): 'changesRequested' | 'commented' | null {
+  const status = reviewStatus(pr);
+  if (status === 'commented') return 'commented';
+  if (status !== 'changesRequested') return null;
+  const asked = new Set(pr.requestedReviewers.map(lower));
+  if (pr.changesRequestedBy.length === 0 || pr.changesRequestedBy.some((login) => !asked.has(lower(login)))) return 'changesRequested';
+  const others = pr.latestReviews.filter((r) => !asked.has(lower(r.login))).map((r) => r.state);
+  if (others.includes('approved')) return null;
+  return others.includes('commented') ? 'commented' : null;
 }
 
 export const isMine = (pr: PrRecord, login: string) => login !== '' && lower(pr.author.login) === lower(login);
@@ -159,8 +177,7 @@ export function isNeedsYou(pr: PrRecord, login: string, teams: readonly string[]
   if (isWaitingOnMe(pr, login, teams)) return true;
   if (!isMine(pr, login)) return false;
   if (isFailing(pr)) return true;
-  const status = reviewStatus(pr);
-  return status === 'changesRequested' || status === 'commented';
+  return authorsMove(pr) !== null;
 }
 
 /* ---------- buckets and reasons (focus-bucket.ts) ---------- */
@@ -249,7 +266,7 @@ export function reasonFor(pr: PrRecord, ctx: FocusContext): PrReason {
   if (bucket === 'you') {
     if (mine && isFailing(pr)) return { text: `Your PR, ${failingPart(pr)}.`, tone: 'bad', icon: 'failing' };
     if (isWaitingOnMe(pr, ctx.login, ctx.teams)) return askedForReview(pr, ctx);
-    if (status === 'changesRequested') return { text: 'Changes requested on your PR.', tone: 'bad', icon: 'comment' };
+    if (authorsMove(pr) === 'changesRequested') return { text: 'Changes requested on your PR.', tone: 'bad', icon: 'comment' };
     return { text: 'Comments on your PR to answer.', tone: 'warn', icon: 'comment' };
   }
 
@@ -295,20 +312,21 @@ export function scoreOf(pr: PrRecord, ctx: FocusContext): number {
   const hoursAgo = (iso: string) => (ctx.now - Date.parse(iso)) / HOUR;
   const overall = overallStatus(pr.checks);
   const status = reviewStatus(pr);
+  const move = authorsMove(pr);
   const updated = Date.parse(pr.updatedAt);
   let points = 0;
 
   if (mine && overall === 'green' && !pr.isDraft && pr.mergeable !== 'conflicting' && status === 'approved') points += 45;
   if (mine) {
     if (overall === 'red') points += 20;
-    if (status === 'changesRequested') points += 15;
-    if ((overall === 'red' || status === 'changesRequested') && hoursAgo(pr.updatedAt) > 24) points += 10;
+    if (move === 'changesRequested') points += 15;
+    if ((overall === 'red' || move === 'changesRequested') && hoursAgo(pr.updatedAt) > 24) points += 10;
     if (!pr.isDraft && status === 'none' && pr.latestReviews.length === 0) {
       const open = hoursAgo(pr.createdAt);
       if (open > 24) points += 15;
       else if (open > 8) points += 10;
     }
-    if (!pr.isDraft && status === 'commented' && awaitingMyReply(pr, me, updated)) points += 12;
+    if (!pr.isDraft && move === 'commented' && awaitingMyReply(pr, me, updated)) points += 12;
   }
 
   let requested = false;

@@ -75,7 +75,7 @@ extension PrSummary {
             PrTrackStep(label: "Checks", mark: .done)
         }
         let approved = reviewDecision == .approved || (reviewDecision == nil && !approvedBy.isEmpty)
-        let review: PrTrackStep = if reviewDecision == .changesRequested {
+        let review: PrTrackStep = if reviewDecision == .changesRequested || reviewStatus == .changesRequested {
             PrTrackStep(label: "Changes", mark: .attention)
         } else if approved {
             PrTrackStep(label: approvedBy.count > 1 ? "\(approvedBy.count) approvals" : "Approved", mark: .done)

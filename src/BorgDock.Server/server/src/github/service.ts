@@ -362,6 +362,7 @@ export class GithubService extends EventEmitter {
       failedChecks: failedChecksOf(pr.checks),
       reviewDecision: pr.reviewDecision,
       approvedBy: pr.latestReviews.filter((r) => r.state === 'approved').map((r) => r.login),
+      changesRequestedBy: pr.changesRequestedBy,
       mergeable: pr.mergeable,
       bucket: bucketFor(pr, ctx),
       reason: reasonFor(pr, ctx),

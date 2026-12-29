@@ -84,6 +84,7 @@ enum PrReviewers {
             rows.append(PrReviewerRow(id: "you", name: "You", person: nil, isYou: true, detail: [by, askedAgo].filter { !$0.isEmpty }.joined(separator: ", "), status: .yours))
         }
 
+        let changeRequesters = Set(detail.changeRequesters.map { $0.lowercased() })
         let answers = (detail.latestReviews ?? [])
             .filter { [.approved, .changesRequested, .commented].contains($0.state) && $0.login.lowercased() != author }
             .filter { !(mine.contains($0.login.lowercased()) && rows.contains(where: \.isYou)) }
@@ -97,7 +98,7 @@ enum PrReviewers {
             let status: PrReviewerRow.Status = switch review.state {
             case .approved: .approved
             case .changesRequested: .changesRequested
-            default: .commented
+            default: changeRequesters.contains(key) ? .changesRequested : .commented
             }
             let person = people[key] ?? Person(login: review.login, name: nil, avatarUrl: nil)
             rows.append(PrReviewerRow(id: key, name: you ? "You" : person.displayName, person: person, isYou: you, detail: parts.joined(separator: " · "), status: status))
@@ -106,8 +107,11 @@ enum PrReviewers {
         let answered = Set(rows.map(\.id))
         for login in asked where !answered.contains(login.lowercased()) && !mine.contains(login.lowercased()) {
             let person = people[login.lowercased()] ?? Person(login: login, name: nil, avatarUrl: nil)
+            // Asked to look again: GitHub drops their review from the latest ones, but the requested changes still stand.
+            let again = changeRequesters.contains(login.lowercased())
             rows.append(PrReviewerRow(id: login.lowercased(), name: person.displayName, person: person, isYou: false,
-                                      detail: askedAgo.isEmpty ? "Asked" : "Asked \(askedAgo)", status: .waiting))
+                                      detail: ["Asked", again ? "again" : "", askedAgo].filter { !$0.isEmpty }.joined(separator: " "),
+                                      status: again ? .changesRequested : .waiting))
         }
         for team in teams.sorted() {
             rows.append(PrReviewerRow(id: "@" + team, name: "@" + team, person: nil, isYou: false, detail: "Team, anyone of it", status: .waiting, isTeam: true))
