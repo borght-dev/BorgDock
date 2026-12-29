@@ -113,6 +113,23 @@ describe('Focus', () => {
     expect(card).toHaveTextContent('Focus shows 17 of 18 open pull requests.');
   });
 
+  it('keeps the ages moving while no sync succeeds', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    try {
+      render(<FocusList />);
+      const reason = () =>
+        document.querySelector('[data-pr-number="479"] [data-focus-reason]')?.textContent;
+      expect(reason()).toBe('mira asked for your review 5 h ago.');
+      act(() => {
+        vi.advanceTimersByTime(3 * 3_600_000);
+      });
+      expect(reason()).toBe('mira asked for your review 8 h ago.');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('puts Start Quick Review in the toolbar, with the size of its queue', () => {
     const startSession = vi.fn();
     useQuickReviewStore.setState({ startSession });
@@ -231,7 +248,7 @@ describe('Focus keys', () => {
       expect(selected()).toBe(3655);
       press('m');
       expect(queueMerge).toHaveBeenCalledTimes(1);
-      expect(queueMerge).toHaveBeenCalledWith('initech', 'atlas-api', 3655);
+      expect(queueMerge).toHaveBeenCalledWith('initech', 'atlas-api', 3655, 'sha3655');
     } finally {
       delete (window as unknown as Record<string, unknown>).__borgdockQueueMerge;
     }

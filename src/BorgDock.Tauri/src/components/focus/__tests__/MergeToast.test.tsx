@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render as rtlRender, screen } from '@testing-l
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastViewport } from '@/components/shared/Toast';
+import type { QueueMergeFn } from '@/hooks/useKeyboardNav';
 import { useToastStore } from '@/stores/toast-store';
 import { MergeToast } from '../MergeToast';
 
@@ -30,15 +31,15 @@ vi.mock('@/services/notification', () => ({
 
 afterEach(cleanup);
 
-function getQueueMerge(): ((owner: string, repo: string, prNumber: number) => void) | undefined {
+function getQueueMerge(): QueueMergeFn | undefined {
   return (
     window as unknown as {
-      __borgdockQueueMerge?: (owner: string, repo: string, prNumber: number) => void;
+      __borgdockQueueMerge?: QueueMergeFn;
     }
   ).__borgdockQueueMerge;
 }
 
-function requireQueueMerge(): (owner: string, repo: string, prNumber: number) => void {
+function requireQueueMerge(): QueueMergeFn {
   const fn = getQueueMerge();
   if (!fn) throw new Error('__borgdockQueueMerge not installed');
   return fn;
@@ -76,7 +77,7 @@ describe('MergeToast', () => {
   it('shows toast when queueMerge is called', () => {
     render(<MergeToast />);
     act(() => {
-      requireQueueMerge()('owner', 'repo', 42);
+      requireQueueMerge()('owner', 'repo', 42, 'seen-head');
     });
     expect(screen.getByText(/PR #42/)).toBeDefined();
     expect(screen.getByText('Merging')).toBeDefined();
@@ -85,7 +86,7 @@ describe('MergeToast', () => {
   it('renders the toast inside a [data-toast] container with a success Pill', () => {
     const { container } = render(<MergeToast />);
     act(() => {
-      requireQueueMerge()('owner', 'repo', 42);
+      requireQueueMerge()('owner', 'repo', 42, 'seen-head');
     });
     const toast = container.querySelector('[data-toast]');
     expect(toast).not.toBeNull();
@@ -98,7 +99,7 @@ describe('MergeToast', () => {
   it('shows Undo button on toast', () => {
     render(<MergeToast />);
     act(() => {
-      requireQueueMerge()('owner', 'repo', 42);
+      requireQueueMerge()('owner', 'repo', 42, 'seen-head');
     });
     expect(screen.getByText('Undo')).toBeDefined();
   });
@@ -106,7 +107,7 @@ describe('MergeToast', () => {
   it('removes toast when Undo is clicked before timeout', () => {
     render(<MergeToast />);
     act(() => {
-      requireQueueMerge()('owner', 'repo', 42);
+      requireQueueMerge()('owner', 'repo', 42, 'seen-head');
     });
     fireEvent.click(screen.getByText('Undo'));
     expect(screen.queryByText(/PR #42/)).toBeNull();
@@ -115,7 +116,7 @@ describe('MergeToast', () => {
   it('does not merge when Undo is clicked before timeout fires', async () => {
     render(<MergeToast />);
     act(() => {
-      requireQueueMerge()('owner', 'repo', 42);
+      requireQueueMerge()('owner', 'repo', 42, 'seen-head');
     });
     fireEvent.click(screen.getByText('Undo'));
     await act(async () => {
@@ -127,13 +128,18 @@ describe('MergeToast', () => {
   it('executes merge after 3-second timeout, pinned to squash method', async () => {
     render(<MergeToast />);
     act(() => {
-      requireQueueMerge()('owner', 'repo', 42);
+      requireQueueMerge()('owner', 'repo', 42, 'seen-head');
     });
     await act(async () => {
       vi.advanceTimersByTime(3000);
     });
     expect(mockMergePr).toHaveBeenCalledWith(
-      expect.objectContaining({ number: 42, repoOwner: 'owner', repoName: 'repo' }),
+      expect.objectContaining({
+        number: 42,
+        repoOwner: 'owner',
+        repoName: 'repo',
+        headSha: 'seen-head',
+      }),
       expect.objectContaining({ method: 'squash' }),
     );
   });
@@ -148,7 +154,7 @@ describe('MergeToast', () => {
     });
     render(<MergeToast />);
     act(() => {
-      requireQueueMerge()('owner', 'repo', 99);
+      requireQueueMerge()('owner', 'repo', 99, 'seen-head');
     });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(3000);
@@ -164,7 +170,7 @@ describe('MergeToast', () => {
   it('leaves the success to the merge celebration, with no second in-window toast', async () => {
     const { container } = render(<MergeToast />);
     act(() => {
-      requireQueueMerge()('owner', 'repo', 7);
+      requireQueueMerge()('owner', 'repo', 7, 'seen-head');
     });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(3000);
@@ -176,7 +182,7 @@ describe('MergeToast', () => {
   it('has no close button: only Undo cancels the merge', () => {
     render(<MergeToast />);
     act(() => {
-      requireQueueMerge()('owner', 'repo', 42);
+      requireQueueMerge()('owner', 'repo', 42, 'seen-head');
     });
     expect(screen.queryByRole('button', { name: 'Dismiss notification' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
@@ -185,8 +191,8 @@ describe('MergeToast', () => {
   it('supports multiple concurrent toasts', () => {
     const { container } = render(<MergeToast />);
     act(() => {
-      requireQueueMerge()('owner', 'repo', 10);
-      requireQueueMerge()('owner', 'repo', 20);
+      requireQueueMerge()('owner', 'repo', 10, 'seen-head');
+      requireQueueMerge()('owner', 'repo', 20, 'seen-head');
     });
     expect(screen.getByText(/PR #10/)).toBeDefined();
     expect(screen.getByText(/PR #20/)).toBeDefined();

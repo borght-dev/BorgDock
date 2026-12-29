@@ -254,7 +254,14 @@ describe('useKeyboardNav', () => {
   it('M in Focus queues the merge of the selected ready PR', () => {
     mockActiveSection = 'focus';
     const base = makePr(42);
-    const pr = { ...base, pullRequest: { ...base.pullRequest, reviewStatus: 'approved' as const } };
+    const pr = {
+      ...base,
+      pullRequest: {
+        ...base.pullRequest,
+        reviewStatus: 'approved' as const,
+        headSha: 'seen-head',
+      },
+    };
     mockPullRequests = [pr];
     mountSelectedRow(pr);
     const queueMerge = vi.fn();
@@ -262,7 +269,7 @@ describe('useKeyboardNav', () => {
     renderHook(() => useKeyboardNav());
     fireKey('m');
     delete (window as unknown as Record<string, unknown>).__borgdockQueueMerge;
-    expect(queueMerge).toHaveBeenCalledWith('test', 'repo', 42);
+    expect(queueMerge).toHaveBeenCalledWith('test', 'repo', 42, 'seen-head');
   });
 
   it('M in Focus leaves a PR that is not ready alone', () => {

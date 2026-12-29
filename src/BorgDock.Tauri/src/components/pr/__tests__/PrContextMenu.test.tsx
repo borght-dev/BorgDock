@@ -249,6 +249,24 @@ describe('PrContextMenu', () => {
     expect(screen.getByText('Merge')).not.toBeDisabled();
   });
 
+  it('merges the commit on screen', async () => {
+    const pr = makePr({ overallStatus: 'green' });
+    render(
+      <PrContextMenu
+        pr={{ ...pr, pullRequest: { ...pr.pullRequest, headSha: 'seen-head' } }}
+        position={defaultPosition}
+        onClose={onClose}
+        onConfirmAction={onConfirmAction}
+      />,
+    );
+    fireEvent.click(screen.getByText('Merge'));
+    await waitFor(() =>
+      expect(mockMergePr).toHaveBeenCalledWith(
+        expect.objectContaining({ number: 42, headSha: 'seen-head' }),
+      ),
+    );
+  });
+
   it('disables "Bypass merge" and "Close PR" when PR is not open', () => {
     render(
       <PrContextMenu

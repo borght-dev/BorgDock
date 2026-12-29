@@ -3,6 +3,7 @@ import type { JobLogEvidence } from '@/services/ci-failures/types';
 import { invalidateGitHubTokenCache } from '@/services/github/auth';
 import { createLogger } from '@/services/logger';
 import { commandData } from '@/services/native-command';
+import { within } from '@/utils/within';
 import { withAccountRequest } from './request-budget';
 
 export interface RateLimit {
@@ -33,7 +34,16 @@ interface SavedAnswer {
 
 const TRANSIENT_STATUS_CODES = new Set([429, 500, 502, 503]);
 const MAX_ETAG_ENTRIES = 500;
+/** GitHub's own time to answer: until the headers arrive. */
 const GITHUB_REQUEST_TIMEOUT_MS = 10_000;
+/** The body's time to arrive after its headers. */
+const GITHUB_BODY_TIMEOUT_MS = 20_000;
+
+/** An answer whose body has been read, so nothing is left that can stall. */
+interface GitHubAnswer extends Pick<Response, 'ok' | 'status' | 'statusText' | 'headers'> {
+  // biome-ignore lint/suspicious/noExplicitAny: the same as `Response.json`; callers name the type.
+  json(): Promise<any>;
+}
 
 const log = createLogger('github');
 
@@ -426,7 +436,7 @@ export class GitHubClient {
     return result.data as T;
   }
 
-  private checkResponseForAuthErrors(response: Response, _method: string, _path: string): void {
+  private checkResponseForAuthErrors(response: GitHubAnswer, _method: string, _path: string): void {
     if (response.status === 403 && this.restRateLimit.remaining === 0) {
       throw new GitHubRateLimitError(
         `GitHub API rate limit exceeded. Resets at ${this.restRateLimit.reset?.toISOString() ?? 'unknown'}.`,
@@ -443,10 +453,10 @@ export class GitHubClient {
     url: string,
     extraHeaders?: Record<string, string>,
     useEtag = true,
-  ): Promise<Response> {
+  ): Promise<GitHubAnswer> {
     const maxRetries = 3;
     const baseDelay = 1000;
-    let lastResponse: Response | null = null;
+    let lastResponse: GitHubAnswer | null = null;
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
@@ -529,27 +539,46 @@ export class GitHubClient {
     return lastResponse!;
   }
 
-  private fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
+  private fetchWithTimeout(url: string, init: RequestInit): Promise<GitHubAnswer> {
     return withAccountRequest(this.account, () => this.performFetch(url, init));
   }
 
-  private async performFetch(url: string, init: RequestInit): Promise<Response> {
+  /**
+   * Fetches `url` and reads its body, each within its own limit. A body can
+   * stall after its headers arrived; without a limit there, one stalled answer
+   * kept the poll that waited for it, and every poll after it, from finishing.
+   */
+  private async performFetch(url: string, init: RequestInit): Promise<GitHubAnswer> {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), GITHUB_REQUEST_TIMEOUT_MS);
-
+    const timedOut = (ms: number) => () => new GitHubTimeoutError(ms, url);
     try {
-      return await fetch(url, { ...init, signal: controller.signal });
+      const response = await within(
+        GITHUB_REQUEST_TIMEOUT_MS,
+        fetch(url, { ...init, signal: controller.signal }),
+        timedOut(GITHUB_REQUEST_TIMEOUT_MS),
+      );
+      // An empty or malformed body is the caller's to judge, when it asks for it.
+      const body = (async () => response.json())();
+      const settled = body.then(
+        () => {},
+        () => {},
+      );
+      await within(GITHUB_BODY_TIMEOUT_MS, settled, timedOut(GITHUB_BODY_TIMEOUT_MS));
+      return {
+        ok: response.ok,
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+        json: () => body,
+      };
     } catch (error) {
-      if (isAbortError(error)) {
-        throw new Error(`GitHub request timed out after ${GITHUB_REQUEST_TIMEOUT_MS}ms: ${url}`);
-      }
+      // Only now: aborting first would make "aborted" the error, not the timeout.
+      controller.abort();
       throw error;
-    } finally {
-      clearTimeout(timeoutId);
     }
   }
 
-  private parseRestRateLimitHeaders(response: Response): void {
+  private parseRestRateLimitHeaders(response: GitHubAnswer): void {
     const remaining = response.headers.get('X-RateLimit-Remaining');
     if (remaining) {
       const val = parseInt(remaining, 10);
@@ -570,7 +599,7 @@ export class GitHubClient {
   }
 
   /** GraphQL responses carry the same X-RateLimit-* headers, but for the GraphQL pool. */
-  private parseGraphqlRateLimitFromHeaders(response: Response): void {
+  private parseGraphqlRateLimitFromHeaders(response: GitHubAnswer): void {
     const remaining = response.headers.get('X-RateLimit-Remaining');
     if (remaining) {
       const val = parseInt(remaining, 10);
@@ -620,6 +649,13 @@ export class GitHubAuthError extends Error {
   }
 }
 
+export class GitHubTimeoutError extends Error {
+  constructor(limitMs: number, url: string) {
+    super(`GitHub request timed out after ${limitMs}ms: ${url}`);
+    this.name = 'GitHubTimeoutError';
+  }
+}
+
 export class GitHubRateLimitError extends Error {
   readonly resetAt: Date | null;
   constructor(message: string, resetAt: Date | null) {
@@ -642,7 +678,7 @@ function isTransient(status: number): boolean {
   return TRANSIENT_STATUS_CODES.has(status);
 }
 
-function getRetryDelay(attempt: number, response: Response, baseDelay: number): number {
+function getRetryDelay(attempt: number, response: GitHubAnswer, baseDelay: number): number {
   const retryAfter = response.headers.get('Retry-After');
   if (retryAfter) {
     const seconds = parseInt(retryAfter, 10);
@@ -660,10 +696,4 @@ function getRetryDelay(attempt: number, response: Response, baseDelay: number): 
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function isAbortError(error: unknown): boolean {
-  return error instanceof DOMException
-    ? error.name === 'AbortError'
-    : error instanceof Error && error.name === 'AbortError';
 }

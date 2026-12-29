@@ -15,7 +15,13 @@ import { useReviewQueueStore } from '@/stores/review-queue-store';
 import { SECTION_ORDER, useUiStore } from '@/stores/ui-store';
 import type { PullRequestWithChecks } from '@/types';
 
-type QueueMergeFn = (owner: string, repo: string, prNumber: number) => void;
+/** What MergeToast hangs on `window.__borgdockQueueMerge`. */
+export type QueueMergeFn = (
+  owner: string,
+  repo: string,
+  prNumber: number,
+  headSha: string | undefined,
+) => void;
 
 /**
  * useKeyboardNav — the main window's list keys (docs/plans/ui-overhaul-workbench.md,
@@ -408,7 +414,7 @@ function actOnSelection(e: KeyboardEvent, pr: PullRequestWithChecks): void {
   const queueMerge = (window as unknown as Record<string, unknown>).__borgdockQueueMerge as
     | QueueMergeFn
     | undefined;
-  queueMerge?.(p.repoOwner, p.repoName, p.number);
+  queueMerge?.(p.repoOwner, p.repoName, p.number, p.headSha);
 }
 
 /** Row and card bodies (PR rows, Dispatch's board cards): Enter on them is the list's. */

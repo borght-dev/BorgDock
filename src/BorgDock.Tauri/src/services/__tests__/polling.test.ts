@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PollingManager } from '../polling';
+import { POLL_LIMIT_MS, PollingManager, PollTimeoutError, STALLED_POLL_MS } from '../polling';
 
 describe('PollingManager', () => {
   let pollFn: ReturnType<typeof vi.fn<() => Promise<unknown>>>;
@@ -171,6 +171,77 @@ describe('PollingManager', () => {
       // Clean up
       resolvePoll!();
       await Promise.all([firstPoll, secondPoll]);
+    });
+  });
+
+  describe('a poll that never ends', () => {
+    /** The first poll hangs; the ones after it answer. */
+    function stallOnce() {
+      let answerLate: (result: string) => void = () => {};
+      pollFn
+        .mockReset()
+        .mockImplementationOnce(() => new Promise((resolve) => (answerLate = resolve)))
+        .mockResolvedValue('fresh');
+      return (result: string) => answerLate(result);
+    }
+
+    it('is given up after the limit, and the next one runs', async () => {
+      const answerLate = stallOnce();
+      const manager = new PollingManager(pollFn, 1000);
+      const onResult = vi.fn();
+      const onError = vi.fn();
+      manager.onResult = onResult;
+      manager.onError = onError;
+      manager.start();
+
+      await vi.advanceTimersByTimeAsync(POLL_LIMIT_MS - 1);
+      expect(manager.isPolling).toBe(true);
+      expect(onError).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(1);
+      expect(manager.isPolling).toBe(false);
+      expect(onError).toHaveBeenCalledExactlyOnceWith(expect.any(PollTimeoutError));
+
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(onResult).toHaveBeenCalledExactlyOnceWith('fresh');
+
+      // What the abandoned poll still answers is old news.
+      answerLate('old');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(onResult).toHaveBeenCalledTimes(1);
+      manager.stop();
+    });
+
+    it('makes way for a refresh once it runs far too long', async () => {
+      stallOnce();
+      const manager = new PollingManager(pollFn, 60_000);
+      const onResult = vi.fn();
+      manager.onResult = onResult;
+      void manager.pollNow();
+
+      await vi.advanceTimersByTimeAsync(STALLED_POLL_MS - 1);
+      void manager.pollNow();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(pollFn).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(1);
+      await manager.pollNow();
+      expect(pollFn).toHaveBeenCalledTimes(2);
+      expect(onResult).toHaveBeenCalledExactlyOnceWith('fresh');
+      expect(manager.error).toBeNull();
+    });
+
+    it('ends without a report when the manager stops', async () => {
+      stallOnce();
+      const manager = new PollingManager(pollFn, 60_000);
+      const onError = vi.fn();
+      manager.onError = onError;
+      const refresh = manager.pollNow();
+
+      manager.stop();
+      await refresh;
+      expect(onError).not.toHaveBeenCalled();
+      expect(vi.getTimerCount()).toBe(0);
     });
   });
 

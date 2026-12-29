@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
@@ -15,6 +15,7 @@ vi.mock('@/utils/tauri-persist', () => ({
   readFromTauriStore: vi.fn(() => Promise.resolve(undefined)),
 }));
 
+import { usePrStore } from '@/stores/pr-store';
 import { useUiStore } from '@/stores/ui-store';
 import { useUpdateStore } from '@/stores/update-store';
 import { MainWindow } from '../MainWindow';
@@ -23,6 +24,7 @@ describe('MainWindow', () => {
   beforeEach(() => {
     useUiStore.setState({ activeSection: 'focus', viewStack: [{ kind: 'list' }] });
     useUpdateStore.getState().reset();
+    usePrStore.setState({ isPolling: false, lastPollTime: null, syncProblem: null });
   });
 
   it('renders titlebar, section content, and statusbar', () => {
@@ -37,6 +39,45 @@ describe('MainWindow', () => {
     expect(screen.getByLabelText('Close')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open window' })).toBeInTheDocument();
     expect(screen.getByTestId('content')).toBeInTheDocument();
+  });
+
+  it('takes a click on Refresh while a sync runs, so a stuck one can be replaced', () => {
+    const refresh = vi.fn();
+    document.addEventListener('borgdock-refresh', refresh);
+    usePrStore.setState({ isPolling: true, lastPollTime: new Date() });
+    render(
+      <MainWindow>
+        <div />
+      </MainWindow>,
+    );
+    const button = screen.getByLabelText('Refresh');
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    expect(button).toHaveAttribute('title', 'Refreshing…');
+    expect(button).not.toHaveAttribute('data-alert');
+    fireEvent.click(button);
+    document.removeEventListener('borgdock-refresh', refresh);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks Refresh when the sync fails, and says why on hover', () => {
+    usePrStore.setState({
+      syncProblem: {
+        repos: ['billing'],
+        reason: 'GitHub answered 502',
+        lastReadAt: Date.now() - 20 * 60_000,
+      },
+    });
+    render(
+      <MainWindow>
+        <div />
+      </MainWindow>,
+    );
+    const button = screen.getByLabelText('Refresh');
+    expect(button).toHaveAttribute('data-alert', 'true');
+    expect(button).toHaveAttribute(
+      'title',
+      'billing not synced for 20 min · GitHub answered 502 · Refresh',
+    );
   });
 
   it('keeps the title bar free of update chrome while there is nothing to do', () => {

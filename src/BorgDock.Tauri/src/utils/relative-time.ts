@@ -7,7 +7,9 @@ export const STALE_AFTER_DAYS = 7;
 
 /**
  * Now, to the minute: lists pass it to every row so "updated … ago" (and the
- * stale rule) only change once a minute, not on every render.
+ * stale rule) only change once a minute, not on every render. A component takes
+ * it from `useMinuteNow()`: the React Compiler keeps the first answer of a call
+ * without arguments, so calling this in render stops the clock.
  */
 export function minuteNow(): number {
   return Math.floor(Date.now() / MINUTE) * MINUTE;

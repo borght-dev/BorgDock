@@ -10,12 +10,16 @@ import { getRepoMergeConfig, type MergeMethod, pickMergeMethod } from './repo';
  * to a repo that has merge commits disabled — that returns 405 from GitHub.
  * Pass `method` explicitly only when the caller has its own opinion (e.g.
  * MergeToast / OverviewTab both pin 'squash').
+ *
+ * `headSha` is the head commit the user saw: GitHub refuses the merge when
+ * the PR moved past it. Undefined only when the PR was read without one.
  */
 export async function mergePullRequest(
   client: GitHubClient,
   owner: string,
   repo: string,
   prNumber: number,
+  headSha: string | undefined,
   method?: MergeMethod,
 ): Promise<void> {
   let chosen = method;
@@ -33,6 +37,7 @@ export async function mergePullRequest(
   }
   await client.put(`repos/${owner}/${repo}/pulls/${prNumber}/merge`, {
     merge_method: chosen,
+    ...(headSha ? { sha: headSha } : {}),
   });
 }
 

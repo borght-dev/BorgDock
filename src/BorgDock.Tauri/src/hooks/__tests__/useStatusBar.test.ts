@@ -1,5 +1,6 @@
-import { renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { usePrStore } from '@/stores/pr-store';
 import { useUiStore } from '@/stores/ui-store';
 import { useStatusBar } from '../useStatusBar';
 
@@ -17,6 +18,31 @@ describe('useStatusBar', () => {
     const { result } = renderHook(() => useStatusBar('prs'));
     expect(result.current.left).toMatch(/synced/i);
     expect(result.current.right).toMatch(/F7|F9/);
+  });
+  it('counts on from the last sync while nothing else changes', () => {
+    vi.useFakeTimers();
+    try {
+      usePrStore.setState({ lastPollTime: new Date() });
+      const { result } = renderHook(() => useStatusBar('prs'));
+      expect(result.current.left).toBe('Synced just now');
+      act(() => {
+        vi.advanceTimersByTime(3 * 3_600_000);
+      });
+      expect(result.current.left).toBe('Synced 3 h ago');
+      act(() => {
+        usePrStore.setState({
+          syncProblem: {
+            repos: [],
+            reason: 'No GitHub token',
+            lastReadAt: Date.now() - 13 * 3_600_000,
+          },
+        });
+      });
+      expect(result.current.left).toBe('Not synced for 13 h · No GitHub token');
+    } finally {
+      usePrStore.setState({ lastPollTime: null, syncProblem: null });
+      vi.useRealTimers();
+    }
   });
   it('returns Work Items copy', () => {
     const { result } = renderHook(() => useStatusBar('workitems'));

@@ -171,7 +171,7 @@ describe('WorkbenchActionBar', () => {
     vi.useFakeTimers();
     const request = deferred<boolean>();
     mergePr.mockReturnValue(request.promise);
-    render(<WorkbenchActionBar pr={makePr()} actions={actions()} />);
+    render(<WorkbenchActionBar pr={makePr({ headSha: 'seen-head' })} actions={actions()} />);
 
     fireEvent.click(button('merge'));
     expect(button('merge')).toHaveAttribute('data-progress', 'busy');
@@ -181,7 +181,12 @@ describe('WorkbenchActionBar', () => {
     fireEvent.click(button('merge'));
     expect(mergePr).toHaveBeenCalledTimes(1);
     expect(mergePr).toHaveBeenCalledWith(
-      expect.objectContaining({ repoOwner: 'acme', repoName: 'app', number: 9 }),
+      expect.objectContaining({
+        repoOwner: 'acme',
+        repoName: 'app',
+        number: 9,
+        headSha: 'seen-head',
+      }),
     );
 
     await act(async () => request.resolve(true));

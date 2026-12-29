@@ -1,8 +1,11 @@
+import clsx from 'clsx';
 import { PanelRightOpen, Zap } from 'lucide-react';
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
 import { BorgDockLogo, RefreshIcon, SettingsIcon } from '@/components/shared/icons';
 import { Dot, IconButton } from '@/components/shared/primitives';
 import { WindowLauncher } from '@/components/shared/WindowLauncher';
+import { useNow } from '@/hooks/useNow';
+import { type SyncProblem, syncLineOf } from '@/services/github/sync-line';
 import type { PrActionId } from '@/services/pr-action-resolver';
 import type { InteractiveProvider } from '@/types';
 import { FlyoutActivity } from './FlyoutActivity';
@@ -12,6 +15,9 @@ import { FlyoutPrRow } from './FlyoutPrRow';
 import type { ToastPayload } from './flyout-mode';
 
 /** Payload sent from the main window via the 'flyout-update' event. */
+/** How often the sync age is worked out again. */
+const SYNC_TICK_MS = 10_000;
+
 export interface FlyoutData {
   pullRequests: FlyoutPr[];
   failingCount: number;
@@ -24,7 +30,10 @@ export interface FlyoutData {
   theme: string;
   /** `ui.reduceMotion` from the main window's settings. */
   reduceMotion?: boolean;
-  lastSyncAgo: string;
+  /** When the last sync ended (epoch ms). */
+  lastSyncAt: number | null;
+  /** Why that sync could not read every repository. */
+  syncProblem: SyncProblem | null;
   hotkey: string;
   /** Work items whose agent waits on you (Dispatch). Absent in older payloads. */
   agents?: FlyoutAgent[];
@@ -178,7 +187,7 @@ export function FlyoutGlance({
   }, [onClose]);
 
   // Refresh keeps the flyout open — the main window will push an updated
-  // flyout-update event once polling completes, refreshing counts + synced ago.
+  // flyout-update event once polling completes, refreshing counts + sync age.
   // The button shows a spinning indicator while waiting for that update.
   const [isRefreshing, setIsRefreshing] = useState(false);
   const handleRefresh = useCallback(async () => {
@@ -193,15 +202,16 @@ export function FlyoutGlance({
     }
   }, []);
 
-  // Clear the spinner when the next poll result lands (lastSyncAgo updates).
+  // Clear the spinner when the next poll result lands (lastSyncAt or the problem updates).
   // The ref skips the initial mount so we don't immediately clear a freshly
   // set isRefreshing flag on the same render that triggered it.
-  const lastSyncAgoSeen = useRef(data.lastSyncAgo);
+  const syncKey = `${data.lastSyncAt}:${JSON.stringify(data.syncProblem)}`;
+  const syncKeySeen = useRef(syncKey);
   useEffect(() => {
-    if (lastSyncAgoSeen.current === data.lastSyncAgo) return;
-    lastSyncAgoSeen.current = data.lastSyncAgo;
+    if (syncKeySeen.current === syncKey) return;
+    syncKeySeen.current = syncKey;
     setIsRefreshing(false);
-  }, [data.lastSyncAgo]);
+  }, [syncKey]);
 
   // Failsafe: if no flyout-update arrives within 5s (polling failed, network
   // error, etc.), drop the spinner anyway so the button isn't stuck.
@@ -250,6 +260,14 @@ export function FlyoutGlance({
     },
     [onClose],
   );
+
+  const sync = syncLineOf({
+    isPolling: false,
+    lastPollTime: data.lastSyncAt ? new Date(data.lastSyncAt) : null,
+    problem: data.syncProblem,
+    now: useNow(SYNC_TICK_MS),
+  });
+  const syncText = sync.reason ? `${sync.text} · ${sync.reason}` : sync.text;
 
   return (
     <FlyoutFrame
@@ -431,10 +449,14 @@ export function FlyoutGlance({
       <div className="flex shrink-0 items-center justify-between border-t px-3.5 py-2 border-[var(--color-subtle-border)] bg-[var(--color-surface-raised)]">
         {/* style: var(--font-code) custom property — no Tailwind font-mono maps to this design token */}
         <span
-          className="text-[10px] text-[var(--color-text-muted)]"
+          className={clsx(
+            'min-w-0 truncate text-[10px]',
+            sync.alert ? 'text-[var(--color-warning-badge-fg)]' : 'text-[var(--color-text-muted)]',
+          )}
           style={{ fontFamily: 'var(--font-code)' }}
+          title={syncText}
         >
-          synced {data.lastSyncAgo}
+          {syncText}
         </span>
         {/* style: var(--font-code) custom property — no Tailwind font-mono maps to this design token */}
         <span

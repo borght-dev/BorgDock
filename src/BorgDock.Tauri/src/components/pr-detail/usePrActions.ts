@@ -75,6 +75,7 @@ export function usePrActions(pr: PullRequestWithChecks): PrActions {
     number: p.number,
     title: p.title,
     htmlUrl: p.htmlUrl,
+    headSha: p.headSha,
   };
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: explicit field deps avoid object reference churn from prRefBase
@@ -85,7 +86,7 @@ export function usePrActions(pr: PullRequestWithChecks): PrActions {
       onError: captureErrorAsStatus('Merge failed'),
     });
     if (ok) setActionStatus('');
-  }, [p.repoOwner, p.repoName, p.number, p.title, p.htmlUrl, captureErrorAsStatus]);
+  }, [p.repoOwner, p.repoName, p.number, p.title, p.htmlUrl, p.headSha, captureErrorAsStatus]);
 
   const onBypassConfirm = useCallback(() => setConfirmBypass(true), []);
   // biome-ignore lint/correctness/useExhaustiveDependencies: explicit field deps avoid object reference churn from prRefBase
@@ -96,7 +97,7 @@ export function usePrActions(pr: PullRequestWithChecks): PrActions {
       onError: captureErrorAsStatus('Bypass merge failed'),
     });
     if (ok) setActionStatus('');
-  }, [p.repoOwner, p.repoName, p.number, p.title, p.htmlUrl, captureErrorAsStatus]);
+  }, [p.repoOwner, p.repoName, p.number, p.title, p.htmlUrl, p.headSha, captureErrorAsStatus]);
 
   const onCloseConfirm = useCallback(() => setConfirmClose(true), []);
   const onCloseExecute = useCallback(async () => {

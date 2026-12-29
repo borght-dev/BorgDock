@@ -117,7 +117,9 @@ describe('usePrCardActions', () => {
   });
 
   it('handleMerge dispatches mergePr with the PR ref', async () => {
-    const { result } = renderHook(() => usePrCardActions(makePrWithChecks()));
+    const { result } = renderHook(() =>
+      usePrCardActions(makePrWithChecks({ pullRequest: makePr({ headSha: 'seen-head' }) })),
+    );
     await act(async () => {
       result.current.handleMerge(fakeMouseEvent);
       await Promise.resolve();
@@ -128,18 +130,26 @@ describe('usePrCardActions', () => {
         repoOwner: 'owner',
         repoName: 'repo',
         title: 'Add feature X',
+        headSha: 'seen-head',
       }),
     );
   });
 
   it('executeBypassMerge dispatches bypassMergePr', async () => {
-    const { result } = renderHook(() => usePrCardActions(makePrWithChecks()));
+    const { result } = renderHook(() =>
+      usePrCardActions(makePrWithChecks({ pullRequest: makePr({ headSha: 'seen-head' }) })),
+    );
     await act(async () => {
       result.current.executeBypassMerge();
       await Promise.resolve();
     });
     expect(mockBypassMergePr).toHaveBeenCalledWith(
-      expect.objectContaining({ number: 42, repoOwner: 'owner', repoName: 'repo' }),
+      expect.objectContaining({
+        number: 42,
+        repoOwner: 'owner',
+        repoName: 'repo',
+        headSha: 'seen-head',
+      }),
     );
   });
 

@@ -255,6 +255,7 @@ export function WorkbenchActionBar({ pr, actions, checks = [] }: WorkbenchAction
         number: p.number,
         title: p.title,
         htmlUrl: p.htmlUrl,
+        headSha: p.headSha,
       }),
     'Merge failed',
   );

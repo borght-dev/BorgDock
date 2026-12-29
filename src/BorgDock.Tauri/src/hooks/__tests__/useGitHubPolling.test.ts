@@ -13,7 +13,8 @@ const mockAggregatePrWithChecks = vi.fn();
 const mockInitClient = vi.fn();
 const mockGetClient = vi.fn();
 
-vi.mock('@/services/github/auth', () => ({
+vi.mock('@/services/github/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/github/auth')>()),
   getGitHubToken: (...args: unknown[]) => mockGetGitHubToken(...args),
 }));
 
@@ -63,6 +64,8 @@ vi.mock('@/services/cache', () => ({
 // Mock global fetch for username detection
 const mockFetchFn = vi.fn();
 
+import { NoGitHubTokenError } from '@/services/github/auth';
+import { GitHubApiError } from '@/services/github/client';
 import { usePrStore } from '@/stores/pr-store';
 import { useGitHubPolling } from '../useGitHubPolling';
 
@@ -176,6 +179,7 @@ describe('useGitHubPolling', () => {
       username: '',
       isPolling: false,
       lastPollTime: null,
+      syncProblem: null,
       rateLimit: null,
     });
 
@@ -649,6 +653,78 @@ describe('useGitHubPolling', () => {
     });
     expect(mockGetOpenPRs).toHaveBeenCalled();
     expect(usePrStore.getState().lastPollTime).toBeNull();
+  });
+
+  describe('what a failing sync tells', () => {
+    const two = () =>
+      makeSettings({
+        repos: ['storefront', 'billing'].map((name) => ({
+          owner: 'acme',
+          name,
+          enabled: true,
+          worktreeBasePath: '',
+          worktreeSubfolder: '',
+        })),
+      });
+
+    async function nextPoll(ms = 0) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+      });
+    }
+
+    it('names the repository it could not read and since when, until it reads it again', async () => {
+      renderHook(() => useGitHubPolling(two()));
+      await nextPoll();
+      const firstSync = usePrStore.getState().lastPollTime;
+      expect(firstSync).toBeInstanceOf(Date);
+      expect(usePrStore.getState().syncProblem).toBeNull();
+
+      mockPollOpenPrsAggregate.mockImplementation(
+        (_client: unknown, _owner: string, name: string) =>
+          name === 'billing' ? Promise.reject(new Error('graphql')) : Promise.resolve([]),
+      );
+      mockGetOpenPRs.mockRejectedValue(new GitHubApiError('Bad gateway', 502));
+      await nextPoll(60_000);
+      await nextPoll(60_000);
+      expect(usePrStore.getState().syncProblem).toEqual({
+        repos: ['billing'],
+        reason: 'GitHub answered 502',
+        lastReadAt: firstSync!.getTime(),
+      });
+
+      mockPollOpenPrsAggregate.mockResolvedValue([]);
+      await nextPoll(60_000);
+      expect(usePrStore.getState().syncProblem).toBeNull();
+    });
+
+    it('tells why it could read nothing, and keeps the time of the last good sync', async () => {
+      renderHook(() => useGitHubPolling(two()));
+      await nextPoll();
+      const firstSync = usePrStore.getState().lastPollTime;
+
+      mockPollOpenPrsAggregate.mockRejectedValue(new NoGitHubTokenError());
+      mockGetOpenPRs.mockRejectedValue(new NoGitHubTokenError());
+      await nextPoll(60_000);
+      expect(usePrStore.getState().lastPollTime).toBe(firstSync);
+      expect(usePrStore.getState().syncProblem).toEqual({
+        repos: [],
+        reason: 'No GitHub token',
+        lastReadAt: firstSync!.getTime(),
+      });
+    });
+
+    it('keeps the age of an unread repository when the settings restart the sync', async () => {
+      const before = Date.now() - 3 * 3_600_000;
+      usePrStore.setState({
+        lastPollTime: new Date(),
+        syncProblem: { repos: ['billing'], reason: 'GitHub answered 502', lastReadAt: before },
+      });
+      mockPollOpenPrsAggregate.mockRejectedValue(new Error('graphql'));
+      renderHook(() => useGitHubPolling(two()));
+      await nextPoll();
+      expect(usePrStore.getState().syncProblem?.lastReadAt).toBe(before);
+    });
   });
 
   it('fetches closed PRs on mount', async () => {

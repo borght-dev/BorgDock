@@ -137,11 +137,12 @@ describe('mergePullRequest', () => {
     });
     vi.mocked(client.put).mockResolvedValueOnce(undefined);
 
-    await mergePullRequest(client, 'owner', 'repo', 42);
+    await mergePullRequest(client, 'owner', 'repo', 42, 'seen-head');
 
     expect(client.get).toHaveBeenCalledWith('repos/owner/repo');
     expect(client.put).toHaveBeenCalledWith('repos/owner/repo/pulls/42/merge', {
       merge_method: 'squash',
+      sha: 'seen-head',
     });
   });
 
@@ -154,10 +155,11 @@ describe('mergePullRequest', () => {
     });
     vi.mocked(client.put).mockResolvedValueOnce(undefined);
 
-    await mergePullRequest(client, 'owner', 'repo', 42);
+    await mergePullRequest(client, 'owner', 'repo', 42, 'seen-head');
 
     expect(client.put).toHaveBeenCalledWith('repos/owner/repo/pulls/42/merge', {
       merge_method: 'merge',
+      sha: 'seen-head',
     });
   });
 
@@ -166,10 +168,11 @@ describe('mergePullRequest', () => {
     vi.mocked(client.get).mockRejectedValueOnce(new Error('forbidden'));
     vi.mocked(client.put).mockResolvedValueOnce(undefined);
 
-    await mergePullRequest(client, 'owner', 'repo', 42);
+    await mergePullRequest(client, 'owner', 'repo', 42, 'seen-head');
 
     expect(client.put).toHaveBeenCalledWith('repos/owner/repo/pulls/42/merge', {
       merge_method: 'squash',
+      sha: 'seen-head',
     });
   });
 
@@ -177,11 +180,12 @@ describe('mergePullRequest', () => {
     const client = createMockClient();
     vi.mocked(client.put).mockResolvedValueOnce(undefined);
 
-    await mergePullRequest(client, 'owner', 'repo', 42, 'squash');
+    await mergePullRequest(client, 'owner', 'repo', 42, 'seen-head', 'squash');
 
     expect(client.get).not.toHaveBeenCalled();
     expect(client.put).toHaveBeenCalledWith('repos/owner/repo/pulls/42/merge', {
       merge_method: 'squash',
+      sha: 'seen-head',
     });
   });
 
@@ -189,11 +193,23 @@ describe('mergePullRequest', () => {
     const client = createMockClient();
     vi.mocked(client.put).mockResolvedValueOnce(undefined);
 
-    await mergePullRequest(client, 'owner', 'repo', 42, 'rebase');
+    await mergePullRequest(client, 'owner', 'repo', 42, 'seen-head', 'rebase');
 
     expect(client.get).not.toHaveBeenCalled();
     expect(client.put).toHaveBeenCalledWith('repos/owner/repo/pulls/42/merge', {
       merge_method: 'rebase',
+      sha: 'seen-head',
+    });
+  });
+
+  it('leaves the commit out when the PR was read without one', async () => {
+    const client = createMockClient();
+    vi.mocked(client.put).mockResolvedValueOnce(undefined);
+
+    await mergePullRequest(client, 'owner', 'repo', 42, undefined, 'squash');
+
+    expect(client.put).toHaveBeenCalledWith('repos/owner/repo/pulls/42/merge', {
+      merge_method: 'squash',
     });
   });
 
@@ -201,9 +217,9 @@ describe('mergePullRequest', () => {
     const client = createMockClient();
     vi.mocked(client.put).mockRejectedValueOnce(new Error('Merge conflict'));
 
-    await expect(mergePullRequest(client, 'owner', 'repo', 42, 'squash')).rejects.toThrow(
-      'Merge conflict',
-    );
+    await expect(
+      mergePullRequest(client, 'owner', 'repo', 42, 'seen-head', 'squash'),
+    ).rejects.toThrow('Merge conflict');
   });
 });
 

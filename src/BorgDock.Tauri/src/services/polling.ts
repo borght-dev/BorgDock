@@ -1,5 +1,23 @@
+import { within } from '@/utils/within';
+
 /** While hidden, only every Nth scheduled cycle actually runs. */
 export const HIDDEN_CYCLE_DIVISOR = 4;
+/** A poll still running after this long is given up, so the next one can start. */
+export const POLL_LIMIT_MS = 5 * 60_000;
+/**
+ * A refresh joins the poll that is running, unless that one has been at it
+ * this long: then it takes its place. GitHub polls took 70 s at most in 99 of
+ * 100 cycles (1,299 cycles, December 2026).
+ */
+export const STALLED_POLL_MS = 90_000;
+
+/** The error of a poll that was given up on. */
+export class PollTimeoutError extends Error {
+  constructor() {
+    super('The poll did not finish and was given up');
+    this.name = 'PollTimeoutError';
+  }
+}
 
 export class PollingManager<T> {
   private readonly pollFn: () => Promise<T>;
@@ -7,6 +25,9 @@ export class PollingManager<T> {
   private timerId: ReturnType<typeof setTimeout> | null = null;
   private _isPolling = false;
   private inFlight: Promise<void> | null = null;
+  private pollStartedAt = 0;
+  /** Ends the running poll with a `PollTimeoutError`; what it still answers is ignored. */
+  private giveUp: (() => void) | null = null;
   private generation = 0;
   private _stopped = false;
   private _hidden = false;
@@ -95,6 +116,7 @@ export class PollingManager<T> {
   stop(): void {
     this._stopped = true;
     this.generation++;
+    this.giveUp?.();
     if (this.timerId !== null) {
       clearTimeout(this.timerId);
       this.timerId = null;
@@ -102,6 +124,10 @@ export class PollingManager<T> {
   }
 
   async pollNow(): Promise<void> {
+    if (this.inFlight && Date.now() - this.pollStartedAt >= STALLED_POLL_MS) {
+      this.giveUp?.();
+      await this.inFlight;
+    }
     await this.executePoll();
   }
 
@@ -136,9 +162,17 @@ export class PollingManager<T> {
   private async runPoll(generation: number): Promise<void> {
     this._isPolling = true;
     this._error = null;
+    this.pollStartedAt = Date.now();
+    const givenUp = new Promise<never>((_, reject) => {
+      this.giveUp = () => reject(new PollTimeoutError());
+    });
 
     try {
-      const result = await this.pollFn();
+      const result = await within(
+        POLL_LIMIT_MS,
+        Promise.race([this.pollFn(), givenUp]),
+        () => new PollTimeoutError(),
+      );
       if (this._stopped || generation !== this.generation) return;
       this._lastPollTime = new Date();
       this._onResult?.(result);
@@ -148,6 +182,7 @@ export class PollingManager<T> {
       this._onError?.(this._error);
     } finally {
       this._isPolling = false;
+      this.giveUp = null;
     }
   }
 

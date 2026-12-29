@@ -3,6 +3,16 @@ import { createLogger } from '@/services/logger';
 
 const log = createLogger('auth');
 
+/** Neither the GitHub CLI nor Settings has a token. */
+export class NoGitHubTokenError extends Error {
+  constructor() {
+    super(
+      'No GitHub token available. Configure a Personal Access Token or install the GitHub CLI.',
+    );
+    this.name = 'NoGitHubTokenError';
+  }
+}
+
 // gh CLI tokens are long-lived (hours to days). Re-running `gh auth token`
 // on every API request spawns a subprocess per call — on Windows that's
 // 200–1000 ms each, and Tauri's sync-command dispatcher serializes them, so
@@ -81,9 +91,7 @@ export async function getGitHubToken(patFromSettings?: string, account?: string)
     }
 
     log.error('getGitHubToken: no token available');
-    throw new Error(
-      'No GitHub token available. Configure a Personal Access Token or install the GitHub CLI.',
-    );
+    throw new NoGitHubTokenError();
   })();
   inflight.set(accountKey, request);
 

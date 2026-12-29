@@ -39,7 +39,8 @@ export function makeFlyoutData(overrides: Partial<FlyoutData> = {}): FlyoutData 
     focusCount: 0,
     username: 'octocat',
     theme: 'system',
-    lastSyncAgo: 'just now',
+    lastSyncAt: Date.now(),
+    syncProblem: null,
     hotkey: 'Ctrl+Win+Shift+G',
     ...overrides,
   };

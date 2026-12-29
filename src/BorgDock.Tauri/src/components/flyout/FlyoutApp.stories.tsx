@@ -173,6 +173,25 @@ export const GlanceMixed = story({
   },
 });
 
+/** No sync has read anything since last night: the footer says since when and why. */
+export const GlanceSyncFailing = story({
+  seed: {
+    mode: 'glance',
+    data: makeFlyoutData({
+      pullRequests: mixedPrs,
+      failingCount: 1,
+      pendingCount: 1,
+      passingCount: 1,
+      totalCount: mixedPrs.length,
+      syncProblem: {
+        repos: [],
+        reason: 'No GitHub token',
+        lastReadAt: Date.now() - 13 * 3_600_000,
+      },
+    }),
+  },
+});
+
 export const GlanceFocusOnly = story({
   seed: {
     mode: 'glance',

@@ -11,13 +11,13 @@ import {
   Send,
   Settings,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
 import { RailRecent } from '@/components/activity/RailRecent';
 import { RailLimits } from '@/components/ai-usage/RailLimits';
 import { RailMachines } from '@/components/machines';
 import { BorgDockLogo } from '@/components/shared/icons';
 import { IconButton, SlidingHighlight } from '@/components/shared/primitives';
 import { WindowLauncher } from '@/components/shared/WindowLauncher';
+import { useSyncLine } from '@/hooks/useSyncLine';
 import { showSection } from '@/services/navigation';
 import { selectWaitingCount, useDispatchStore } from '@/stores/dispatch-store';
 import { usePrStore } from '@/stores/pr-store';
@@ -47,20 +47,6 @@ function badgeText(value: number): string {
   return value > 99 ? '99+' : String(value);
 }
 
-/** How often the "Synced … ago" line re-renders. */
-const SYNC_TICK_MS = 10_000;
-
-/** "Synced 12 s ago", "Synced 4 min ago", "Synced 2 h ago". */
-export function formatSyncedAgo(lastPollTime: Date | null, now: number): string {
-  if (!lastPollTime) return 'Not synced yet';
-  const seconds = Math.max(0, Math.floor((now - lastPollTime.getTime()) / 1000));
-  if (seconds < 5) return 'Synced just now';
-  if (seconds < 60) return `Synced ${seconds} s ago`;
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `Synced ${minutes} min ago`;
-  return `Synced ${Math.floor(minutes / 60)} h ago`;
-}
-
 interface RailCount {
   value: number;
   /** Drawn red: some open pull request is failing its checks. */
@@ -85,29 +71,30 @@ function useRailCounts(): Partial<Record<ActiveSection, RailCount>> {
   return counts;
 }
 
-/** "Synced 12 s ago": when the pull requests were last read. Folded, only screen readers hear it. */
+/**
+ * How old the pull requests on screen are, and why when a sync fails. Folded,
+ * only screen readers hear it; the refresh button shows the alert too.
+ */
 function SyncLine({ collapsed }: { collapsed: boolean }) {
-  const lastPollTime = usePrStore((s) => s.lastPollTime);
+  const line = useSyncLine();
   const isPolling = usePrStore((s) => s.isPolling);
-  const [now, setNow] = useState(() => Date.now());
-
-  // A poll that lands between ticks reads as "just now" until the next tick
-  // (formatSyncedAgo clamps a poll newer than `now` to zero).
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), SYNC_TICK_MS);
-    return () => window.clearInterval(id);
-  }, []);
+  const synced = usePrStore((s) => s.lastPollTime !== null);
+  // Announce the sync state changing, not the ticking relative time.
+  const state = line.reason ? `Sync failed: ${line.reason}` : isPolling ? 'Syncing' : 'Synced';
 
   return (
-    <div className={clsx('bd-rail__sync', collapsed && 'sr-only')}>
+    <div
+      className={clsx('bd-rail__sync', collapsed && 'sr-only')}
+      data-alert={line.alert || undefined}
+    >
       {!collapsed && (
         <span className="bd-rail__sync-line">
-          {isPolling ? 'Syncing…' : formatSyncedAgo(lastPollTime, now)}
+          {line.text}
+          {line.reason && <span className="bd-rail__sync-reason">{line.reason}</span>}
         </span>
       )}
-      {/* Announce the sync state changing, not the ticking relative time. */}
       <span className="sr-only" aria-live="polite">
-        {isPolling ? 'Syncing' : lastPollTime ? 'Synced' : ''}
+        {line.reason || isPolling || synced ? state : ''}
       </span>
     </div>
   );

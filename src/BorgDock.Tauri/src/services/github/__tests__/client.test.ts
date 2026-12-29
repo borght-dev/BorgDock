@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GitHubApiError, GitHubAuthError, GitHubClient, GitHubRateLimitError } from '../client';
+import {
+  GitHubApiError,
+  GitHubAuthError,
+  GitHubClient,
+  GitHubRateLimitError,
+  GitHubTimeoutError,
+} from '../client';
 
 // Spy on the structured logger so graphql start/ok/failed lines can be asserted.
 const logSpies = vi.hoisted(() => ({
@@ -891,6 +897,59 @@ describe('GitHubClient', () => {
       expect(error).toBeInstanceOf(Error);
       expect((error as Error).message).toContain('GitHub request timed out after 10000ms');
       expect(fetchSpy).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('a body that stalls after its headers', () => {
+    /** Headers at once, a body that never ends: WebKit does not end it on abort either. */
+    function stalledResponse(): Response {
+      return { ...mockResponse(200), json: () => new Promise(() => {}) } as unknown as Response;
+    }
+
+    it('is given up and read again for a GET', async () => {
+      const client = createClient();
+      fetchSpy
+        .mockResolvedValueOnce(stalledResponse())
+        .mockResolvedValueOnce(mockResponse(200, { id: 1 }));
+
+      const answer = client.get('repos/test');
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1_000);
+
+      await expect(answer).resolves.toEqual({ id: 1 });
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+      ['a GraphQL query', (client: GitHubClient) => client.graphql('query Q { viewer { login } }')],
+      ['a POST', (client: GitHubClient) => client.post('repos/test', {})],
+    ])('ends %s with a timeout and aborts the request', async (_name, send) => {
+      const client = createClient();
+      fetchSpy.mockResolvedValue(stalledResponse());
+
+      const answer = send(client).catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(20_000);
+
+      const error = await answer;
+      expect(error).toBeInstanceOf(GitHubTimeoutError);
+      expect((error as Error).message).toContain('GitHub request timed out after 20000ms');
+      const init = fetchSpy.mock.calls[0]?.[1] as RequestInit;
+      expect(init.signal?.aborted).toBe(true);
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it("gives the account's request slots back", async () => {
+      const client = createClient();
+      fetchSpy.mockResolvedValue(stalledResponse());
+      const stalled = Array.from({ length: 4 }, () =>
+        client.post('repos/test', {}).catch(() => {}),
+      );
+      await vi.advanceTimersByTimeAsync(20_000);
+      await Promise.all(stalled);
+
+      fetchSpy.mockResolvedValue(mockResponse(200, { id: 2 }));
+      await expect(client.post('repos/test', {})).resolves.toEqual({ id: 2 });
     });
   });
 
