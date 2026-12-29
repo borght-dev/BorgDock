@@ -67,7 +67,7 @@ tauri-specta = { version = "=2.0.0-rc.26", features = ["derive", "typescript"] }
 tempfile = "3"
 
 [target.'cfg(target_os = "linux")'.dependencies]
-gtk = "0.18"
+gtk = "0.19"
 # glibc's malloc settings (src/platform/heap.rs); std has no API for them.
 libc = "0.2"
 
@@ -75,8 +75,8 @@ libc = "0.2"
 tauri = { version = "2", features = ["macos-private-api"] }
 
 [target.'cfg(windows)'.dependencies]
-webview2-com = "0.38"
-windows = { version = "0.61", features = [
+webview2-com = "0.39"
+windows = { version = "0.62", features = [
     "Networking_Connectivity",
     "Win32_Foundation",
     "Win32_UI_WindowsAndMessaging",
