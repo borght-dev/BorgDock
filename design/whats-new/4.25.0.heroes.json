@@ -1,0 +1,22 @@
+[
+  {
+    "slug": "full-file",
+    "storyId": "focus-quick-review-file-context--full-file",
+    "viewport": { "width": 1440, "height": 900 },
+    "selector": ".qr-dialog",
+    "delay": 9000
+  },
+  {
+    "slug": "plan-beside-the-diff",
+    "storyId": "focus-quick-review-plan--beside-the-diff",
+    "viewport": { "width": 1440, "height": 900 },
+    "selector": ".qr-dialog",
+    "delay": 9000
+  },
+  {
+    "slug": "sync-age",
+    "storyId": "main-window-mainwindow--sync-failing",
+    "viewport": { "width": 1360, "height": 850 },
+    "delay": 4000
+  }
+]

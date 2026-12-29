@@ -1,5 +1,27 @@
 # Changelog
 
+## 4.25.0 — 2026-12-29
+
+### New Features
+
+- **Read the whole file around a change** — A diff used to stop three lines above and below a change. Now you can click the grey bar between two changes to open the lines it hides, 20 at a time or all at once. Or press `F` in Quick Review to see the full file with its changes in place, while the line you were reading stays where it was. The Files tab of a pull request has the same bars and a Full file button. ![A full file in Quick Review with its changes in place](whats-new/4.25.0/full-file.png)
+- **Keep the plan next to the code** — When a pull request links to its implementation plan, Quick Review opens it in a Plan tab beside the diff: press `5` or click the Plan chip. Expand gives the plan all the space, and Pop out opens it in a window of its own, as many side by side as you like. BorgDock reads these plans through the `vera` command and the sign-in it already has. ![A pull request's plan open beside its diff in Quick Review](whats-new/4.25.0/plan-beside-the-diff.png)
+
+### Improvements
+
+- **Know how fresh your list is** — When a sync fails, the rail tells you how old your list is and why, like "Not synced for 13 h" with "No GitHub token" under it, and the Refresh button turns amber. Each repository now syncs on its own, so one that doesn't answer no longer holds up the rest, and a sync that hangs makes way for the next one. ![The Pull requests list with the rail saying it has not synced for 13 hours](whats-new/4.25.0/sync-age.png)
+- Merging from BorgDock only merges the commit you saw. If the author pushed in the meantime, BorgDock says so and reads the pull request again.
+- On Linux, BorgDock uses far less memory while it sits in the tray, its windows have a border, and the GNOME extension supports GNOME Shell 50.
+
+### Bug Fixes
+
+- BorgDock could disappear without a message on Windows while one of its windows was closing. That is fixed, and so is a memory fault that could end it on Windows and Linux.
+- A window whose page crashes now reloads by itself, instead of staying blank or showing "This page is having a problem". An error in one part of BorgDock no longer takes over the whole window.
+- A pull request no longer shows as ready to merge while a reviewer's request for changes still stands.
+- A locked keyring no longer brings back the setup wizard, switches off "Run at startup" or asks you to unlock it over and over. GitHub keeps syncing with the token BorgDock already has.
+- On Linux, notifications no longer take the keyboard away from the app you are typing in.
+- On Linux, Settings opens on the first click, and "Run at startup" starts BorgDock the same way as the menu does.
+
 ## 4.24.0 — 2026-12-15
 
 ### New Features
