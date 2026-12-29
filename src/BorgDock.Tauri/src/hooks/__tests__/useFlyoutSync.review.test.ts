@@ -11,6 +11,18 @@ const { invoke, mainWindow, startSinglePr, openUrl } = vi.hoisted(() => ({
   openUrl: vi.fn().mockResolvedValue(undefined),
 }));
 
+const { mergePr, notify } = vi.hoisted(() => ({
+  mergePr: vi.fn(),
+  notify: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock('@/services/pr-actions', async (original) => ({
+  ...(await original<typeof import('@/services/pr-actions')>()),
+  mergePr,
+}));
+vi.mock('@/services/notification', async (original) => ({
+  ...(await original<typeof import('@/services/notification')>()),
+  sendOsNotification: notify,
+}));
 vi.mock('@tauri-apps/api/core', () => ({ invoke }));
 vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => mainWindow }));
 vi.mock('@tauri-apps/plugin-opener', () => ({ openUrl }));
@@ -95,6 +107,46 @@ describe('the flyout Review action in the main window (flyout-pr-action)', () =>
     await handleFlyoutPrAction(action('review'));
     expect(startSinglePr).not.toHaveBeenCalled();
     expect(mainWindow.show).not.toHaveBeenCalled();
+  });
+});
+
+describe('merging the commit displayed in the flyout', () => {
+  const ready = listPr(
+    { number: 42, title: 'Example', repo: 'acme/app', author: 'mira', reviewStatus: 'approved' },
+    Date.now(),
+  );
+  const shown = buildFlyoutPayload([ready], 'mira', 'dark', '', null, 0, false).pullRequests[0]!;
+  const click = { ...action('merge'), headSha: shown.headSha };
+
+  beforeEach(() => {
+    mergePr.mockClear();
+    notify.mockClear();
+    usePrStore.setState({ pullRequests: [ready] });
+  });
+  afterEach(() => {
+    usePrStore.setState({ pullRequests: [] });
+  });
+
+  it('pins the merge to the head from the displayed row', async () => {
+    expect(shown.headSha).toBe(ready.pullRequest.headSha);
+    await handleFlyoutPrAction(click);
+    expect(mergePr).toHaveBeenCalledWith(expect.objectContaining({ headSha: shown.headSha }));
+  });
+
+  it('refuses a stale click after a push, a review change or a legacy payload without a head', async () => {
+    await handleFlyoutPrAction(action('merge'));
+    usePrStore.setState({
+      pullRequests: [{ ...ready, pullRequest: { ...ready.pullRequest, headSha: 'new' } }],
+    });
+    await handleFlyoutPrAction(click);
+    usePrStore.setState({
+      pullRequests: [
+        { ...ready, pullRequest: { ...ready.pullRequest, reviewStatus: 'changesRequested' } },
+      ],
+    });
+    await handleFlyoutPrAction(click);
+    expect(mergePr).not.toHaveBeenCalled();
+    expect(notify).toHaveBeenCalledTimes(3);
   });
 });
 

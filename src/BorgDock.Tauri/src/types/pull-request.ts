@@ -23,6 +23,8 @@ export interface PullRequest {
   repoOwner: string;
   repoName: string;
   reviewStatus: ReviewStatus;
+  /** The REST list was available but the review history could not be verified. */
+  reviewsUnavailable?: boolean;
   commentCount: number;
   labels: string[];
   /** GitHub's colour per label name, hex without `#`, when the fetch path provides it. */

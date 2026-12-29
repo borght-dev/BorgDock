@@ -69,6 +69,7 @@ export interface FlyoutPr {
   // these as best-effort.
   htmlUrl?: string;
   headRef?: string;
+  headSha?: string;
   isDraft?: boolean;
   /** Merge readiness 0..100. Mirrors computeMergeScore() in the main window. */
   mergeScore?: number;
@@ -249,6 +250,7 @@ export function FlyoutGlance({
         await emitTo('main', 'flyout-pr-action', {
           repoOwner: pr.repoOwner,
           repoName: pr.repoName,
+          headSha: pr.headSha,
           number: pr.number,
           action,
           failedCheckNames: pr.failedCheckNames ?? [],

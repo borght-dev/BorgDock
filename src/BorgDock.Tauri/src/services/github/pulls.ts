@@ -133,38 +133,48 @@ export async function getOpenPRs(
     return pullRequests;
   }
 
-  // Fetch individual PR details + reviews in parallel
-  // The list endpoint returns mergeable: null — only individual PR fetches compute it
-  const results = await Promise.allSettled(
-    pullRequests.map(async (pr, i) => {
-      const num = dtos[i]!.number;
-      const [detail, reviews] = await Promise.all([
-        client.get<GitHubPullRequestDto>(`repos/${owner}/${repo}/pulls/${num}`),
-        client.get<GitHubReviewDto[]>(`repos/${owner}/${repo}/pulls/${num}/reviews`),
-      ]);
-      // mergeable can be null if GitHub hasn't computed it yet;
-      // fall back to mergeable_state which is more reliably populated
-      pr.mergeable = detail.mergeable ?? mergeableFromState(detail.mergeable_state) ?? undefined;
-      pr.additions = detail.additions ?? 0;
-      pr.deletions = detail.deletions ?? 0;
-      pr.changedFiles = detail.changed_files ?? 0;
-      pr.commitCount = detail.commits ?? 0;
-      pr.latestReviews = latestReviewsFromRest(reviews);
-      pr.opinionatedReviews = opinionatedReviewsFromRest(reviews);
-      pr.reviewStatus = reviewStatusOf(reviews, pr.opinionatedReviews);
-      pr.autoMergeEnabled = !!detail.auto_merge;
-      pr.requestedReviewers =
-        detail.requested_reviewers?.map((u) => u.login) ?? pr.requestedReviewers;
+  return Promise.all(
+    pullRequests.map(async (pr) => {
+      try {
+        return await getReviewedPR(client, owner, repo, pr.number);
+      } catch (error) {
+        log.warn('PR hydration failed for one PR', { error: String(error) });
+        return pr;
+      }
     }),
   );
+}
 
-  for (const result of results) {
-    if (result.status === 'rejected') {
-      log.warn('PR hydration failed for one PR', { error: String(result.reason) });
+/** Read the current head and the whole review history. A review can change without a push. */
+export async function getReviewedPR(
+  client: GitHubClient,
+  owner: string,
+  repo: string,
+  number: number,
+): Promise<PullRequest> {
+  const path = `repos/${owner}/${repo}/pulls/${number}`;
+  const readReviews = async () => {
+    const reviews: GitHubReviewDto[] = [];
+    for (let page = 1; ; page++) {
+      const batch = await client.get<GitHubReviewDto[]>(
+        `${path}/reviews?per_page=100&page=${page}`,
+      );
+      reviews.push(...batch);
+      if (batch.length < 100) return reviews;
     }
-  }
+  };
+  const [detail, reviews] = await Promise.all([
+    client.get<GitHubPullRequestDto>(path),
+    readReviews(),
+  ]);
+  if (detail.number !== number) throw new Error('GitHub returned an unexpected pull request');
 
-  return pullRequests;
+  const pr = mapToPullRequest(detail, owner, repo);
+  pr.mergeable = detail.mergeable ?? mergeableFromState(detail.mergeable_state) ?? undefined;
+  pr.latestReviews = latestReviewsFromRest(reviews);
+  pr.opinionatedReviews = opinionatedReviewsFromRest(reviews);
+  pr.reviewStatus = reviewStatusOf(reviews, pr.opinionatedReviews);
+  return pr;
 }
 
 /**
@@ -182,20 +192,7 @@ export async function getPRWithChecks(
   repo: string,
   number: number,
 ): Promise<{ pr: PullRequestWithChecks; checks: CheckRun[] }> {
-  const [detail, reviews] = await Promise.all([
-    client.get<GitHubPullRequestDto>(`repos/${owner}/${repo}/pulls/${number}`),
-    client.get<GitHubReviewDto[]>(`repos/${owner}/${repo}/pulls/${number}/reviews`),
-  ]);
-  if (detail.number !== number) throw new Error('GitHub returned an unexpected pull request');
-
-  const pr = mapToPullRequest(detail, owner, repo);
-  pr.mergeable = detail.mergeable ?? mergeableFromState(detail.mergeable_state) ?? undefined;
-  pr.requestedReviewers = detail.requested_reviewers?.map((u) => u.login) ?? pr.requestedReviewers;
-  pr.requestedTeams = detail.requested_teams?.map((t) => t.slug) ?? pr.requestedTeams;
-  pr.latestReviews = latestReviewsFromRest(reviews);
-  pr.opinionatedReviews = opinionatedReviewsFromRest(reviews);
-  pr.reviewStatus = reviewStatusOf(reviews, pr.opinionatedReviews);
-
+  const pr = await getReviewedPR(client, owner, repo, number);
   let checks: CheckRun[] | undefined;
   try {
     checks = await getCheckRunsForRef(client, owner, repo, pr.headSha ?? pr.headRef);

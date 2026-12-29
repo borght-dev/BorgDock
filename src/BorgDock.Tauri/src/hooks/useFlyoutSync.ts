@@ -14,6 +14,7 @@ import {
   rerunChecks,
   reviewPr,
 } from '@/services/pr-actions';
+import { isReady } from '@/services/pr-grouping';
 import { requestT3Thread } from '@/services/t3-thread';
 import { useDispatchStore } from '@/stores/dispatch-store';
 import { usePrStore } from '@/stores/pr-store';
@@ -79,6 +80,7 @@ export interface FlyoutPrActionPayload {
   repoOwner: string;
   repoName: string;
   number: number;
+  headSha?: string;
   action: PrActionId | 'more';
   failedCheckNames: string[];
 }
@@ -100,6 +102,17 @@ export async function handleFlyoutPrAction(payload: FlyoutPrActionPayload): Prom
         p.pullRequest.repoName === repoName &&
         p.pullRequest.number === number,
     );
+  if (
+    action === 'merge' &&
+    (!payload.headSha || !prw || prw.pullRequest.headSha !== payload.headSha || !isReady(prw))
+  ) {
+    await sendOsNotification({
+      title: 'Merge stopped',
+      body: `Check ${repoName} #${number} again. Its commit or merge status could not be confirmed.`,
+      severity: 'error',
+    }).catch(() => {});
+    return;
+  }
   if (!prw) return;
   const pr = prw.pullRequest;
   const prRef = {
@@ -108,7 +121,7 @@ export async function handleFlyoutPrAction(payload: FlyoutPrActionPayload): Prom
     number: pr.number,
     title: pr.title,
     htmlUrl: pr.htmlUrl,
-    headSha: pr.headSha,
+    headSha: payload.headSha,
   };
   switch (action) {
     case 'rerun': {
@@ -174,36 +187,40 @@ export function buildFlyoutPayload(
   const passingCount = pullRequests.filter((p) => p.overallStatus === 'green').length;
 
   return {
-    pullRequests: pullRequests.map((pr) => ({
-      number: pr.pullRequest.number,
-      title: pr.pullRequest.title,
-      repoOwner: pr.pullRequest.repoOwner,
-      repoName: pr.pullRequest.repoName,
-      authorLogin: pr.pullRequest.authorLogin,
-      authorAvatarUrl: pr.pullRequest.authorAvatarUrl,
-      overallStatus: pr.overallStatus,
-      reviewStatus: pr.pullRequest.reviewStatus,
-      failedCount: pr.failedCheckNames.length,
-      failedCheckNames: pr.failedCheckNames,
-      pendingCount: pr.pendingCheckNames.length,
-      passedCount: pr.passedCount,
-      totalChecks: pr.totalCheckCount,
-      commentCount: pr.pullRequest.commentCount,
-      isMine: lowerUser ? pr.pullRequest.authorLogin.toLowerCase() === lowerUser : false,
-      // Included so the flyout's context menu can copy locally without
-      // round-tripping the data through an event.
-      htmlUrl: pr.pullRequest.htmlUrl,
-      headRef: pr.pullRequest.headRef,
-      isDraft: pr.pullRequest.isDraft,
-      mergeScore: computeMergeScore(pr),
-      mergeable: pr.pullRequest.mergeable,
-      relevantChecks: pr.totalCheckCount - pr.skippedCount,
-      baseRef: pr.pullRequest.baseRef,
-      additions: pr.pullRequest.additions ?? 0,
-      deletions: pr.pullRequest.deletions ?? 0,
-      labels: pr.pullRequest.labels,
-      primaryAction: workbenchPrimaryAction(pr, username, teams),
-    })),
+    pullRequests: pullRequests.map((pr) => {
+      const primary = workbenchPrimaryAction(pr, username, teams);
+      return {
+        number: pr.pullRequest.number,
+        title: pr.pullRequest.title,
+        repoOwner: pr.pullRequest.repoOwner,
+        repoName: pr.pullRequest.repoName,
+        authorLogin: pr.pullRequest.authorLogin,
+        authorAvatarUrl: pr.pullRequest.authorAvatarUrl,
+        overallStatus: pr.overallStatus,
+        reviewStatus: pr.pullRequest.reviewStatus,
+        failedCount: pr.failedCheckNames.length,
+        failedCheckNames: pr.failedCheckNames,
+        pendingCount: pr.pendingCheckNames.length,
+        passedCount: pr.passedCount,
+        totalChecks: pr.totalCheckCount,
+        commentCount: pr.pullRequest.commentCount,
+        isMine: lowerUser ? pr.pullRequest.authorLogin.toLowerCase() === lowerUser : false,
+        // Included so the flyout's context menu can copy locally without
+        // round-tripping the data through an event.
+        htmlUrl: pr.pullRequest.htmlUrl,
+        headRef: pr.pullRequest.headRef,
+        headSha: pr.pullRequest.headSha,
+        isDraft: pr.pullRequest.isDraft,
+        mergeScore: computeMergeScore(pr),
+        mergeable: pr.pullRequest.mergeable,
+        relevantChecks: pr.totalCheckCount - pr.skippedCount,
+        baseRef: pr.pullRequest.baseRef,
+        additions: pr.pullRequest.additions ?? 0,
+        deletions: pr.pullRequest.deletions ?? 0,
+        labels: pr.pullRequest.labels,
+        primaryAction: primary === 'merge' && !pr.pullRequest.headSha ? null : primary,
+      };
+    }),
     failingCount,
     pendingCount,
     passingCount,
@@ -251,8 +268,6 @@ export function useFlyoutSync() {
       .join('|'),
   );
 
-  // Debounced sync — skip when nothing has changed
-  const prevHashRef = useRef('');
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /**
@@ -294,7 +309,7 @@ export function useFlyoutSync() {
     }
   };
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: syncFlyout is a stable closure over store getters; username and hotkey are intentional hash inputs included in the effect body indirectly via the hash string, not consumed as direct deps.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: syncFlyout reads the store. A new PR snapshot must reach the flyout even when counts are unchanged.
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
 
@@ -303,11 +318,6 @@ export function useFlyoutSync() {
       const worstState = deriveWorstState(pullRequests);
       const failingCount = pullRequests.filter((p) => p.overallStatus === 'red').length;
       const pendingCount = pullRequests.filter((p) => p.overallStatus === 'yellow').length;
-
-      // Cheap hash to skip redundant IPC
-      const hash = `${count}:${worstState}:${failingCount}:${pendingCount}:${theme}:${reduceMotion}:${lastPollTime}:${JSON.stringify(syncProblem)}:${agentAwaitingCount}:${agentsKey}:${agentProvider}`;
-      if (hash === prevHashRef.current) return;
-      prevHashRef.current = hash;
 
       try {
         const { invoke } = await import('@tauri-apps/api/core');
@@ -342,6 +352,7 @@ export function useFlyoutSync() {
     reduceMotion,
     hotkey,
     lastPollTime,
+    syncProblem,
     agentAwaitingCount,
     agentsKey,
     agentProvider,

@@ -69,6 +69,7 @@ const REVIEW_TEXT: Record<PrFacts['review'], { text: (pending: number) => string
     commented: { text: () => 'Commented', tone: 'muted' },
     awaitingOthers: { text: (n) => `Awaiting ${n}`, tone: 'wait' },
     approved: { text: () => 'Approved', tone: 'ok' },
+    unavailable: { text: () => 'Reviews unavailable', tone: 'wait' },
     none: { text: () => 'No reviewers', tone: 'faint' },
   };
 

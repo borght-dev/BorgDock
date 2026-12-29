@@ -47,7 +47,7 @@ export interface FreshRepository {
   name: string;
   /** The account the settings bind it to; empty for whichever gh has active. */
   account: string;
-  /** REST drops reviews when the head moved, so a REST read never adds review entries. */
+  /** Only GraphQL supplies the review identifiers used for activity entries. */
   path: 'graphql' | 'rest';
 }
 
