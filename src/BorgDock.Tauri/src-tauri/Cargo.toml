@@ -94,3 +94,12 @@ codegen-units = 1
 # types like geography/hierarchyid UDTs) can be caught via tokio::spawn +
 # JoinError::is_panic instead of terminating the whole app. See sql::execute_sql_query.
 panic = "unwind"
+
+# Tauri 2.13.1 plus tauri#16844, which is merged but not released: without it
+# BorgDock dies on Windows ("RefCell already mutably borrowed") when anything
+# reaches a window while another one is closing. The three crates share types,
+# so they move together. Remove this once a Tauri release contains #16844.
+[patch.crates-io]
+tauri-runtime = { git = "https://github.com/tauri-apps/tauri", rev = "1df0c180ce79bbf2fb01216203fb4800dceecec8" }
+tauri-runtime-wry = { git = "https://github.com/tauri-apps/tauri", rev = "1df0c180ce79bbf2fb01216203fb4800dceecec8" }
+tauri-utils = { git = "https://github.com/tauri-apps/tauri", rev = "1df0c180ce79bbf2fb01216203fb4800dceecec8" }
