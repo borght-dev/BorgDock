@@ -24,6 +24,18 @@ the board and `J`/`K` read the same result, so what the keys walk is what is on 
 
 ## Rules
 
+### Requested changes
+
+- A request for changes counts until its reviewer approves or it is dismissed, also after a later comment of theirs or
+  once they are asked to look again (`services/standing-reviews.ts`). GitHub's `latestReviews` drops it in both cases,
+  so it is read from `latestOpinionatedReviews`. `reviewDecision` can't stand in: it is empty where the base branch
+  requires no review.
+- It is the author's move until every reviewer who requested changes is asked to look again. From then on the PR is
+  still not ready to merge, but it waits on those reviewers, and the other reviews decide whether the author has
+  comments to answer (`authorsMove`).
+- The server and the iPhone follow the same rule (`authorsMove` in `focus.ts` and `FocusRules.swift`); the server sends
+  the logins as `changesRequestedBy`.
+
 ### Your turn
 
 Any of these makes a PR yours:
@@ -31,7 +43,7 @@ Any of these makes a PR yours:
 1. A review is requested from you, personally or through one of your teams.
 2. Your PR fails a check, unless every failed check sits in a shared failure that is not its doing
    (`PrCiFacts.outside`; the base branch, infrastructure or a flaky test).
-3. Your PR has conflicts, changes requested, or comments.
+3. Your PR has conflicts, changes requested that are your move, or comments.
 
 A draft is never your turn, not even someone else's draft that asks for your review.
 
@@ -48,7 +60,7 @@ Draft → Your turn → Ready to merge (approved, green, mergeable) → Failing 
 | My review is requested | | Your review |
 | Conflicts | | Conflicts · author |
 | A failure that is the PR's own | Fix checks | Fix checks · author |
-| Changes requested | Address changes | Address changes · author |
+| Changes requested, the author's move | Address changes | Address changes · author |
 | Comments on my PR | Reply to comments | |
 | Failures that are not its doing | Blocked by shared CI | Blocked by shared CI |
 | Checks running | Checks running | Checks running |

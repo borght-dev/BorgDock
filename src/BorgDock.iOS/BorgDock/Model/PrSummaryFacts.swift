@@ -11,8 +11,15 @@ extension PrSummary {
         return .green
     }
 
-    /// From each reviewer's latest review; an older server sends none, then the decision and approvals stand in.
+    /// Who has a request for changes standing; an older server doesn't say, then the latest reviews stand in.
+    var changeRequesters: [String] {
+        changesRequestedBy ?? (latestReviews ?? []).filter { $0.state == .changesRequested }.map(\.login)
+    }
+
+    /// A standing request for changes, else from each reviewer's latest review; an older server sends none, then the
+    /// decision and approvals stand in.
     var reviewStatus: ReviewStatus {
+        if !changeRequesters.isEmpty { return .changesRequested }
         guard let latestReviews else {
             if reviewDecision == .changesRequested { return .changesRequested }
             return approvedBy.isEmpty ? .none : .approved
@@ -23,6 +30,20 @@ extension PrSummary {
         if states.contains(.commented) { return .commented }
         if states.contains(.pending) { return .pending }
         return .none
+    }
+
+    /// What the reviews ask of the author now.
+    var authorsMove: AuthorsMove? {
+        reviewStatus.authorsMove(
+            changesRequestedBy: changeRequesters, asked: requestedReviewerLogins ?? [], reviews: (latestReviews ?? []).map { ($0.login, $0.state) }
+        )
+    }
+
+    /// A request for changes that one of `logins` approving would not settle: the author has not asked for another look
+    /// yet, or someone else's request stands (the desktop's `heldByChangeRequest`).
+    func isHeldByChangeRequest(logins: Set<String>) -> Bool {
+        guard reviewStatus == .changesRequested else { return false }
+        return authorsMove == .changesRequested || changeRequesters.contains { !logins.contains($0.lowercased()) }
     }
 
     /// Requested reviewers still pending, people first then teams (`@team`).

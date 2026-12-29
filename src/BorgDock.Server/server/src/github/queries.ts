@@ -23,6 +23,7 @@ export const PR_FIELDS = /* GraphQL */ `
   labels(first: 20) { nodes { name color } }
   reviewRequests(first: 20) { nodes { requestedReviewer { __typename ... on User { login } ... on Team { slug } } } }
   latestReviews(first: 25) { nodes { state submittedAt author { login } commit { oid } } }
+  latestOpinionatedReviews(first: 25) { nodes { state author { login } } }
   head: commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { ${CHECK_CONTEXTS} } } } } }
   recent: commits(last: 20) { nodes { commit { oid } } }`;
 
@@ -117,6 +118,8 @@ export type RawPr = {
   labels: { nodes: { name: string; color: string }[] } | null;
   reviewRequests: { nodes: { requestedReviewer: { __typename: string; login?: string; slug?: string } | null }[] } | null;
   latestReviews: { nodes: { state: string; submittedAt: string | null; author: RawActor; commit: { oid: string } | null }[] } | null;
+  /** Keeps a request for changes that `latestReviews` lets a later comment hide, or leaves out once the reviewer is asked again. */
+  latestOpinionatedReviews: { nodes: { state: string; author: RawActor }[] } | null;
   head: { nodes: { commit: { statusCheckRollup: { contexts: { nodes: RawContext[] } } | null } }[] };
   recent: { nodes: { commit: { oid: string } }[] };
 };
@@ -194,6 +197,7 @@ export function mapPr(raw: RawPr, account: string): PrRecord {
     requestedTeams: requests.flatMap((r) => (r.requestedReviewer?.__typename === 'Team' && r.requestedReviewer.slug ? [r.requestedReviewer.slug] : [])),
     latestReviews: (raw.latestReviews?.nodes ?? []).flatMap((r) =>
       r.author && REVIEW_STATE[r.state] ? [{ login: r.author.login, state: REVIEW_STATE[r.state], submittedAt: r.submittedAt, commitSha: r.commit?.oid ?? null }] : []),
+    changesRequestedBy: (raw.latestOpinionatedReviews?.nodes ?? []).flatMap((r) => (r.author && r.state === 'CHANGES_REQUESTED' ? [r.author.login] : [])),
     checks: mapContexts(raw.head.nodes[0]?.commit.statusCheckRollup?.contexts.nodes ?? []),
     recentCommits: raw.recent.nodes.map((n) => n.commit.oid),
   };

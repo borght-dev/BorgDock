@@ -59,6 +59,38 @@ final class FocusRulesTests: XCTestCase {
         XCTAssertEqual(FocusRules.reason(for: comments, context()).text, "Comments on your PR to answer.")
     }
 
+    func testARequestForChangesStandsAfterALaterCommentUntilItsReviewerIsAskedToLookAgain() {
+        let standing = [Fake.Review(login: "mira", state: "CHANGES_REQUESTED")]
+        let commented = Fake.record(Fake.pullRequest(
+            author: "koen", reviews: [.init(login: "mira", state: "COMMENTED"), .init(login: "tom", state: "APPROVED")], standing: standing
+        ))
+        XCTAssertEqual(commented.reviewStatus, .changesRequested)
+        XCTAssertEqual(FocusRules.reason(for: commented, context()).text, "Changes requested on your PR.")
+
+        // GitHub's latest reviews leave out a reviewer who is asked again; someone else's approval doesn't make it ready.
+        let askedAgain = Fake.record(Fake.pullRequest(author: "koen", requested: ["Mira"], reviews: [.init(login: "tom", state: "APPROVED")], standing: standing))
+        XCTAssertEqual(askedAgain.reviewStatus, .changesRequested)
+        XCTAssertNil(askedAgain.authorsMove)
+        XCTAssertEqual(FocusRules.bucket(for: askedAgain, context()), .wait)
+        XCTAssertEqual(FocusRules.reason(for: askedAgain, context()).text, "Your PR, waiting on Mira.")
+        XCTAssertEqual(FocusRules.score(of: askedAgain, context()), 0)
+    }
+
+    func testWhileAReviewerIsAskedAgainTheOtherReviewsDecideWhoseMoveItIs() {
+        func move(_ reviews: [Fake.Review], standing: [String] = ["mira"]) -> AuthorsMove? {
+            Fake.record(Fake.pullRequest(
+                author: "koen", requested: ["mira"], reviews: reviews, standing: standing.map { Fake.Review(login: $0, state: "CHANGES_REQUESTED") }
+            )).authorsMove
+        }
+        XCTAssertEqual(move([.init(login: "tom", state: "COMMENTED")]), .commented)
+        XCTAssertNil(move([.init(login: "tom", state: "COMMENTED"), .init(login: "sam", state: "APPROVED")]))
+        XCTAssertEqual(move([], standing: ["mira", "tom"]), .changesRequested)
+    }
+
+    func testADismissedRequestForChangesNoLongerCounts() {
+        XCTAssertEqual(Fake.record(Fake.pullRequest(reviews: [.init(login: "mira", state: "DISMISSED")])).reviewStatus, .none)
+    }
+
     func testApprovedGreenAndMergeableIsReady() {
         let pr = Fake.record(Fake.pullRequest(author: "koen", reviews: [.init(login: "mira", state: "APPROVED")], checks: [
             Fake.checkRun(.init(name: "a")), Fake.checkRun(.init(name: "b")), Fake.checkRun(.init(name: "c", conclusion: "SKIPPED")),

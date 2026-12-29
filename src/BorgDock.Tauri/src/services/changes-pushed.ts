@@ -6,6 +6,7 @@ import type {
   PullRequestWithChecks,
 } from '@/types';
 import { formatAgo } from '@/utils/relative-time';
+import { standingReviews } from './standing-reviews';
 
 /**
  * "Changes pushed": I requested changes on someone else's PR, and the author
@@ -56,15 +57,6 @@ function same(a: string, b: string): boolean {
 function timeOf(iso: string | null | undefined): number {
   const t = iso ? Date.parse(iso) : Number.NaN;
   return Number.isFinite(t) ? t : Number.NaN;
-}
-
-/**
- * Each reviewer's standing verdict. GitHub's `latestReviews` lets a thread
- * reply (a COMMENTED review) hide an earlier request for changes;
- * `latestOpinionatedReviews` keeps it.
- */
-export function standingReviews(pr: PullRequest): readonly PrReview[] {
-  return pr.opinionatedReviews ?? pr.latestReviews ?? [];
 }
 
 /** `login`'s standing request for changes on `pr`, with the commit it was given on. */

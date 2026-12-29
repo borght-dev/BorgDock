@@ -85,6 +85,16 @@ final class AuthorRunTests: XCTestCase {
         XCTAssertTrue(AuthorRun.plan([blocked]) { AuthorRun.fit($0, e2e: .none, outsideCause: nil) }.queue.isEmpty)
     }
 
+    func testTakesAPullRequestIAmAskedToLookAtAgainUnlessSomeoneElseRequestedChangesToo() throws {
+        func asked(_ requesters: [String]) throws -> PrSummary {
+            try pr(1, extra: ["account": "Me", "requestedReviewerLogins": requesters, "latestReviews": [], "changesRequestedBy": requesters])
+        }
+        XCTAssertEqual(AuthorRun.fit(try asked(["me"]), e2e: .none, outsideCause: nil), .ready(bypass: nil))
+        XCTAssertEqual(AuthorRun.fit(try asked(["me", "mira"]), e2e: .none, outsideCause: nil), .held(reason: .changesRequested, why: "Changes requested"))
+        XCTAssertEqual(AuthorRun.nextFromAuthor([try asked(["me"])], author: "robin", myLogins: me, handled: [])?.number, 1)
+        XCTAssertNil(AuthorRun.nextFromAuthor([try asked(["mira"])], author: "robin", myLogins: me, handled: []))
+    }
+
     func testKeepsTheOrderAndSplitsReadyHeldAndStillChecking() throws {
         let plan = AuthorRun.plan([try pr(1), try pr(2, extra: ["mergeable": "conflicting"]), try pr(3)]) {
             $0.number == 3 ? .checking : AuthorRun.fit($0, e2e: .none, outsideCause: nil)

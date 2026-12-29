@@ -14,6 +14,7 @@ import { useQuickReviewStore } from '@/stores/quick-review-store';
 import type { PullRequestWithChecks } from '@/types';
 import { authorCandidates, type HeldPr, planAuthorRun, type RunFit, runFit } from './author-run';
 import { orderQuickReviewPrs } from './quick-review';
+import { heldByChangeRequest } from './standing-reviews';
 
 /** What a PR's fit is read from. Components pass the slices they subscribed to. */
 export interface FitWorld {
@@ -22,12 +23,16 @@ export interface FitWorld {
   groups: readonly CiGroupSummary[];
 }
 
-export function fitIn(world: FitWorld, pr: PullRequestWithChecks): RunFit {
+export function fitIn(world: FitWorld, pr: PullRequestWithChecks, me: string): RunFit {
   const lens = pr.failedCheckNames.length > 0 ? prCiLens(pr, jobIndexOf(world.groups)) : null;
-  return runFit(pr, {
-    e2e: e2eVerdictOf(pr, world.entries, world.prs),
-    outsideCause: lens?.outsideCause ?? null,
-  });
+  return runFit(
+    pr,
+    {
+      e2e: e2eVerdictOf(pr, world.entries, world.prs),
+      outsideCause: lens?.outsideCause ?? null,
+    },
+    me,
+  );
 }
 
 function currentWorld(): FitWorld {
@@ -70,7 +75,7 @@ export async function startAuthorRun(
   });
   await readRunReports(candidates, pullRequests);
   const world = currentWorld();
-  const plan = planAuthorRun(candidates, (pr) => fitIn(world, pr));
+  const plan = planAuthorRun(candidates, (pr) => fitIn(world, pr, username));
   const unread: HeldPr[] = plan.checking.map((pr) => ({
     pr,
     fit: { kind: 'held', reason: 'e2e', why: 'E2E report not read' },
@@ -89,6 +94,6 @@ export function nextFromAuthor(
     (pr) =>
       !handled.has(prRowKey(pr.pullRequest)) &&
       pr.pullRequest.mergeable !== false &&
-      pr.pullRequest.reviewStatus !== 'changesRequested',
+      !heldByChangeRequest(pr.pullRequest, me),
   );
 }

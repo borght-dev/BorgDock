@@ -102,6 +102,7 @@ import {
   stepThread,
   threadStatus,
 } from '@/services/review-threads';
+import { heldByChangeRequest } from '@/services/standing-reviews';
 import { useCiFailuresStore } from '@/stores/ci-failures-store';
 import { usePrStore } from '@/stores/pr-store';
 import { usePrViewStore } from '@/stores/pr-view-store';
@@ -452,7 +453,7 @@ export function QuickReviewOverlay() {
                 pr.pullRequest.authorLogin.toLowerCase() !== continueAuthor.toLowerCase()) &&
               authorCandidates([pr], pr.pullRequest.authorLogin, username).length > 0 &&
               pr.pullRequest.mergeable !== false &&
-              pr.pullRequest.reviewStatus !== 'changesRequested',
+              !heldByChangeRequest(pr.pullRequest, username),
           ),
         ).find((pr) => !reviewedKeys.has(prKey(pr)))
       : undefined;

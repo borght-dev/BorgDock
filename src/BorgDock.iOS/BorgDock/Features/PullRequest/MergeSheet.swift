@@ -221,10 +221,10 @@ struct MergeSheet: View {
             facts.append(Fact(icon: "checkmark.circle", tone: .ok, text: checks.total == 0 ? "No checks" : "\(checks.passed) checks passed"))
         }
         let approvers = detail.reviews.filter { $0.state == .approved }.map(\.author.displayName)
-        if !approvers.isEmpty {
-            facts.append(Fact(icon: "checkmark.circle", tone: .ok, text: "Approved by " + ListFormatter.localizedString(byJoining: Array(Set(approvers)).sorted())))
-        } else if detail.reviewDecision == .changesRequested {
+        if detail.reviewDecision == .changesRequested || detail.reviewStatus == .changesRequested {
             facts.append(Fact(icon: "xmark.circle", tone: .bad, text: "Changes requested"))
+        } else if !approvers.isEmpty {
+            facts.append(Fact(icon: "checkmark.circle", tone: .ok, text: "Approved by " + ListFormatter.localizedString(byJoining: Array(Set(approvers)).sorted())))
         } else {
             facts.append(Fact(icon: "exclamationmark.circle", tone: .warn, text: "No approval yet"))
         }

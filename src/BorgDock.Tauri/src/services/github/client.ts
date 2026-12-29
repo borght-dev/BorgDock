@@ -1,6 +1,6 @@
 import { commands } from '@/generated/commands';
 import type { JobLogEvidence } from '@/services/ci-failures/types';
-import { invalidateGitHubTokenCache } from '@/services/github/auth';
+import { invalidateGitHubTokenCache, recheckGitHubToken } from '@/services/github/auth';
 import { createLogger } from '@/services/logger';
 import { commandData } from '@/services/native-command';
 import { within } from '@/utils/within';
@@ -409,7 +409,7 @@ export class GitHubClient {
         );
       }
       if (response.status === 401 || response.status === 403) {
-        invalidateGitHubTokenCache();
+        this.distrustToken(response.status);
         throw new GitHubAuthError(`GitHub API authentication failed (${response.status}).`);
       }
       throw new GitHubApiError(
@@ -436,6 +436,12 @@ export class GitHubClient {
     return result.data as T;
   }
 
+  /** A 401 means the token is dead; after a 403 it may still work elsewhere. */
+  private distrustToken(status: number): void {
+    if (status === 401) invalidateGitHubTokenCache();
+    else recheckGitHubToken();
+  }
+
   private checkResponseForAuthErrors(response: GitHubAnswer, _method: string, _path: string): void {
     if (response.status === 403 && this.restRateLimit.remaining === 0) {
       throw new GitHubRateLimitError(
@@ -444,7 +450,7 @@ export class GitHubClient {
       );
     }
     if (response.status === 401 || response.status === 403) {
-      invalidateGitHubTokenCache();
+      this.distrustToken(response.status);
       throw new GitHubAuthError(`GitHub API authentication failed (${response.status}).`);
     }
   }

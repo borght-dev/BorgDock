@@ -1,6 +1,7 @@
 import { changesPushedOf } from '@/services/changes-pushed';
 import { isStaleUpdate } from '@/services/focus-bucket';
 import { isFailing, isMyPr, isReady, isWaitingOnMe } from '@/services/pr-grouping';
+import { authorsMove } from '@/services/standing-reviews';
 import { abReferences } from '@/services/work-item-linker';
 import type { ChangesPushedVerdict, PullRequestWithChecks } from '@/types';
 
@@ -243,6 +244,7 @@ export function nextStepOf(f: NextInputs): NextStep {
   const p = f.pr.pullRequest;
   const author = p.authorLogin;
   const me = f.username.toLowerCase();
+  const move = authorsMove(p);
   if (p.isDraft)
     return f.mine
       ? { label: 'Finish the draft', waitingOn: 'you', tone: 'you' }
@@ -260,11 +262,11 @@ export function nextStepOf(f: NextInputs): NextStep {
       ? { label: 'Fix checks', waitingOn: 'you', tone: 'you' }
       : { label: `Fix checks · ${author}`, waitingOn: 'author', tone: 'block' };
   if (f.changesPushed) return { label: 'Re-review', waitingOn: 'you', tone: 'you' };
-  if (p.reviewStatus === 'changesRequested')
+  if (move === 'changesRequested')
     return f.mine
       ? { label: 'Address changes', waitingOn: 'you', tone: 'you' }
       : { label: `Address changes · ${author}`, waitingOn: 'author', tone: 'them' };
-  if (f.mine && p.reviewStatus === 'commented')
+  if (f.mine && move === 'commented')
     return { label: 'Reply to comments', waitingOn: 'you', tone: 'you' };
   if (f.failing) return { label: 'Blocked by shared CI', waitingOn: 'ci', tone: 'block' };
   if (f.running) return { label: 'Checks running', waitingOn: 'ci', tone: 'wait' };
@@ -301,11 +303,7 @@ export function factsOf(pr: PullRequestWithChecks, ctx: PrFactsContext): PrFacts
     !ready &&
     (waitingOnMe ||
       reReview ||
-      (mine &&
-        ((failing && !ci?.outside) ||
-          conflicts ||
-          p.reviewStatus === 'changesRequested' ||
-          p.reviewStatus === 'commented')));
+      (mine && ((failing && !ci?.outside) || conflicts || authorsMove(p) !== null)));
   const bucket: PrStatusBucket = p.isDraft
     ? 'draft'
     : yourTurn

@@ -217,11 +217,12 @@ enum Fake {
         var sha: String?
     }
 
+    /// `standing`: the reviews that still stand, when `reviews` hides one.
     /// A pull request node in the shape GitHub's GraphQL search returns it (recorded from a real answer, then anonymised).
     static func pullRequest(
         number: Int = 1, title: String? = nil, body: String = "", author: String = "sanne", authorName: String? = "Sanne de Vries", draft: Bool = false,
         updatedAgo: TimeInterval = 3600, createdAgo: TimeInterval = 2 * 86_400, head: String? = nil, headSha: String? = nil, mergeable: String = "MERGEABLE",
-        requested: [String] = [], teams: [String] = [], autoMerge: Bool = false, reviews: [Review] = [], checks: [Any]? = nil, commits: [String]? = nil,
+        requested: [String] = [], teams: [String] = [], autoMerge: Bool = false, reviews: [Review] = [], standing: [Review]? = nil, checks: [Any]? = nil, commits: [String]? = nil,
         owner: String = "acme", repo: String = "shop"
     ) -> [String: Any] {
         let sha = headSha ?? "sha\(number)"
@@ -240,6 +241,7 @@ enum Fake {
             "latestReviews": ["nodes": reviews.map {
                 ["state": $0.state, "submittedAt": $0.at ?? ago(hours(3)), "author": ["login": $0.login], "commit": ["oid": $0.sha ?? sha]] as [String: Any]
             }],
+            "latestOpinionatedReviews": ["nodes": (standing ?? reviews.filter { $0.state != "COMMENTED" && $0.state != "PENDING" }).map { ["state": $0.state, "author": ["login": $0.login]] as [String: Any] }],
             "head": ["nodes": [["commit": ["statusCheckRollup": ["contexts": ["nodes": checks ?? [checkRun(Check(name: "build"))]]]]]]],
             "recent": ["nodes": (commits ?? [sha]).map { ["commit": ["oid": $0]] }],
         ]

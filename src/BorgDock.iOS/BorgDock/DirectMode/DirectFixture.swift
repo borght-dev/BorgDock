@@ -392,6 +392,7 @@ private enum GitHubFixture {
             "latestReviews": ["nodes": pr.reviews.map {
                 ["state": $0.state, "submittedAt": DirectFixture.ago(hours: pr.reviewedHoursAgo ?? pr.updatedHoursAgo + 3), "author": ["login": $0.login], "commit": ["oid": $0.sha ?? pr.headSha]] as [String: Any]
             }],
+            "latestOpinionatedReviews": ["nodes": pr.reviews.filter { $0.state != "COMMENTED" }.map { ["state": $0.state, "author": ["login": $0.login]] as [String: Any] }],
             "head": ["nodes": [["commit": ["statusCheckRollup": ["contexts": ["nodes": pr.checks.enumerated().map { check($1, id: pr.number * 100 + $0, pr: pr) }]]]]]],
             "recent": ["nodes": (pr.commits ?? [pr.headSha]).map { ["commit": ["oid": $0]] }],
         ]

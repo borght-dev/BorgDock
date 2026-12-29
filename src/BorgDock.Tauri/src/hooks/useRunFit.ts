@@ -1,5 +1,6 @@
 import { type RunFit, runFit } from '@/services/author-run';
 import { usePrCiLens } from '@/stores/ci-failures-store';
+import { usePrStore } from '@/stores/pr-store';
 import type { PullRequestWithChecks } from '@/types';
 import { useE2eVerdict } from './useE2eVerdict';
 
@@ -7,5 +8,6 @@ import { useE2eVerdict } from './useE2eVerdict';
 export function useRunFit(pr: PullRequestWithChecks): RunFit {
   const e2e = useE2eVerdict(pr);
   const lens = usePrCiLens(pr);
-  return runFit(pr, { e2e, outsideCause: lens?.outsideCause ?? null });
+  const me = usePrStore((s) => s.username);
+  return runFit(pr, { e2e, outsideCause: lens?.outsideCause ?? null }, me);
 }

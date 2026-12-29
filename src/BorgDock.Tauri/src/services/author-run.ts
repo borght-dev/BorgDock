@@ -2,6 +2,7 @@ import type { HypothesisKind } from '@/services/ci-failures/hypothesis';
 import { outsideCauseText } from '@/services/ci-failures/lens';
 import type { E2eRead } from '@/services/e2e/load';
 import { e2eVerdictText, isE2eCheck } from '@/services/e2e/report';
+import { heldByChangeRequest } from '@/services/standing-reviews';
 import type { PullRequestWithChecks } from '@/types';
 
 /**
@@ -34,10 +35,11 @@ function listed(names: readonly string[]): string {
   return names.length > 1 ? `${names[0]} and ${names.length - 1} more` : (names[0] ?? '');
 }
 
-export function runFit(pr: PullRequestWithChecks, evidence: FitEvidence): RunFit {
+/** Whether `me` can approve and merge `pr` in an author run. */
+export function runFit(pr: PullRequestWithChecks, evidence: FitEvidence, me: string): RunFit {
   if (pr.pullRequest.mergeable === false)
     return { kind: 'held', reason: 'conflicts', why: 'Has merge conflicts' };
-  if (pr.pullRequest.reviewStatus === 'changesRequested')
+  if (heldByChangeRequest(pr.pullRequest, me))
     return { kind: 'held', reason: 'changesRequested', why: 'Changes requested' };
   const failed = pr.failedCheckNames;
   if (failed.length === 0) return { kind: 'ready', bypass: null };

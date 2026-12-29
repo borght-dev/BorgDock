@@ -149,9 +149,9 @@ export async function getOpenPRs(
       pr.deletions = detail.deletions ?? 0;
       pr.changedFiles = detail.changed_files ?? 0;
       pr.commitCount = detail.commits ?? 0;
-      pr.reviewStatus = aggregateReviewStatus(reviews);
       pr.latestReviews = latestReviewsFromRest(reviews);
       pr.opinionatedReviews = opinionatedReviewsFromRest(reviews);
+      pr.reviewStatus = reviewStatusOf(reviews, pr.opinionatedReviews);
       pr.autoMergeEnabled = !!detail.auto_merge;
       pr.requestedReviewers =
         detail.requested_reviewers?.map((u) => u.login) ?? pr.requestedReviewers;
@@ -190,11 +190,11 @@ export async function getPRWithChecks(
 
   const pr = mapToPullRequest(detail, owner, repo);
   pr.mergeable = detail.mergeable ?? mergeableFromState(detail.mergeable_state) ?? undefined;
-  pr.reviewStatus = aggregateReviewStatus(reviews);
   pr.requestedReviewers = detail.requested_reviewers?.map((u) => u.login) ?? pr.requestedReviewers;
   pr.requestedTeams = detail.requested_teams?.map((t) => t.slug) ?? pr.requestedTeams;
   pr.latestReviews = latestReviewsFromRest(reviews);
   pr.opinionatedReviews = opinionatedReviewsFromRest(reviews);
+  pr.reviewStatus = reviewStatusOf(reviews, pr.opinionatedReviews);
 
   let checks: CheckRun[] | undefined;
   try {
@@ -346,6 +346,20 @@ export function aggregateReviewStatus(reviews: GitHubReviewDto[]): ReviewStatus 
   if (states.some((s) => s === 'PENDING')) return 'pending';
 
   return 'none';
+}
+
+/**
+ * A PR's review status: a standing request for changes, else the strongest of
+ * each reviewer's latest review. GitHub's own `reviewDecision` can't stand in:
+ * it is empty where the base branch requires no review.
+ */
+export function reviewStatusOf(
+  reviews: GitHubReviewDto[],
+  opinionated: readonly PrReview[] = [],
+): ReviewStatus {
+  return opinionated.some((r) => r.state === 'changesRequested')
+    ? 'changesRequested'
+    : aggregateReviewStatus(reviews);
 }
 
 /** GitHub review states → {@link PrReviewState}; unknown states are dropped. */

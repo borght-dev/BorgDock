@@ -19,6 +19,8 @@ export class NoGitHubTokenError extends Error {
 // concurrent fetches end up queued behind subprocess spawns. Cache aggressively
 // and invalidate only when we actually see an auth error.
 const TOKEN_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+/** How soon `gh` is asked again while it can't give the token. */
+const KEPT_TOKEN_TTL_MS = 60 * 1000;
 interface CachedToken {
   value: string;
   expiresAt: number;
@@ -34,6 +36,9 @@ const inflight = new Map<string, Promise<string>>();
  * Gets a GitHub token. Tries the `gh` CLI first via Tauri command,
  * falls back to PAT from settings. Result is cached for ~5 minutes so
  * hot request paths don't re-spawn subprocesses per call.
+ *
+ * When `gh` can't read its token (a locked or crashed keyring), the last one
+ * it gave stays in use until GitHub refuses it: the token itself still works.
  */
 export async function getGitHubToken(patFromSettings?: string, account?: string): Promise<string> {
   const accountKey = account?.trim().toLowerCase() || 'active';
@@ -71,12 +76,20 @@ export async function getGitHubToken(patFromSettings?: string, account?: string)
         cached.set(accountKey, entry);
         return entry.value;
       }
-      log.warn('gh_cli_token returned empty — falling back to PAT');
+      log.warn('gh_cli_token returned empty');
     } catch (err) {
-      log.debug('gh_cli_token failed — falling back to PAT', {
+      log.warn('gh_cli_token failed', {
         error: err instanceof Error ? err.message : String(err),
         durationMs: Math.round(performance.now() - start),
       });
+    }
+
+    // Read again here: a 401 may have dropped it while `gh` ran.
+    const kept = cached.get(accountKey);
+    if (kept?.source === 'gh-cli') {
+      log.warn('getGitHubToken: using the last working gh token');
+      cached.set(accountKey, { ...kept, expiresAt: now + KEPT_TOKEN_TTL_MS });
+      return kept.value;
     }
 
     // Fall back to PAT from settings
@@ -103,8 +116,18 @@ export async function getGitHubToken(patFromSettings?: string, account?: string)
 }
 
 /**
- * Clear the cached token. Call this when an API request returns 401/403 so
- * the next request re-runs `gh auth token` / re-reads the PAT.
+ * Ask `gh` / the PAT again on the next request, keeping the last working
+ * token for when `gh` has none. For a 403: GitHub knows the token but refused
+ * this request (a secondary rate limit, a repository it may not read).
+ */
+export function recheckGitHubToken(): void {
+  for (const [key, entry] of cached) cached.set(key, { ...entry, expiresAt: 0 });
+  log.info('token caches expired');
+}
+
+/**
+ * Forget the token. Call this when GitHub refuses it (401), so the next
+ * request re-runs `gh auth token` / re-reads the PAT.
  */
 export function invalidateGitHubTokenCache(account?: string): void {
   if (account) {

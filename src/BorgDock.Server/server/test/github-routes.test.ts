@@ -31,7 +31,7 @@ test('GET /api/focus answers 503 before the first poll, then Focus', async () =>
   const focus = await json(app.request('/api/focus'));
   assert.deepEqual(Object.keys(focus).sort(), ['accounts', 'agentsWaiting', 'counts', 'generatedAt', 'pullRequests', 'staleAfterDays', 'teams']);
   const pr = focus.pullRequests[0];
-  for (const field of ['key', 'account', 'title', 'author', 'bucket', 'reason', 'checks', 'headSha', 'workItemIds', 'snoozedUntil', 'reviewedHeadSha', 'labels', 'mergeable', 'requestedReviewerLogins', 'requestedTeams', 'latestReviews', 'priorityScore']) {
+  for (const field of ['key', 'account', 'title', 'author', 'bucket', 'reason', 'checks', 'headSha', 'workItemIds', 'snoozedUntil', 'reviewedHeadSha', 'labels', 'mergeable', 'requestedReviewerLogins', 'requestedTeams', 'latestReviews', 'changesRequestedBy', 'priorityScore']) {
     assert.ok(field in pr, `PrSummary.${field}`);
   }
   assert.deepEqual(Object.keys(pr.reason).sort(), ['icon', 'text', 'tone']);

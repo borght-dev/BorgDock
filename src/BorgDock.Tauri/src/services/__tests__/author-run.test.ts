@@ -92,48 +92,62 @@ describe('runFit', () => {
   const noEvidence = { e2e: null, outsideCause: null };
 
   it('holds a PR with conflicts or a failing check of its own', () => {
-    expect(runFit(pr(1, { mergeable: false }), noEvidence)).toMatchObject({ reason: 'conflicts' });
+    expect(runFit(pr(1, { mergeable: false }), noEvidence, 'koen')).toMatchObject({
+      reason: 'conflicts',
+    });
     expect(
-      runFit(pr(1, {}, { failedCheckNames: ['Build & Test API', E2E] }), {
-        e2e: outside,
-        outsideCause: null,
-      }),
+      runFit(
+        pr(1, {}, { failedCheckNames: ['Build & Test API', E2E] }),
+        {
+          e2e: outside,
+          outsideCause: null,
+        },
+        'koen',
+      ),
     ).toMatchObject({ kind: 'held', reason: 'failing', why: 'Build & Test API fails' });
   });
 
   it('merges a green or running PR the usual way', () => {
-    expect(runFit(pr(1), noEvidence)).toEqual({ kind: 'ready', bypass: null });
+    expect(runFit(pr(1), noEvidence, 'koen')).toEqual({ kind: 'ready', bypass: null });
   });
 
   it('merges past E2E failures the report clears, and waits while it is read', () => {
     const red = pr(1, {}, { failedCheckNames: [E2E], overallStatus: 'red' });
-    expect(runFit(red, { e2e: outside, outsideCause: null })).toMatchObject({
+    expect(runFit(red, { e2e: outside, outsideCause: null }, 'koen')).toMatchObject({
       kind: 'ready',
       bypass: expect.stringContaining('none in specs this PR touches'),
     });
-    expect(runFit(red, { e2e: undefined, outsideCause: null })).toEqual({ kind: 'checking' });
+    expect(runFit(red, { e2e: undefined, outsideCause: null }, 'koen')).toEqual({
+      kind: 'checking',
+    });
     expect(
-      runFit(red, {
-        e2e: { ...outside, verdict: { ...outsideVerdict, kind: 'introduced' } },
-        outsideCause: null,
-      }),
+      runFit(
+        red,
+        {
+          e2e: { ...outside, verdict: { ...outsideVerdict, kind: 'introduced' } },
+          outsideCause: null,
+        },
+        'koen',
+      ),
     ).toMatchObject({ kind: 'held', reason: 'e2e' });
   });
 
   it("holds a failing check the report doesn't cover, though its name says E2E", () => {
     const red = pr(1, {}, { failedCheckNames: [E2E, ADVISORY], overallStatus: 'red' });
-    expect(runFit(red, { e2e: outside, outsideCause: null })).toEqual({
+    expect(runFit(red, { e2e: outside, outsideCause: null }, 'koen')).toEqual({
       kind: 'held',
       reason: 'failing',
       why: 'E2E reproducer advisory fails',
     });
     // While the report is read, an E2E-looking check might still be covered.
-    expect(runFit(red, { e2e: undefined, outsideCause: null })).toEqual({ kind: 'checking' });
+    expect(runFit(red, { e2e: undefined, outsideCause: null }, 'koen')).toEqual({
+      kind: 'checking',
+    });
   });
 
   it('merges past related failures that also fail on the base branch', () => {
     const red = pr(1, {}, { failedCheckNames: ['Lint'], overallStatus: 'red' });
-    expect(runFit(red, { e2e: null, outsideCause: 'base-branch' })).toEqual({
+    expect(runFit(red, { e2e: null, outsideCause: 'base-branch' }, 'koen')).toEqual({
       kind: 'ready',
       bypass: "Not this PR's failure: also fails on main",
     });
@@ -143,21 +157,38 @@ describe('runFit', () => {
 describe('planAuthorRun', () => {
   it('holds changes requested even when checks pass or failures are unrelated', () => {
     const blocked = pr(1, { reviewStatus: 'changesRequested' });
-    expect(runFit(blocked, { e2e: null, outsideCause: 'base-branch' })).toEqual({
+    expect(runFit(blocked, { e2e: null, outsideCause: 'base-branch' }, 'koen')).toEqual({
       kind: 'held',
       reason: 'changesRequested',
       why: 'Changes requested',
     });
     expect(
-      planAuthorRun([blocked], (p) => runFit(p, { e2e: null, outsideCause: null })).queue,
+      planAuthorRun([blocked], (p) => runFit(p, { e2e: null, outsideCause: null }, 'koen')).queue,
     ).toEqual([]);
+  });
+
+  it('takes a PR I am asked to look at again, unless someone else requested changes too', () => {
+    const request = (authorLogin: string) => ({ authorLogin, state: 'changesRequested' as const });
+    const mine = pr(1, {
+      reviewStatus: 'changesRequested',
+      requestedReviewers: ['koen'],
+      opinionatedReviews: [request('koen')],
+    });
+    const both = pr(1, {
+      reviewStatus: 'changesRequested',
+      requestedReviewers: ['koen', 'mira'],
+      opinionatedReviews: [request('koen'), request('mira')],
+    });
+    const evidence = { e2e: null, outsideCause: null };
+    expect(runFit(mine, evidence, 'koen')).toEqual({ kind: 'ready', bypass: null });
+    expect(runFit(both, evidence, 'koen')).toMatchObject({ reason: 'changesRequested' });
   });
 
   it('keeps the order and splits ready, held and still checking', () => {
     const plan = planAuthorRun([pr(1), pr(2, { mergeable: false }), pr(3)], (p) =>
       p.pullRequest.number === 3
         ? { kind: 'checking' }
-        : runFit(p, { e2e: null, outsideCause: null }),
+        : runFit(p, { e2e: null, outsideCause: null }, 'koen'),
     );
     expect(plan.queue.map((p) => p.pullRequest.number)).toEqual([1]);
     expect(plan.held.map((h) => h.pr.pullRequest.number)).toEqual([2]);
