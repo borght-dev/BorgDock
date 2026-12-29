@@ -429,7 +429,7 @@ Three different things look like "BorgDock crashed", and each leaves its own tra
 
 | What you see | Log | What the app does |
 |---|---|---|
-| A blank window (WebView2) or a frozen last frame (WebKitGTK) | `responsiveness: window 'x': renderer process exited (…)` | `platform/process_failures.rs` reloads that window after half a second, at most three times in ten minutes. Through 4.24.0 it only logged this, and on Linux not even that |
+| Edge's error page "This page is having a problem" (WebView2) or a frozen last frame (WebKitGTK) | `responsiveness: window 'x': renderer process exited (…)` | `platform/process_failures.rs` reloads that window after half a second, at most three times in ten minutes. Through 4.24.0 it only logged this, and on Linux not even that |
 | Every window blank at once (Windows) | `browser process exited` | restarts BorgDock, unless it had run for less than two minutes |
 | "Pull requests hit an error" | `[error-boundary] Pull requests crashed { error, stack, component }` | that part shows the error, the rest keeps working |
 | The app is gone | `borgdock-panic.log` | nothing: a panic on the GUI thread ends the process |

@@ -1,6 +1,6 @@
-//! Brings a window back after the process that draws it died. WebView2 and
-//! WebKitGTK both keep the native window and leave it blank, which looks like
-//! BorgDock crashed. (On macOS Tauri reloads such a window itself.)
+//! Brings a window back after the process that draws it died. The native window
+//! stays: WebView2 fills it with Edge's "This page is having a problem",
+//! WebKitGTK leaves the last frame. (On macOS Tauri reloads it by itself.)
 //!
 //! A lost renderer takes one window along: that window reloads. WebView2's
 //! browser process takes all of them, and none can be used again: BorgDock
@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{Manager, Runtime};
 
-/// A page that keeps killing its renderer stays blank after this many reloads
+/// A page that keeps killing its renderer is left alone after this many reloads
 /// within `RELOAD_WINDOW`, instead of reloading for ever.
 const RELOADS_KEPT: usize = 3;
 const RELOAD_WINDOW: Duration = Duration::from_secs(10 * 60);
