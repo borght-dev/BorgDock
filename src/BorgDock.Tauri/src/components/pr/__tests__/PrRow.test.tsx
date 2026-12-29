@@ -330,6 +330,7 @@ describe('PrRow action slot', () => {
       number: 8,
       title: 'Ready to go',
       htmlUrl: 'https://github.com/acme/app/pull/8',
+      headSha: 'sha8',
     });
     expect(button).toHaveAttribute('data-progress', 'busy');
     expect(button).toHaveTextContent('Merging');

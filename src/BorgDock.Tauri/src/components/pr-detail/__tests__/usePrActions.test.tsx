@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { bypassMergePr, mergePr } from '@/services/pr-actions';
 import type { PullRequestWithChecks } from '@/types';
 import { usePrActions } from '../usePrActions';
 
@@ -89,6 +90,20 @@ describe('usePrActions', () => {
   it('isReady=false when draft', () => {
     const { result } = renderHook(() => usePrActions(fakePr({ isDraft: true })));
     expect(result.current.isReady).toBe(false);
+  });
+
+  it('merges the commit on screen, also after a poll brought a newer one', async () => {
+    const { result, rerender } = renderHook(({ pr }) => usePrActions(pr), {
+      initialProps: { pr: fakePr({ headSha: 'first-head' }) },
+    });
+    rerender({ pr: fakePr({ headSha: 'second-head' }) });
+    await act(async () => {
+      await result.current.onMerge();
+      await result.current.onBypassExecute();
+    });
+    const seen = expect.objectContaining({ number: 1, headSha: 'second-head' });
+    expect(mergePr).toHaveBeenCalledWith(seen, expect.anything());
+    expect(bypassMergePr).toHaveBeenCalledWith(seen, expect.anything());
   });
 
   it('onBypassConfirm sets confirmBypass=true', () => {

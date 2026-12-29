@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { FlyoutAgent } from '@/components/flyout/FlyoutGlance';
 import { useClaudeActions } from '@/hooks/useClaudeActions';
 import type { Overview } from '@/services/dispatch/types';
+import type { SyncProblem } from '@/services/github/sync-line';
 import { computeMergeScore } from '@/services/merge-score';
 import { OPEN_PR_DETAIL_EVENT, type ShowPrTarget, showPr } from '@/services/navigation';
 import { sendOsNotification } from '@/services/notification';
@@ -28,17 +29,6 @@ function deriveWorstState(prs: PullRequestWithChecks[]): TrayWorstState {
   if (prs.some((p) => p.overallStatus === 'red')) return 'failing';
   if (prs.some((p) => p.overallStatus === 'yellow')) return 'pending';
   return 'passing';
-}
-
-function formatTimeAgo(dateStr: string): string {
-  const seconds = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
-  if (seconds < 60) return 'just now';
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  return `${days}d ago`;
 }
 
 /** `open-pr-detail` payload: `showPr`'s target, or just a number from older emitters. */
@@ -118,6 +108,7 @@ export async function handleFlyoutPrAction(payload: FlyoutPrActionPayload): Prom
     number: pr.number,
     title: pr.title,
     htmlUrl: pr.htmlUrl,
+    headSha: pr.headSha,
   };
   switch (action) {
     case 'rerun': {
@@ -169,19 +160,18 @@ export function buildFlyoutPayload(
   username: string,
   theme: string,
   hotkey: string,
-  lastPollTime: number | null,
+  lastSyncAt: number | null,
   focusCount: number,
   reduceMotion: boolean,
   teams: readonly string[] = [],
   agents: FlyoutAgent[] = [],
   agentProvider: InteractiveProvider = 'claude',
+  syncProblem: SyncProblem | null = null,
 ) {
   const lowerUser = username.toLowerCase();
   const failingCount = pullRequests.filter((p) => p.overallStatus === 'red').length;
   const pendingCount = pullRequests.filter((p) => p.overallStatus === 'yellow').length;
   const passingCount = pullRequests.filter((p) => p.overallStatus === 'green').length;
-
-  const lastSyncAgo = lastPollTime ? formatTimeAgo(new Date(lastPollTime).toISOString()) : '...';
 
   return {
     pullRequests: pullRequests.map((pr) => ({
@@ -222,7 +212,8 @@ export function buildFlyoutPayload(
     username,
     theme,
     reduceMotion,
-    lastSyncAgo,
+    lastSyncAt,
+    syncProblem,
     hotkey,
     agents,
     agentProvider,
@@ -241,6 +232,7 @@ export function useFlyoutSync() {
   const username = usePrStore((s) => s.username);
   const lastPollTimeRaw = usePrStore((s) => s.lastPollTime);
   const lastPollTime = lastPollTimeRaw ? lastPollTimeRaw.getTime() : null;
+  const syncProblem = usePrStore((s) => s.syncProblem);
   const theme = useSettingsStore((s) => s.settings.ui.theme);
   const reduceMotion = useSettingsStore((s) => s.settings.ui.reduceMotion ?? false);
   const hotkey = useSettingsStore((s) => s.settings.ui.globalHotkey);
@@ -286,6 +278,7 @@ export function useFlyoutSync() {
       usePrStore.getState().teams,
       waitingAgents(useDispatchStore.getState().overview),
       st.agents?.defaultProvider ?? 'claude',
+      usePrStore.getState().syncProblem,
     );
     try {
       const { invoke } = await import('@tauri-apps/api/core');
@@ -312,7 +305,7 @@ export function useFlyoutSync() {
       const pendingCount = pullRequests.filter((p) => p.overallStatus === 'yellow').length;
 
       // Cheap hash to skip redundant IPC
-      const hash = `${count}:${worstState}:${failingCount}:${pendingCount}:${theme}:${reduceMotion}:${lastPollTime}:${agentAwaitingCount}:${agentsKey}:${agentProvider}`;
+      const hash = `${count}:${worstState}:${failingCount}:${pendingCount}:${theme}:${reduceMotion}:${lastPollTime}:${JSON.stringify(syncProblem)}:${agentAwaitingCount}:${agentsKey}:${agentProvider}`;
       if (hash === prevHashRef.current) return;
       prevHashRef.current = hash;
 

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { jobIndexOf, prCiLens } from '@/services/ci-failures/lens';
 import { getPRWithChecks } from '@/services/github/pulls';
 import { getClient, getClientForRepo } from '@/services/github/singleton';
+import type { SyncProblem } from '@/services/github/sync-line';
 import { syncViewerTeams } from '@/services/github/teams';
 import { createLogger } from '@/services/logger';
 import {
@@ -127,6 +128,8 @@ interface PrState extends DerivedCache {
   _detectedTeams: string[];
   isPolling: boolean;
   lastPollTime: Date | null;
+  /** Why the last sync could not read every repository; null once one did. */
+  syncProblem: SyncProblem | null;
   rateLimit: RateLimit | null;
   /** Maps "owner/repo#number:reviewerLogin" (or ":team:slug") → ISO timestamp of first detection */
   reviewRequestTimestamps: Record<string, string>;
@@ -160,6 +163,7 @@ interface PrState extends DerivedCache {
   /** Team list detected from `GET /user/teams`. */
   setDetectedTeams: (teams: string[]) => void;
   setPollingState: (isPolling: boolean, lastPollTime?: Date) => void;
+  setSyncProblem: (problem: SyncProblem | null) => void;
   setRateLimit: (rateLimit: RateLimit | null) => void;
   /** Re-fetch a single PR and merge it into the store. Open PRs replace the
    *  matching entry in {@link pullRequests}; closed/merged PRs are moved to
@@ -272,6 +276,7 @@ export const usePrStore = create<PrState>()((set, get) => ({
   _detectedTeams: [],
   isPolling: false,
   lastPollTime: null,
+  syncProblem: null,
   rateLimit: null,
   reviewRequestTimestamps: {},
 
@@ -444,6 +449,7 @@ export const usePrStore = create<PrState>()((set, get) => ({
     })),
   setPollingState: (isPolling, lastPollTime) =>
     set({ isPolling, ...(lastPollTime ? { lastPollTime } : {}) }),
+  setSyncProblem: (syncProblem) => set({ syncProblem }),
   setRateLimit: (rateLimit) => set({ rateLimit }),
   refreshPr: async (owner, repo, number) => {
     const client = getClientForRepo(owner, repo) ?? getClient();

@@ -331,7 +331,8 @@ test('Refresh shows progress while fetching an updated PR', async ({ page }) => 
   const screenshot = test.info().outputPath('refresh-in-progress.png');
   try {
     await expect(refresh).toHaveAttribute('aria-busy', 'true');
-    await expect(refresh).toBeDisabled();
+    // Still clickable: a click replaces a sync that is stuck.
+    await expect(refresh).toBeEnabled();
     await page.screenshot({ path: screenshot });
   } finally {
     finishRefresh();

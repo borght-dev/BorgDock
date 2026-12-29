@@ -19,6 +19,8 @@ import {
   getClientForRepo,
   initClient,
 } from '@/services/github/singleton';
+import type { SyncProblem } from '@/services/github/sync-line';
+import { GitHubSyncError, syncFailureReason } from '@/services/github/sync-problem';
 import { createLogger } from '@/services/logger';
 import { PollingManager } from '@/services/polling';
 import { usePrStore } from '@/stores/pr-store';
@@ -29,8 +31,17 @@ const log = createLogger('polling');
 
 import { trackPolling } from './visibility';
 
+/** One finished poll. A poll given up on may still end; nothing of it lives outside this. */
+interface PollOutcome {
+  prs: PullRequestWithChecks[];
+  /** The repositories it read and how, for the activity journal. */
+  repositories: FreshRepository[];
+  startedAt: number;
+  problem: SyncProblem | null;
+}
+
 export function createGitHubSync(getSettings: () => AppSettings) {
-  let manager: PollingManager<PullRequestWithChecks[]> | null = null;
+  let manager: PollingManager<PollOutcome> | null = null;
   let stopped = true;
   let untrack: (() => void) | undefined;
   return {
@@ -102,14 +113,26 @@ export function createGitHubSync(getSettings: () => AppSettings) {
         }
       };
 
-      /** The repositories the last poll read and how each was read, for the activity journal. */
-      let freshRead: { repositories: FreshRepository[]; startedAt: number } = {
-        repositories: [],
-        startedAt: 0,
+      /** When each repository was last read, by `owner/name`. */
+      const readAt = new Map<string, number>();
+      /** A repository this sync has not read yet was last read by the sync before it. */
+      const { syncProblem: problemBefore, lastPollTime } = usePrStore.getState();
+      const readBefore = problemBefore
+        ? problemBefore.lastReadAt
+        : (lastPollTime?.getTime() ?? null);
+      /** When the one that waits longest was read; null when one never was. */
+      const lastReadOf = (repos: AppSettings['repos']): number | null => {
+        let oldest: number | null = null;
+        for (const repo of repos) {
+          const time = readAt.get(`${repo.owner}/${repo.name}`) ?? readBefore;
+          if (!time) return null;
+          if (!oldest || time < oldest) oldest = time;
+        }
+        return oldest;
       };
 
       // The poll function reads from the ref so it always uses current repos
-      const pollFn = async (): Promise<PullRequestWithChecks[]> => {
+      const pollFn = async (): Promise<PollOutcome> => {
         usePrStore.getState().setPollingState(true);
         void refreshLogin();
         if (!getClient()) {
@@ -119,7 +142,7 @@ export function createGitHubSync(getSettings: () => AppSettings) {
         const enabledRepos = getSettings().repos.filter((r) => r.enabled);
         if (enabledRepos.length === 0) {
           log.debug('poll skipped — no enabled repos');
-          return [];
+          return { prs: [], repositories: [], startedAt: 0, problem: null };
         }
 
         // Snapshot prior state so a transient repo-level fetch failure keeps the
@@ -155,7 +178,7 @@ export function createGitHubSync(getSettings: () => AppSettings) {
 
         const pollStart = performance.now();
         const startedAt = Date.now();
-        let successfulRepos = 0;
+        const failed: Array<{ repo: (typeof enabledRepos)[number]; error: unknown }> = [];
         const freshRepositories: FreshRepository[] = [];
         const fresh = (repo: (typeof enabledRepos)[number], path: FreshRepository['path']) => {
           freshRepositories.push({
@@ -164,6 +187,7 @@ export function createGitHubSync(getSettings: () => AppSettings) {
             account: repo.githubAccount?.trim() ?? '',
             path,
           });
+          readAt.set(`${repo.owner}/${repo.name}`, Date.now());
         };
         log.info('poll cycle start', { repoCount: enabledRepos.length });
         const perRepo = await Promise.all(
@@ -177,7 +201,6 @@ export function createGitHubSync(getSettings: () => AppSettings) {
                 repoClient,
                 await pollOpenPrsAggregate(repoClient, repo.owner, repo.name),
               );
-              successfulRepos++;
               fresh(repo, 'graphql');
 
               log.debug('poll: repo fetched', {
@@ -248,13 +271,13 @@ export function createGitHubSync(getSettings: () => AppSettings) {
                   repo: repoLabel,
                   prs: reconciled.length,
                 });
-                successfulRepos++;
                 fresh(repo, 'rest');
                 return withChangesPushed(repoClient, reconciled);
               } catch (restError) {
                 log.error('poll: both APIs failed — keeping last-known PRs', restError, {
                   repo: repoLabel,
                 });
+                failed.push({ repo, error: restError });
                 void gitHubRepositoryFailed(repo.owner, repo.name, repoClient);
                 return [...priorByKey.values()].filter((prior) => {
                   const p = prior.pullRequest;
@@ -264,8 +287,7 @@ export function createGitHubSync(getSettings: () => AppSettings) {
             }
           }),
         );
-        if (successfulRepos === 0) throw new Error('Unable to refresh any GitHub repository');
-        freshRead = { repositories: freshRepositories, startedAt };
+        if (failed.length === enabledRepos.length) throw new GitHubSyncError(failed[0]!.error);
         const allPrs = perRepo.flat();
 
         log.info('poll cycle done', {
@@ -274,7 +296,19 @@ export function createGitHubSync(getSettings: () => AppSettings) {
           accounts: [...new Set(enabledRepos.map((repo) => repo.githubAccount || 'active'))],
         });
 
-        return allPrs;
+        return {
+          prs: allPrs,
+          repositories: freshRepositories,
+          startedAt,
+          problem:
+            failed.length === 0
+              ? null
+              : {
+                  repos: failed.map(({ repo }) => repo.name),
+                  reason: syncFailureReason(failed[0]!.error),
+                  lastReadAt: lastReadOf(failed.map(({ repo }) => repo)),
+                },
+        };
       };
 
       const intervalMs = (settings.gitHub.pollIntervalSeconds || 60) * 1000;
@@ -291,13 +325,15 @@ export function createGitHubSync(getSettings: () => AppSettings) {
           .repos.filter((repo) => repo.enabled)
           .some((repo) => getClientForRepo(repo.owner, repo.name)?.isRateLimitLow);
 
-      manager.onResult = (results) => {
+      manager.onResult = ({ prs: results, repositories, startedAt, problem }) => {
         if (stopped) return;
         void loadClosed();
         usePrStore.getState().setPullRequests(results);
         usePrStore.getState().setPollingState(false, new Date());
+        usePrStore.getState().setSyncProblem(problem);
         void ingestGitHubPoll({
-          ...freshRead,
+          repositories,
+          startedAt,
           results,
           clientFor: (owner, name) => getClientForRepo(owner, name) ?? null,
         });
@@ -354,6 +390,11 @@ export function createGitHubSync(getSettings: () => AppSettings) {
       manager.onError = (error) => {
         log.error('polling manager error', error);
         usePrStore.getState().setPollingState(false);
+        usePrStore.getState().setSyncProblem({
+          repos: [],
+          reason: syncFailureReason(error),
+          lastReadAt: lastReadOf(getSettings().repos.filter((repo) => repo.enabled)),
+        });
       };
 
       void loadClosed();

@@ -278,6 +278,7 @@ export function PrContextMenu({ pr, position, onClose, onConfirmAction }: PrCont
       number: pullRequest.number,
       title: pullRequest.title,
       htmlUrl: pullRequest.htmlUrl,
+      headSha: pullRequest.headSha,
     });
   }, 'Merge failed');
 

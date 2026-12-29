@@ -3,6 +3,7 @@ import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState }
 import { flushSync } from 'react-dom';
 import { CiFailureStrip } from '@/components/ci-failures/CiFailureStrip';
 import { useGitHubPrSearch } from '@/hooks/useGitHubPrSearch';
+import { useMinuteNow } from '@/hooks/useNow';
 import { readPrListModel, usePrListModel } from '@/hooks/usePrListModel';
 import { staleAfterDaysOf } from '@/services/focus-bucket';
 import {
@@ -24,7 +25,6 @@ import { useActiveSavedView, usePrViewStore } from '@/stores/pr-view-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import type { PullRequestWithChecks } from '@/types';
 import { EASE_OUT, FLIP_MAX_ROWS, flip, motionMs, motionOK } from '@/utils/motion';
-import { minuteNow } from '@/utils/relative-time';
 import { DependencyStrip } from './DependencyUpdates';
 import { PrBoard } from './PrBoard';
 import { DisplayButton, GroupButton, SortButton, sortPatch } from './PrDisplayMenu';
@@ -132,7 +132,7 @@ export function PrList() {
   const staleSetting = useSettingsStore((s) => s.settings.ui?.staleAfterDays);
   const { edited } = useActiveSavedView();
   const reviewers = useTeamReviewers();
-  const now = minuteNow();
+  const now = useMinuteNow();
   const model = usePrListModel(now);
 
   const listRef = useRef<HTMLDivElement>(null);

@@ -82,6 +82,7 @@ const samplePr = {
   number: 42,
   title: 'Add feature X',
   htmlUrl: 'https://github.com/owner/repo/pull/42',
+  headSha: 'seen-head',
 };
 
 beforeEach(() => {
@@ -111,6 +112,7 @@ describe('mergePr', () => {
       'owner',
       'repo',
       42,
+      'seen-head',
       undefined,
     );
     expect(mockOptimisticallyMarkMerged).toHaveBeenCalledWith('owner', 'repo', 42);
@@ -139,8 +141,23 @@ describe('mergePr', () => {
       'owner',
       'repo',
       42,
+      'seen-head',
       'squash',
     );
+  });
+
+  it('says there are new commits and reads the PR again when GitHub refuses the seen head', async () => {
+    mockMergePullRequest.mockRejectedValueOnce(
+      new Error('Head branch was modified. Review and try the merge again.'),
+    );
+    const onError = vi.fn();
+    expect(await mergePr(samplePr, { onError })).toBe(false);
+    expect(onError).toHaveBeenCalledWith(
+      'Merge failed',
+      new Error('It has new commits that were not on your screen yet. Check them, then merge.'),
+    );
+    expect(mockRefreshPr).toHaveBeenCalledWith('owner', 'repo', 42);
+    expect(mockCelebrate).not.toHaveBeenCalled();
   });
 
   it('reports failure and returns false on a rejected mutation', async () => {
@@ -164,7 +181,7 @@ describe('mergePr', () => {
 describe('bypassMergePr', () => {
   it('optimistic-marks, celebrates, and schedules a refresh on success', async () => {
     expect(await bypassMergePr(samplePr)).toBe(true);
-    expect(mockBypassMergePullRequest).toHaveBeenCalledWith('owner', 'repo', 42);
+    expect(mockBypassMergePullRequest).toHaveBeenCalledWith('owner', 'repo', 42, 'seen-head');
     expect(mockOptimisticallyMarkMerged).toHaveBeenCalledWith('owner', 'repo', 42);
     expect(mockCelebrate).toHaveBeenCalled();
     vi.advanceTimersByTime(1500);
@@ -175,6 +192,19 @@ describe('bypassMergePr', () => {
     mockBypassMergePullRequest.mockRejectedValueOnce(new Error('forbidden'));
     expect(await bypassMergePr(samplePr)).toBe(false);
     expect(mockOptimisticallyMarkMerged).not.toHaveBeenCalled();
+  });
+
+  it('says there are new commits when `gh` refuses the seen head', async () => {
+    mockBypassMergePullRequest.mockRejectedValueOnce(
+      'GraphQL: Head branch was modified. Review and try the merge again. (mergePullRequest)',
+    );
+    const onError = vi.fn();
+    expect(await bypassMergePr(samplePr, { onError })).toBe(false);
+    expect(onError).toHaveBeenCalledWith(
+      'Bypass merge failed',
+      expect.objectContaining({ message: expect.stringContaining('new commits') }),
+    );
+    expect(mockRefreshPr).toHaveBeenCalledWith('owner', 'repo', 42);
   });
 });
 

@@ -42,6 +42,11 @@ export interface PrRef {
   htmlUrl: string;
 }
 
+export interface MergeRef extends PrRef {
+  /** The head commit on screen: GitHub refuses the merge once the PR moved past it. */
+  headSha: string | undefined;
+}
+
 export interface ActionOpts {
   /** Override default error reporter. Default: notification toast. */
   onError?: (title: string, err: unknown) => void;
@@ -98,19 +103,29 @@ function scheduleTerminalRefresh(repoOwner: string, repoName: string, number: nu
   }, TERMINAL_REFRESH_DELAY_MS);
 }
 
+/** GitHub's words, over REST and through `gh`, for a merge that named an older head. */
+const HEAD_MOVED = /head branch was modified/i;
+
+/** A PR that moved on is read again, so the next look shows what a merge would take. */
+function mergeError(pr: MergeRef, err: unknown): unknown {
+  if (!HEAD_MOVED.test(parseError(err).message)) return err;
+  void usePrStore.getState().refreshPr(pr.repoOwner, pr.repoName, pr.number);
+  return new Error('It has new commits that were not on your screen yet. Check them, then merge.');
+}
+
 // ── PR mutations ─────────────────────────────────────────────────────────
 
-export async function mergePr(pr: PrRef, opts?: MergePrOpts): Promise<boolean> {
+export async function mergePr(pr: MergeRef, opts?: MergePrOpts): Promise<boolean> {
   const client = getClientForRepo(pr.repoOwner, pr.repoName);
   if (!client) return false;
   try {
-    await mergePullRequest(client, pr.repoOwner, pr.repoName, pr.number, opts?.method);
+    await mergePullRequest(client, pr.repoOwner, pr.repoName, pr.number, pr.headSha, opts?.method);
     usePrStore.getState().optimisticallyMarkMerged(pr.repoOwner, pr.repoName, pr.number);
     celebrateMerge(pr);
     scheduleTerminalRefresh(pr.repoOwner, pr.repoName, pr.number);
     return true;
   } catch (err) {
-    reportError('Merge failed', err, opts);
+    reportError('Merge failed', mergeError(pr, err), opts);
     return false;
   }
 }
@@ -122,19 +137,19 @@ export async function mergePr(pr: PrRef, opts?: MergePrOpts): Promise<boolean> {
  * (the OS notification, which honours the notification settings); the
  * button itself flips to "Merged".
  */
-export async function mergePrWithToast(pr: PrRef, opts?: MergePrOpts): Promise<boolean> {
+export async function mergePrWithToast(pr: MergeRef, opts?: MergePrOpts): Promise<boolean> {
   return mergePr(pr, { onError: toastError, ...opts });
 }
 
-export async function bypassMergePr(pr: PrRef, opts?: ActionOpts): Promise<boolean> {
+export async function bypassMergePr(pr: MergeRef, opts?: ActionOpts): Promise<boolean> {
   try {
-    await bypassMergePullRequest(pr.repoOwner, pr.repoName, pr.number);
+    await bypassMergePullRequest(pr.repoOwner, pr.repoName, pr.number, pr.headSha);
     usePrStore.getState().optimisticallyMarkMerged(pr.repoOwner, pr.repoName, pr.number);
     celebrateMerge(pr);
     scheduleTerminalRefresh(pr.repoOwner, pr.repoName, pr.number);
     return true;
   } catch (err) {
-    reportError('Bypass merge failed', err, opts);
+    reportError('Bypass merge failed', mergeError(pr, err), opts);
     return false;
   }
 }

@@ -40,9 +40,9 @@ function focusScoreOf(scores: Map<string, PriorityScore>) {
 /**
  * The Pull requests list as data (`buildPrListModel`) for the stores' state
  * now. Rebuilt when a poll, the CI failures, the view tab, the query or the
- * display change, and once a minute for ages and staleness.
+ * display change, and when `now` moves (`useMinuteNow`) for ages and staleness.
  */
-export function usePrListModel(now: number = minuteNow()): PrListModel & { facts: PrFacts[] } {
+export function usePrListModel(now: number): PrListModel & { facts: PrFacts[] } {
   const prs = usePrStore((s) => s.pullRequests);
   const username = usePrStore((s) => s.username);
   const teams = usePrStore((s) => s.teams);

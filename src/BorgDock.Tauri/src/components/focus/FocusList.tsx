@@ -22,6 +22,7 @@ import { PrRow } from '@/components/pr/PrRow';
 import { prRowKey } from '@/components/pr/pr-card-data';
 import { Flyout } from '@/components/shared/Flyout';
 import { Button } from '@/components/shared/primitives';
+import { useMinuteNow } from '@/hooks/useNow';
 import {
   bucketFor,
   countBuckets,
@@ -45,7 +46,6 @@ import { useSettingsStore } from '@/stores/settings-store';
 import { useUiStore } from '@/stores/ui-store';
 import type { PullRequestWithChecks } from '@/types';
 import { flip } from '@/utils/motion';
-import { minuteNow } from '@/utils/relative-time';
 import { BumpCount } from './BumpCount';
 
 /** Rows `flip()` follows in the Focus list. */
@@ -150,7 +150,7 @@ function useFocusModel() {
   const focusPrs = usePrStore((s) => s.focusPrs());
   const staleSetting = useSettingsStore((s) => s.settings.ui?.staleAfterDays);
   const snoozes = useUiStore((s) => s.focusSnoozes);
-  const now = minuteNow();
+  const now = useMinuteNow();
   const staleAfterDays = staleAfterDaysOf(staleSetting);
 
   const ctx = useMemo<FocusBucketContext>(

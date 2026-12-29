@@ -2692,6 +2692,9 @@ body.sql-resizing-v .sql-resize-handle {
     outline: 2px solid var(--color-accent);
     outline-offset: 1px;
   }
+  .bd-icon-btn[data-alert] {
+    color: var(--color-warning-badge-fg);
+  }
   .bd-icon-btn--active {
     background: var(--color-accent-subtle);
     color: var(--color-accent);
@@ -3438,6 +3441,14 @@ body.sql-resizing-v .sql-resize-handle {
     padding: 8px 10px;
     font-size: 11.5px;
     font-variant-numeric: tabular-nums;
+    color: var(--color-text-tertiary);
+  }
+  .bd-rail__sync[data-alert] .bd-rail__sync-line {
+    color: var(--color-warning-badge-fg);
+    text-wrap: balance;
+  }
+  .bd-rail__sync-reason {
+    display: block;
     color: var(--color-text-tertiary);
   }
   .bd-rail__meter {

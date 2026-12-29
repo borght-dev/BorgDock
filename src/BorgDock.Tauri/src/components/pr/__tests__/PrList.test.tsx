@@ -169,6 +169,22 @@ describe('PrList', () => {
     seed();
   });
 
+  it('keeps the ages moving while no sync succeeds', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    try {
+      render(<PrList />);
+      const row = () => list().querySelector('.bd-wb-row[data-pr-number="471"]')?.textContent;
+      expect(row()).toMatch(/1h$/);
+      act(() => {
+        vi.advanceTimersByTime(3 * 3_600_000);
+      });
+      expect(row()).toMatch(/4h$/);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('renders the view tabs, the view bar with the search and one row per PR', () => {
     render(<PrList />);
     // The title bar names the section; the list's own heading is for screen readers.

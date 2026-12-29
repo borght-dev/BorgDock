@@ -41,7 +41,8 @@ export function FlyoutApp() {
     focusCount: 0,
     username: '',
     theme: 'system',
-    lastSyncAgo: '...',
+    lastSyncAt: null,
+    syncProblem: null,
     hotkey: 'Ctrl+Win+Shift+G',
   });
   const hasReceivedData = useRef(false);

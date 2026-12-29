@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
 import { Pill } from '@/components/shared/primitives';
+import type { QueueMergeFn } from '@/hooks/useKeyboardNav';
 import { mergePr } from '@/services/pr-actions';
 import { showToast, toastError } from '@/stores/toast-store';
 
 /** How long the merge waits for Undo. */
 export const MERGE_UNDO_MS = 3000;
 
-function executeMerge(owner: string, repo: string, prNumber: number) {
+function executeMerge(owner: string, repo: string, prNumber: number, headSha: string | undefined) {
   // Focus-mode pins squash because the keyboard shortcut bypasses the
   // sidebar's per-repo configuration UI; preserving the historical choice.
   // Success is announced once, by mergePr's celebration (OS notification,
@@ -18,6 +19,7 @@ function executeMerge(owner: string, repo: string, prNumber: number) {
       repoOwner: owner,
       repoName: repo,
       htmlUrl: `https://github.com/${owner}/${repo}/pull/${prNumber}`,
+      headSha,
     },
     {
       method: 'squash',
@@ -36,7 +38,7 @@ function executeMerge(owner: string, repo: string, prNumber: number) {
  */
 export function MergeToast() {
   useEffect(() => {
-    const queueMerge = (owner: string, repo: string, prNumber: number) => {
+    const queueMerge: QueueMergeFn = (owner, repo, prNumber, headSha) => {
       showToast({
         tone: 'progress',
         leading: (
@@ -55,7 +57,7 @@ export function MergeToast() {
         // Only Undo cancels: no close button that would cancel silently.
         dismissible: false,
         durationMs: MERGE_UNDO_MS,
-        onExpire: () => void executeMerge(owner, repo, prNumber),
+        onExpire: () => void executeMerge(owner, repo, prNumber, headSha),
       });
     };
     (window as unknown as Record<string, unknown>).__borgdockQueueMerge = queueMerge;

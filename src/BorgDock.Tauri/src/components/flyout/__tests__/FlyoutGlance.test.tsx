@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 const { emitTo } = vi.hoisted(() => ({ emitTo: vi.fn().mockResolvedValue(undefined) }));
@@ -50,7 +50,8 @@ const data: FlyoutData = {
   focusCount: 0,
   username: 'me',
   theme: 'dark',
-  lastSyncAgo: 'just now',
+  lastSyncAt: Date.now(),
+  syncProblem: null,
   hotkey: 'Ctrl+Win+Shift+G',
 };
 
@@ -100,6 +101,44 @@ describe('FlyoutGlance', () => {
     expect(screen.getByText('2 agents need you')).toBeInTheDocument();
     expect(screen.getByText('Agent asks in W3')).toBeInTheDocument();
     expect(screen.getByText('Bulk assign from the planning board')).toBeInTheDocument();
+  });
+
+  it('counts on from the last sync, and says since when and why a sync fails', () => {
+    vi.useFakeTimers();
+    try {
+      const { rerender } = render(
+        <FlyoutGlance data={{ ...data, lastSyncAt: Date.now() }} onClose={vi.fn()} />,
+      );
+      expect(screen.getByText('Synced just now')).toBeInTheDocument();
+      act(() => {
+        vi.advanceTimersByTime(3 * 3_600_000);
+      });
+      expect(screen.getByText('Synced 3 h ago')).toHaveClass(
+        'text-[var(--color-warning-badge-fg)]',
+      );
+      const syncProblem = {
+        repos: ['billing'],
+        reason: 'GitHub answered 502',
+        lastReadAt: Date.now() - 20 * 60_000,
+      };
+      rerender(<FlyoutGlance data={{ ...data, syncProblem }} onClose={vi.fn()} />);
+      expect(
+        screen.getByText('billing not synced for 20 min · GitHub answered 502'),
+      ).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('stops the refresh spinner as soon as the next sync lands', async () => {
+    const synced = { ...data, lastSyncAt: 1_000 };
+    const { rerender } = render(<FlyoutGlance data={synced} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByLabelText('Refresh'));
+    await waitFor(() =>
+      expect(screen.getByLabelText('Refresh')).toHaveAttribute('aria-busy', 'true'),
+    );
+    rerender(<FlyoutGlance data={{ ...synced, lastSyncAt: 2_000 }} onClose={vi.fn()} />);
+    expect(screen.getByLabelText('Refresh')).toHaveAttribute('aria-busy', 'false');
   });
 
   it('has no agents block when no agent waits', () => {

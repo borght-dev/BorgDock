@@ -16,7 +16,7 @@ import { usePrStore } from '@/stores/pr-store';
 import { useUiStore } from '@/stores/ui-store';
 import { useWorkItemsStore } from '@/stores/work-items-store';
 import type { PullRequestWithChecks, WorkItem } from '@/types';
-import { formatSyncedAgo, Rail } from '../Rail';
+import { Rail } from '../Rail';
 
 function pr(number: number, status: 'green' | 'red' | 'yellow' = 'green'): PullRequestWithChecks {
   return {
@@ -71,7 +71,13 @@ describe('Rail', () => {
   beforeEach(() => {
     mocks.invoke.mockReset();
     mocks.invoke.mockResolvedValue(null);
-    usePrStore.setState({ username: '', rateLimit: null, lastPollTime: null, isPolling: false });
+    usePrStore.setState({
+      username: '',
+      rateLimit: null,
+      lastPollTime: null,
+      isPolling: false,
+      syncProblem: null,
+    });
     usePrStore.getState().setPullRequests([pr(1), pr(2)]);
     useWorkItemsStore.setState({ workItems: [] });
     useActivityStore.setState({ counts: null });
@@ -181,6 +187,18 @@ describe('Rail', () => {
       expect(document.querySelector('.bd-rail__sync')).toHaveClass('sr-only');
       expect(screen.queryByText(/^Synced .* ago|^Synced just now/)).toBeNull();
     });
+
+    it('still tells screen readers that the sync fails', () => {
+      usePrStore.setState({
+        syncProblem: { repos: [], reason: 'No GitHub token', lastReadAt: null },
+      });
+      useUiStore.setState({ railCollapsed: true });
+      render(<Rail />);
+      expect(screen.getByText('Sync failed: No GitHub token')).toHaveAttribute(
+        'aria-live',
+        'polite',
+      );
+    });
   });
 
   it('switches the section on click', () => {
@@ -222,6 +240,26 @@ describe('Rail', () => {
     usePrStore.setState({ isPolling: true, lastPollTime: new Date() });
     render(<Rail />);
     expect(screen.getByText('Syncing…')).toBeInTheDocument();
+    expect(document.querySelector('.bd-rail__sync')).not.toHaveAttribute('data-alert');
+  });
+
+  it('keeps the real age and the reason on screen while a failing sync tries again', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-09-24T12:00:00Z'));
+    const lastReadAt = new Date('2026-09-23T23:00:00Z');
+    usePrStore.setState({
+      isPolling: true,
+      lastPollTime: lastReadAt,
+      syncProblem: { repos: [], reason: 'No GitHub token', lastReadAt: lastReadAt.getTime() },
+    });
+    render(<Rail />);
+    const line = document.querySelector('.bd-rail__sync')!;
+    expect(line).toHaveAttribute('data-alert', 'true');
+    expect(line.querySelector('.bd-rail__sync-line')).toHaveTextContent(
+      'Not synced for 13 hNo GitHub token',
+    );
+    act(() => vi.advanceTimersByTime(3_600_000));
+    expect(screen.getByText('Not synced for 14 h')).toBeInTheDocument();
   });
 
   describe('the foot', () => {
@@ -280,22 +318,5 @@ describe('Rail', () => {
       expect(badge).toHaveTextContent('3');
       expect(badge).toHaveClass('bd-rail__count--hot');
     });
-  });
-});
-
-describe('formatSyncedAgo', () => {
-  const now = new Date('2026-09-24T12:00:00Z').getTime();
-  const at = (secondsAgo: number) => new Date(now - secondsAgo * 1000);
-
-  it.each([
-    [null, 'Not synced yet'],
-    [at(2), 'Synced just now'],
-    [at(12), 'Synced 12 s ago'],
-    [at(59), 'Synced 59 s ago'],
-    [at(60), 'Synced 1 min ago'],
-    [at(3599), 'Synced 59 min ago'],
-    [at(7200), 'Synced 2 h ago'],
-  ])('%s → %s', (time, expected) => {
-    expect(formatSyncedAgo(time, now)).toBe(expected);
   });
 });

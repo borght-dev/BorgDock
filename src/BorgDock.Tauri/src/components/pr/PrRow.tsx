@@ -67,6 +67,7 @@ function RowMergeButton({ prWithChecks }: { prWithChecks: PullRequestWithChecks 
         number: p.number,
         title: p.title,
         htmlUrl: p.htmlUrl,
+        headSha: p.headSha,
       }),
     'Merge failed',
   );

@@ -27,7 +27,8 @@ const CACHED = {
   focusCount: 0,
   username: 'me',
   theme: 'light',
-  lastSyncAgo: '5s ago',
+  lastSyncAt: Date.now(),
+  syncProblem: null,
   hotkey: 'Ctrl+Win+Shift+G',
 };
 

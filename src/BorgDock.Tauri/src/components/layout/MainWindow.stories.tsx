@@ -39,6 +39,7 @@ import {
 } from '@/components/work-items/__fixtures__/work-item-data';
 import { ACCOUNTS, INTRODUCED, readingsAt } from '@/services/ai-usage/__fixtures__/accounts';
 import type { BriefFilter } from '@/services/dispatch/walk';
+import type { SyncProblem } from '@/services/github/sync-line';
 import { DEFAULT_DISPLAY } from '@/services/pr-list/display';
 import { reviewRequestKey } from '@/services/priority-scoring';
 import { useAiUsageStore } from '@/stores/ai-usage-store';
@@ -464,6 +465,7 @@ function Harness({
   railCollapsed = false,
   update,
   autoDownload = true,
+  syncProblem = null,
 }: {
   section: ActiveSection;
   groupBy?: 'repo' | 'author' | 'status';
@@ -494,11 +496,14 @@ function Harness({
   update?: Partial<UpdateStatus>;
   /** Settings > Updates > Auto-download updates. */
   autoDownload?: boolean;
+  /** Why the last sync could not read every repository. */
+  syncProblem?: SyncProblem | null;
 }) {
   // Seed synchronously on first render so child mount effects (e.g. the Work
   // Items selection restore) observe the data before they run.
   useState(() => {
     seedPrStore(changesPushed);
+    usePrStore.setState({ syncProblem });
     seedRailFoot();
     if (section === 'workitems') seedWorkItems();
     if (section === 'dispatch' || agentsWaiting) {
@@ -561,6 +566,31 @@ export const RailCollapsed: Story = { args: { section: 'prs', railCollapsed: tru
 
 export const RailCollapsedLight: Story = {
   args: { section: 'prs', railCollapsed: true },
+  globals: { theme: 'light' },
+};
+
+/** No sync has read anything since last night: the rail and Refresh say since when and why. */
+export const SyncFailing: Story = {
+  args: {
+    section: 'prs',
+    syncProblem: {
+      repos: [],
+      reason: 'No GitHub token',
+      lastReadAt: Date.now() - 13 * HOUR,
+    },
+  },
+};
+
+/** One repository could not be read; the others are up to date. */
+export const SyncFailingOneRepoLight: Story = {
+  args: {
+    section: 'prs',
+    syncProblem: {
+      repos: ['storefront'],
+      reason: 'GitHub did not answer',
+      lastReadAt: Date.now() - 0.4 * HOUR,
+    },
+  },
   globals: { theme: 'light' },
 };
 

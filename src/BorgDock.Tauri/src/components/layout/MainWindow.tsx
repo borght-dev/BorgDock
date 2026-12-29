@@ -4,6 +4,7 @@ import { AiAccountsIntro } from '@/components/ai-usage/AiAccountsIntro';
 import { RefreshIcon } from '@/components/shared/icons';
 import { TitleBar, WindowControls } from '@/components/shared/primitives';
 import { useStatusBar } from '@/hooks/useStatusBar';
+import { useSyncLine } from '@/hooks/useSyncLine';
 import { usePrStore } from '@/stores/pr-store';
 import { type ActiveSection, type MainView, selectTopView, useUiStore } from '@/stores/ui-store';
 import { Rail, SECTION_LABELS } from './Rail';
@@ -16,6 +17,8 @@ function dispatchRefresh() {
 
 function TitleBarActions({ hasFailing }: { hasFailing: boolean }) {
   const isPolling = usePrStore((s) => s.isPolling);
+  const sync = useSyncLine();
+  const refresh = isPolling ? 'Refreshing…' : 'Refresh';
   return (
     <span className="bd-mainwindow__right" data-tauri-drag-region="false">
       <UpdateChip />
@@ -25,8 +28,8 @@ function TitleBarActions({ hasFailing }: { hasFailing: boolean }) {
         className="bd-icon-btn"
         aria-label="Refresh"
         aria-busy={isPolling}
-        title={isPolling ? 'Refreshing…' : 'Refresh'}
-        disabled={isPolling}
+        title={sync.alert ? [sync.text, sync.reason, refresh].filter(Boolean).join(' · ') : refresh}
+        data-alert={sync.alert || undefined}
         onClick={dispatchRefresh}
         data-tauri-drag-region="false"
       >

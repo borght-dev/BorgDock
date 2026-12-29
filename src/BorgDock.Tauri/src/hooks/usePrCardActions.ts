@@ -158,9 +158,10 @@ export function usePrCardActions(prWithChecks: PullRequestWithChecks) {
         number: pr.number,
         title: pr.title,
         htmlUrl: pr.htmlUrl,
+        headSha: pr.headSha,
       });
     },
-    [pr.repoOwner, pr.repoName, pr.number, pr.title, pr.htmlUrl],
+    [pr.repoOwner, pr.repoName, pr.number, pr.title, pr.htmlUrl, pr.headSha],
   );
 
   const handleBypassMerge = useCallback((e: React.MouseEvent) => {
@@ -175,9 +176,10 @@ export function usePrCardActions(prWithChecks: PullRequestWithChecks) {
       number: pr.number,
       title: pr.title,
       htmlUrl: pr.htmlUrl,
+      headSha: pr.headSha,
     });
     setConfirmAction(null);
-  }, [pr.repoOwner, pr.repoName, pr.number, pr.title, pr.htmlUrl]);
+  }, [pr.repoOwner, pr.repoName, pr.number, pr.title, pr.htmlUrl, pr.headSha]);
 
   const handleClose = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
