@@ -4,6 +4,27 @@ import type { Release } from '@/types/whats-new';
 
 export const RELEASES: Release[] = [
   {
+    "version": "4.26.0",
+    "date": "2026-12-30",
+    "summary": "Search a pull request's files.",
+    "highlights": [
+      {
+        "kind": "new",
+        "title": "Search a pull request's files",
+        "description": "Looking for one file in a long list, or for every place a name is used? Press `/` or `Ctrl+F` in Quick Review and type. The list keeps the files whose name or folder matches and shows the lines that contain your text, in the changes and in the rest of each changed file. Matches light up in the code, `Enter` takes you to the next one and `Shift+Enter` to the one before. A line outside the changes opens in the full file, and `Esc` brings the whole list back.",
+        "hero": {
+          "src": "/whats-new/4.26.0/search-files.png",
+          "alt": "Searching the files of a pull request in Quick Review, with the matching lines listed under each file"
+        },
+        "keyboard": "Ctrl+F"
+      }
+    ],
+    "alsoFixed": [
+      "The full file now opens for files that start with a byte order mark, as many C# files do, when the change is near the first line."
+    ],
+    "autoOpenEligible": true
+  },
+  {
     "version": "4.25.0",
     "date": "2026-12-29",
     "summary": "Read the whole file around a change, Keep the plan next to the code, and Know how fresh your list is.",
