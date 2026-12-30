@@ -1,0 +1,9 @@
+[
+  {
+    "slug": "search-files",
+    "storyId": "focus-quick-review-search--results",
+    "viewport": { "width": 1440, "height": 900 },
+    "selector": ".qr-dialog",
+    "delay": 9000
+  }
+]
